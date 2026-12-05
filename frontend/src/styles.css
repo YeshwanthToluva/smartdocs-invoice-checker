@@ -1997,3 +1997,19 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .chat-note { color: var(--faint); font-size: 11px; margin-top: 7px; line-height: 1.45; }
 .duplicate-hint { color: var(--danger); font-size: 11.5px; line-height: 1.45; margin: 5px 0 2px; }
 .review-doc-column { min-width: 0; }
+
+/* chat markdown */
+.chat-msg.assistant { white-space: normal; }
+.chat-msg .md-p { margin: 0 0 5px; }
+.chat-msg .md-p:last-child { margin-bottom: 0; }
+.chat-msg .md-h { font-weight: 700; margin: 6px 0 4px; color: var(--ink); }
+.chat-msg .md-h1 { font-size: 14px; }
+.chat-msg .md-h2 { font-size: 13.5px; }
+.chat-msg .md-h3 { font-size: 13px; }
+.chat-msg .md-li { position: relative; padding-left: 13px; margin: 2px 0; }
+.chat-msg .md-li::before { content: "•"; position: absolute; left: 2px; color: var(--brand); }
+.chat-msg .md-li-number::before { content: ""; }
+.chat-msg .md-code { background: var(--surface-3); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin: 6px 0; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: pre-wrap; }
+.chat-msg code { background: var(--surface-3); border-radius: 4px; padding: 1px 4px; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.chat-msg a { color: var(--brand-ink); text-decoration: underline; }
+.chat-msg strong { font-weight: 700; color: var(--ink); }

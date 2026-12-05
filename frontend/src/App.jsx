@@ -401,6 +401,66 @@ function CompareView({ refreshKey, onOpen, initialPair }) {
 }
 
 /* ---------------------------------------------------------------- invoice chat */
+function inlineMarkdown(text, keyPrefix = 'i') {
+  const nodes = []
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g
+  let last = 0
+  let match
+  let index = 0
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > last) nodes.push(text.slice(last, match.index))
+    const token = match[0]
+    if (token.startsWith('**')) nodes.push(<strong key={`${keyPrefix}-b-${index}`}>{token.slice(2, -2)}</strong>)
+    else if (token.startsWith('`')) nodes.push(<code key={`${keyPrefix}-c-${index}`}>{token.slice(1, -1)}</code>)
+    else if (token.startsWith('*')) nodes.push(<em key={`${keyPrefix}-e-${index}`}>{token.slice(1, -1)}</em>)
+    else {
+      const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
+      if (link && /^https?:\/\//i.test(link[2])) nodes.push(<a key={`${keyPrefix}-a-${index}`} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>)
+      else nodes.push(link ? link[1] : token)
+    }
+    last = match.index + token.length
+    index += 1
+  }
+  if (last < text.length) nodes.push(text.slice(last))
+  return nodes
+}
+
+function MarkdownText({ text }) {
+  const lines = String(text || '').split('\n')
+  const nodes = []
+  let code = null
+  lines.forEach((line, index) => {
+    if (line.trim().startsWith('```')) {
+      if (code === null) { code = [] }
+      else {
+        nodes.push(<pre className="md-code" key={`code-${index}`}>{code.join('\n')}</pre>)
+        code = null
+      }
+      return
+    }
+    if (code !== null) { code.push(line); return }
+    if (!line.trim()) return
+    const heading = line.match(/^(#{1,3})\s+(.*)$/)
+    if (heading) {
+      nodes.push(<div className={`md-h md-h${heading[1].length}`} key={`h-${index}`}>{inlineMarkdown(heading[2], `h${index}`)}</div>)
+      return
+    }
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/)
+    if (bullet) {
+      nodes.push(<div className="md-li" key={`li-${index}`}>{inlineMarkdown(bullet[1], `l${index}`)}</div>)
+      return
+    }
+    const numbered = line.match(/^\s*\d+\.\s+(.*)$/)
+    if (numbered) {
+      nodes.push(<div className="md-li md-li-number" key={`ol-${index}`}>{inlineMarkdown(numbered[1], `o${index}`)}</div>)
+      return
+    }
+    nodes.push(<p className="md-p" key={`p-${index}`}>{inlineMarkdown(line, `p${index}`)}</p>)
+  })
+  if (code !== null && code.length) nodes.push(<pre className="md-code" key="code-end">{code.join('\n')}</pre>)
+  return <>{nodes}</>
+}
+
 function InvoiceChat({ invoiceId }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -495,7 +555,9 @@ function InvoiceChat({ invoiceId }) {
           <p className="muted small">Ask about fields, checks, duplicates, supplier identity or layout. Answers stay inside this invoice.</p>
         ) : messages.map((message, index) => (
           <div key={index} className={`chat-msg ${message.role} ${busy && index === messages.length - 1 ? 'typing' : ''}`}>
-            {message.content || (message.role === 'assistant' ? (busy ? '' : 'No answer returned.') : message.content)}
+            {message.role === 'assistant'
+              ? (message.content ? <MarkdownText text={message.content} /> : (busy ? '' : 'No answer returned.'))
+              : message.content}
           </div>
         ))}
       </div>
@@ -1410,11 +1472,37 @@ function DocViewer({ id, filename, pages = 1, processing = false }) {
   )
 }
 
+function DecisionModal({ open, title, onClose, children }) {
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [open, onClose])
+  if (!open) return null
+  return (
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="modal wide" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-head">
+          <h2>{title}</h2>
+          <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+        </div>
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>
+  )
+}
+
 function Review({ id, onBack, onOpen, onCompare }) {
   const [inv, setInv] = useState(null); const [err, setErr] = useState('')
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
   const [resolving, setResolving] = useState(null)
+  const [decisionOpen, setDecisionOpen] = useState(false)
   const [org, setOrg] = useState(null); const [supplierOptions, setSupplierOptions] = useState([])
   const [orgSupplierId, setOrgSupplierId] = useState(''); const [orgReason, setOrgReason] = useState(''); const [orgBusy, setOrgBusy] = useState(false)
   const keepScrollAt = useRef(null)
@@ -1545,6 +1633,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
         <div className="row">
           <StatusBadge status={decided || (invProcessing !== 'completed' ? invProcessing : invValidation)} />
           {compareTargetId ? <button type="button" className="btn" onClick={() => onCompare?.(inv.id, compareTargetId)}>Compare with #{compareTargetId}</button> : null}
+          <button type="button" className="btn btn-primary" onClick={() => setDecisionOpen(true)}>{decided ? 'View decision' : 'Review decision'}</button>
           {!decided ? <button type="button" className="btn" onClick={reRead}>Re-read document</button> : null}
           <button type="button" className="btn" onClick={onBack}>Back to queue</button>
         </div>
@@ -1629,7 +1718,9 @@ function Review({ id, onBack, onOpen, onCompare }) {
             <input className="input select-sm" style={{ width: '100%', marginTop: 7 }} value={orgReason} onChange={(e) => setOrgReason(e.target.value)} placeholder="Reason for correction (optional)" aria-label="Organization correction reason" />
             {org?.events?.length ? <p className="small faint" style={{ marginTop: 7 }}>Last change: {org.events[0].event.replace(/_/g, ' ')}{org.events[0].reason ? ` · ${org.events[0].reason}` : ''}</p> : null}
           </Card>
-          <Card title="Decision">
+          <DecisionModal open={decisionOpen} onClose={() => setDecisionOpen(false)} title={decided ? 'Recorded decision' : 'Review decision'}>
+            {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+
             <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning || openPairs.length) ? '(required)' : decided ? '' : '(optional)'}</label>
               <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
             {!openPairs.length && !markedPair && duplicateOtherId ? (
@@ -1710,7 +1801,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
               </div>
             ) : blocked && !(override && reason.trim()) ? <p className="small faint mt-2">Approve is disabled while a check fails. Tick override and write a reason to proceed.</p>
               : <p className="small faint mt-2">Rejecting always needs a reason. Approving a clean invoice does not.</p>}
-          </Card>
+          </DecisionModal>
           {inv.edits?.length ? (
             <Card title="Edit history">
               {inv.edits.map((e, i) => (
