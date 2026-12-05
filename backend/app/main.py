@@ -380,7 +380,11 @@ def assign_supplier(invoice_id: int, body: SupplierAssignBody):
         supplier = store.supplier_get(body.supplier_id)
         if not supplier:
             raise HTTPException(404, "Supplier not found")
-        event = "supplier_corrected"
+        event = (
+            "supplier_confirmed"
+            if rec.get("supplier_id") == body.supplier_id and not rec.get("supplier_confirmed")
+            else "supplier_corrected"
+        )
     elif body.vendor_name and body.vendor_name.strip():
         name = body.vendor_name.strip()
         normalized = organization.normalized_supplier_name(name)
