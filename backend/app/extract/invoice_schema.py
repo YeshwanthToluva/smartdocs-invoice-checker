@@ -50,6 +50,26 @@ class InvoiceExtraction(BaseModel):
     raw_text: str = ""
 
     @model_validator(mode="after")
+    def _indian_gst_from_lines(self):
+        if str(self.country or "").upper() != "IN" and str(self.currency or "").upper() != "INR":
+            return self
+        for item in self.line_items:
+            if item.tax_amount is not None or item.amount is None or item.taxable_value is None:
+                continue
+            taxable, gross = abs(float(item.taxable_value)), abs(float(item.amount))
+            tax = round(gross - taxable, 2)
+            if tax < -0.02:
+                continue
+            item.tax_amount = tax
+            if item.tax_rate is None and taxable > 0.005:
+                item.tax_rate = round(tax / taxable * 100, 2)
+        if self.subtotal is None and self.line_items and all(i.taxable_value is not None for i in self.line_items):
+            self.subtotal = round(sum(abs(float(i.taxable_value)) for i in self.line_items), 2)
+        if self.vat_amount is None and self.line_items and all(i.tax_amount is not None for i in self.line_items):
+            self.vat_amount = round(sum(abs(float(i.tax_amount)) for i in self.line_items), 2)
+        return self
+
+    @model_validator(mode="after")
     def _accounting(self):
         from app.accounting import normalize_accounting
 

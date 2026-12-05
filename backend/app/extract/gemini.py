@@ -31,6 +31,9 @@ return null for it — never estimate, never infer a plausible value.
   If the line shows a discount, include it as printed (negative when the invoice shows
   -11.30). If the line shows a taxable value, tax rate or tax amount, include
   taxable_value, tax_rate and tax_amount. Do not add them up yourself.
+  On Indian GST invoices CGST and SGST are printed separately: tax_rate is
+  CGST% + SGST% (for example 9 + 9 = 18), and tax_amount is CGST amount +
+  SGST amount. Never store one component as the line tax total.
 - is_credit_note: true if this is a credit note, not an invoice.
 - document_count: how many separate invoices or credit notes are in this file.
 - multiple_invoices: true when that count is more than one. Extract the first one.

@@ -42,6 +42,22 @@ def _item_sum(items: list[dict], key: str) -> float | None:
     return round(sum(values), 2) if values else None
 
 
+def _line_tax_split(items: list[dict]) -> tuple[float | None, float | None]:
+    pairs = []
+    for i in items:
+        taxable, gross = i.get("taxable_value"), i.get("amount")
+        if taxable is None or gross is None:
+            return None, None
+        taxable, gross = float(taxable), float(gross)
+        tax = round(gross - taxable, 2)
+        if tax < -TOL:
+            return None, None
+        pairs.append((taxable, max(tax, 0.0)))
+    if not pairs:
+        return None, None
+    return round(sum(t for t, _ in pairs), 2), round(sum(x for _, x in pairs), 2)
+
+
 def check_arithmetic(inv: dict) -> dict:
     sub, vat, total = inv.get("subtotal"), inv.get("vat_amount"), inv.get("total")
     items = [i for i in (inv.get("line_items") or []) if isinstance(i, dict)]
@@ -218,6 +234,11 @@ def check_vat(inv: dict) -> dict:
         sub = _item_sum(items, "taxable_value")
     if vat is None:
         vat = _item_sum(items, "tax_amount")
+    if vat is None:
+        line_sub, line_vat = _line_tax_split(items)
+        if line_vat is not None:
+            sub = sub if sub is not None else line_sub
+            vat = line_vat
     if sub is None or vat is None:
         return _check("vat-rate", "warn", f"Cannot verify {rule['name']}: figures missing.")
     if not sub:

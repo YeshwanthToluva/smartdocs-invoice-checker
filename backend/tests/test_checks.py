@@ -245,6 +245,17 @@ def test_line_tax_fields_reconcile_indian_invoice():
     assert check_vat(base)["level"] == "pass"
 
 
+def test_indian_gst_inferred_from_line_gross_and_taxable():
+    items = [
+        {"description": "Part", "qty": 1, "unit_price": 202.80, "amount": 239.30, "taxable_value": 202.80},
+        {"description": "Labour", "qty": 1, "unit_price": 700.00, "amount": 826.00, "taxable_value": 700.00},
+    ]
+    base = inv(currency="INR", country="IN", supplier_vat_no="36AAKCS5353H1Z3", subtotal=None, vat_amount=None, total=1065.30, line_items=items)
+    r = check_vat(base)
+    assert r["level"] == "pass"
+    assert "18.0%" in r["message"]
+
+
 def test_tax_split_gap_covered_by_line_total():
     items = [
         {"description": "Goods", "qty": 1, "unit_price": 99.19, "amount": 104.0, "taxable_value": 99.19, "tax_amount": 4.82},
