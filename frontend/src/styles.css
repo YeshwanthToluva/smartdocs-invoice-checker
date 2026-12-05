@@ -1957,3 +1957,5 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
   height: 0;
   display: none;
 }
+.org-row { color: var(--ink); }
+.org-row .org-main strong { color: inherit; }
