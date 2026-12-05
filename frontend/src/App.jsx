@@ -1086,6 +1086,8 @@ function Review({ id, onBack, onOpen, onCompare }) {
   const markedPair = (inv.duplicate_pairs || []).find(
     (p) => ['resolved_keep_a', 'resolved_keep_b'].includes(p.status) && p.canonical_id !== inv.id
   )
+  const duplicateCheck = checks.find((c) => c.id === 'duplicates' && c.matched_id)
+  const duplicateOtherId = ex.duplicate_of || inv.duplicate_of || duplicateCheck?.matched_id
   const reopenablePairs = (inv.duplicate_pairs || []).filter(
     (p) => ['resolved_keep_a', 'resolved_keep_b'].includes(p.status)
       && p.canonical_id === inv.id
@@ -1188,6 +1190,16 @@ function Review({ id, onBack, onOpen, onCompare }) {
             ) : <p className="muted small">No line items extracted. The subtotal check still runs.</p>}
           </Card>
           <Card title="Decision">
+            {!openPairs.length && !markedPair && duplicateOtherId ? (
+              <div className="duplicate-panel">
+                <strong className="duplicate-panel-title">Duplicate found</strong>
+                <p className="small muted">This invoice matches <strong>#{duplicateOtherId}</strong>. Compare the two before deciding.</p>
+                <div className="row">
+                  <button type="button" className="btn btn-sm" onClick={() => onCompare?.(inv.id, duplicateOtherId)}>Compare with #{duplicateOtherId}</button>
+                  <button type="button" className="btn btn-sm" onClick={() => onOpen?.(duplicateOtherId)}>Open #{duplicateOtherId}</button>
+                </div>
+              </div>
+            ) : null}
             {markedPair ? (
               <div className="alert alert-danger" style={{ marginBottom: 12 }}>
                 <span>This invoice is marked as a duplicate of invoice #{markedPair.canonical_id} by an explicit resolution.</span>
