@@ -125,6 +125,19 @@ def create_pending(filename: str, file_hash: str, idempotency_key: str | None = 
     return _row(row), job_id
 
 
+def enqueue_existing(invoice_id: int):
+    with _db() as conn:
+        conn.execute(
+            "UPDATE invoices SET status='processing', checks_json='[]' WHERE id=?",
+            (invoice_id,),
+        )
+        cur = conn.execute(
+            "INSERT INTO jobs (invoice_id, status, stage) VALUES (?, 'queued', 'queued')",
+            (invoice_id,),
+        )
+        return cur.lastrowid
+
+
 def job_for_key(key: str) -> dict | None:
     if not key:
         return None

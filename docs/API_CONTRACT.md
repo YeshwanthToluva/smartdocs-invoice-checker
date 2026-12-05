@@ -38,7 +38,11 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
     "country": "GB",
     "supplier_vat_no": "GB123456789",
     "line_items": [
-      { "description": "Monthly office cleaning (Oct)", "qty": 1, "unit_price": 800.0, "amount": 800.0 }
+      {
+        "description": "Monthly office cleaning (Oct)",
+        "qty": 1, "unit_price": 800.0, "amount": 800.0,
+        "taxable_value": 800.0, "tax_rate": 20.0, "tax_amount": 160.0
+      }
     ],
     "is_credit_note": false,
     "field_confidences": { "vendor": 1.0, "total": 1.0 },
@@ -81,6 +85,9 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/invoices` | - | `Invoice[]`, newest first |
 | `GET /api/invoices/{id}` | - | Invoice |
 | `GET /api/invoices/{id}/file` | - | original bytes with a safe content type |
+| `GET /api/invoices/{id}/preview?page=1` | - | page image (PNG) for PDFs, original image for JPG/PNG. Used by the review viewer so there is no native PDF chrome |
+| `POST /api/invoices/{id}/re-read` | - | `202`, queues a fresh extraction of the stored file without creating a duplicate row. `409` if processing or decided |
+| `POST /api/invoices/{id}/recheck` | - | re-runs deterministic checks on the stored extraction, no model call |
 | `PATCH /api/invoices/{id}` | `{ "fields": { partial fields }, "note": "" }` | Invoice, checks re-run, each changed field logged. `409` while processing or after a decision |
 | `POST /api/invoices/{id}/decision` | `{ "decision": "approved"\|"rejected", "reason": "", "override": false }` | Invoice. Approving a blocked invoice needs `override:true` and a reason. Rejecting always needs a reason. `409` while processing or after a decision |
 | `GET /api/samples` | - | `[{ "name": "clean.pdf", "bytes": 2529 }]` |

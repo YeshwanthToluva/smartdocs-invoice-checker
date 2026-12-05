@@ -14,6 +14,7 @@ const api = {
   },
   async health() { try { const r = await fetch('/api/health'); return r.ok ? await r.json() : null } catch { return null } },
   async get(id) { const r = await fetch(`/api/invoices/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async reRead(id) { const r = await fetch(`/api/invoices/${id}/re-read`, { method: 'POST' }); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async patch(id, fields) {
     const r = await fetch(`/api/invoices/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })
     if (!r.ok) throw new Error(await r.text()); return r.json()
@@ -526,25 +527,23 @@ function PipelineTracker({ stage = 'extracting' }) {
 function DocViewer({ id, filename, processing = false }) {
   const [zoom, setZoom] = useState(100)
   const isImg = /\.(png|jpe?g)$/i.test(filename || '')
-  const url = `/api/invoices/${id}/file`
+  const preview = isImg ? `/api/invoices/${id}/file` : `/api/invoices/${id}/preview?page=1`
+  const open = `/api/invoices/${id}/file`
   return (
     <div className={`doc-pane ${processing ? 'is-processing' : ''}`}>
       <div className="doc-bar">
         <span className="doc-name" title={filename}>{filename || 'Invoice'}</span>
         <div className="doc-tools">
-          {!isImg ? (
-            <>
-              <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label="Zoom out">−</button>
-              <span className="doc-zoom num">{zoom}%</span>
-              <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label="Zoom in">+</button>
-            </>
-          ) : <span className="doc-kind">Image</span>}
-          <a className="doc-open" href={url} target="_blank" rel="noreferrer">Open</a>
+          <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label="Zoom out">−</button>
+          <span className="doc-zoom num">{zoom}%</span>
+          <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label="Zoom in">+</button>
+          <span className="doc-kind">{isImg ? 'Image' : 'Page 1'}</span>
+          <a className="doc-open" href={open} target="_blank" rel="noreferrer">Open</a>
         </div>
       </div>
-      {isImg
-        ? <img src={url} alt="Invoice preview" />
-        : <iframe title="Invoice preview" src={`${url}#toolbar=0&navpanes=0&zoom=${zoom}`} />}
+      <div className="doc-scroll">
+        <img className="doc-page" src={preview} alt="Invoice preview" style={{ width: `${zoom}%` }} />
+      </div>
       {processing ? (
         <div className="doc-scan" aria-hidden="true">
           <span className="doc-scan-line" />
@@ -601,6 +600,10 @@ function Review({ id, onBack }) {
     try { const d = await api.patch(id, draft); setInv(d); setDraft({}) } catch (e) { setErr(String(e.message || e)) }
     finally { setSaving(false) }
   }
+  const reRead = async () => {
+    setErr('')
+    try { const d = await api.reRead(id); setInv(d) } catch (e) { setErr(String(e.message || e)) }
+  }
   const decide = async (decision) => {
     setDeciding(true); setErr('')
     try { const d = await api.decide(id, { decision, reason: reason || undefined, override }); setInv(d); setReason(''); setOverride(false) }
@@ -615,7 +618,11 @@ function Review({ id, onBack }) {
           <h1>{ex.vendor || inv.filename}</h1>
           <p className="sub">{ex.invoice_no || 'No number'} · <span className="money">{fmtMoney(ex.total, ex.currency)}</span> · uploaded {inv.created_at}</p>
         </div>
-        <div className="row"><StatusBadge status={decided || inv.status} /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
+        <div className="row">
+          <StatusBadge status={decided || inv.status} />
+          {!decided ? <button type="button" className="btn" onClick={reRead}>Re-read document</button> : null}
+          <button type="button" className="btn" onClick={onBack}>Back to queue</button>
+        </div>
       </div>
       {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
       <div className={`alert ${tone}`} style={{ marginBottom: 14 }}>

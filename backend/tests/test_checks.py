@@ -214,3 +214,31 @@ def test_currency_aware_threshold():
     assert checks.check_amount_threshold(inv(currency="INR", total=900000))["level"] == "pass"
     assert checks.check_amount_threshold(inv(currency="INR", total=1200000))["level"] == "warn"
     assert checks.check_amount_threshold(inv(currency="USD", total=12500))["level"] == "warn"
+
+
+def test_lines_sum_to_total_without_tax_split_passes_arithmetic():
+    r = check_arithmetic(
+        inv(
+            subtotal=None,
+            vat_amount=None,
+            total=50.0,
+            line_items=[{"description": "Item", "qty": 1, "unit_price": 50.0, "amount": 50.0}],
+        )
+    )
+    assert r["level"] == "pass"
+    assert "tax split" in r["message"]
+
+
+def test_line_tax_fields_reconcile_indian_invoice():
+    item = {
+        "description": "Item",
+        "qty": 1,
+        "unit_price": 100.0,
+        "amount": 118.0,
+        "taxable_value": 100.0,
+        "tax_rate": 18.0,
+        "tax_amount": 18.0,
+    }
+    base = inv(currency="INR", country="IN", supplier_vat_no="", subtotal=None, vat_amount=None, total=118.0, line_items=[item])
+    assert check_arithmetic(base)["level"] == "pass"
+    assert check_vat(base)["level"] == "pass"

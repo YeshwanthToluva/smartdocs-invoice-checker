@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+import subprocess
+import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -123,6 +125,46 @@ def get_file(invoice_id: int):
     return FileResponse(str(matches[0]), media_type=media)
 
 
+@app.get("/api/invoices/{invoice_id}/preview")
+def get_preview(invoice_id: int, page: int = 1):
+    """Render one page as an image so the UI has no native PDF viewer chrome."""
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    data_dir = Path(settings.DATA_DIR)
+    matches = sorted(data_dir.glob(f"{rec['file_hash']}_*"))
+    if not matches:
+        raise HTTPException(404, "File not stored")
+    path = matches[0]
+    suffix = path.suffix.lower()
+    if suffix != ".pdf":
+        return FileResponse(
+            str(path), media_type=SAFE_MEDIA.get(suffix, "application/octet-stream")
+        )
+    page = max(1, min(int(page), 20))
+    cache = data_dir / f"{rec['file_hash']}_preview_p{page}.png"
+    if not cache.exists():
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp) / "page"
+            proc = subprocess.run(
+                [
+                    "pdftoppm", "-png", "-r", "140",
+                    "-f", str(page), "-l", str(page), "-singlefile",
+                    str(path), str(prefix),
+                ],
+                capture_output=True,
+                timeout=60,
+                check=False,
+            )
+            out = Path(str(prefix) + ".png")
+            if proc.returncode != 0 or not out.exists():
+                raise HTTPException(500, "Could not render that page for preview.")
+            cache.write_bytes(out.read_bytes())
+    return FileResponse(
+        str(cache), media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
 @app.get("/api/health")
 def health():
     from app.extract import gateway, gemini
@@ -214,6 +256,21 @@ def patch_invoice(invoice_id: int, body: PatchBody):
     with store.DUPLICATE_LOCK:
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
         return store.update(invoice_id, status, ex, results, edits, rec["decision"])
+
+
+@app.post("/api/invoices/{invoice_id}/re-read", status_code=202)
+def re_read_invoice(invoice_id: int):
+    """Queue the stored file for a fresh extraction, no duplicate row created."""
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    if rec["status"] == "processing":
+        raise HTTPException(409, "This invoice is already being read.")
+    if rec["decision"]:
+        raise HTTPException(409, "This invoice has already been decided.")
+    store.enqueue_existing(invoice_id)
+    worker.wake()
+    return store.get(invoice_id)
 
 
 @app.post("/api/invoices/{invoice_id}/recheck")

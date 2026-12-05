@@ -37,31 +37,58 @@ def check_required_fields(inv: dict) -> dict:
     return _check("required-fields", "pass", "Required fields present.")
 
 
+def _item_sum(items: list[dict], key: str) -> float | None:
+    values = [float(i[key]) for i in items if i.get(key) is not None]
+    return round(sum(values), 2) if values else None
+
+
 def check_arithmetic(inv: dict) -> dict:
     sub, vat, total = inv.get("subtotal"), inv.get("vat_amount"), inv.get("total")
+    items = [i for i in (inv.get("line_items") or []) if isinstance(i, dict)]
+    if sub is None:
+        sub = _item_sum(items, "taxable_value")
+    if vat is None:
+        vat = _item_sum(items, "tax_amount")
     if sub is None or vat is None or total is None:
+        amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
+        if (
+            total is not None
+            and items
+            and len(amounts) == len(items)
+            and abs(sum(amounts) - float(total)) <= TOL
+        ):
+            return _check(
+                "arithmetic",
+                "pass",
+                "Line items sum to the total. The invoice does not state a separate tax split.",
+            )
         return _check("arithmetic", "warn", "Cannot verify totals: figures missing.")
     if abs(round(sub + vat, 2) - total) > TOL:
         return _check(
             "arithmetic", "fail", f"Subtotal ({sub}) + VAT ({vat}) != total ({total})."
         )
-    items = [i for i in (inv.get("line_items") or []) if isinstance(i, dict)]
     for i in items:
         qty, unit, amount = i.get("qty"), i.get("unit_price"), i.get("amount")
         if qty is not None and unit is not None and amount is not None:
-            if abs(float(qty) * float(unit) - float(amount)) > TOL:
+            expected = float(qty) * float(unit)
+            line_tax = float(i["tax_amount"]) if i.get("tax_amount") is not None else 0.0
+            if abs(expected - float(amount)) > TOL and abs(expected + line_tax - float(amount)) > TOL:
                 return _check(
                     "arithmetic",
                     "fail",
                     f"Line '{i.get('description', '?')}': {qty} x {unit} != {amount}.",
                 )
     amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
-    if len(amounts) == len(items) and items and abs(sum(amounts) - sub) > TOL:
-        return _check(
-            "arithmetic",
-            "fail",
-            f"Line items sum to {round(sum(amounts), 2)}, but subtotal is {sub}.",
-        )
+    if len(amounts) == len(items) and items:
+        line_total = round(sum(amounts), 2)
+        net_ok = abs(line_total - sub) <= TOL
+        gross_ok = vat is not None and abs(line_total - (sub + vat)) <= TOL
+        if not net_ok and not gross_ok:
+            return _check(
+                "arithmetic",
+                "fail",
+                f"Line items sum to {line_total}, but subtotal is {sub}.",
+            )
     return _check("arithmetic", "pass", "Line items, subtotal and VAT agree.")
 
 
@@ -144,7 +171,12 @@ def check_vat(inv: dict) -> dict:
             f"Supplier {rule['id_label']} does not look like a {country} format: {vat_no}.",
         )
 
+    items = [i for i in (inv.get("line_items") or []) if isinstance(i, dict)]
     sub, vat = inv.get("subtotal"), inv.get("vat_amount")
+    if sub is None:
+        sub = _item_sum(items, "taxable_value")
+    if vat is None:
+        vat = _item_sum(items, "tax_amount")
     if sub is None or vat is None:
         return _check("vat-rate", "warn", f"Cannot verify {rule['name']}: figures missing.")
     if not sub:

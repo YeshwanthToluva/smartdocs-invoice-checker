@@ -1630,3 +1630,5 @@ html[data-theme='dark'] { --grid-line: #263a2d; --divider: #2a4032; }
   }
   .btn, .nav-item, .nav-icon-box, .home-btn { transition: none !important; }
 }
+.doc-scroll { height: 74vh; overflow: auto; background: var(--surface-2); }
+.doc-page { display: block; margin: 0 auto; max-width: none; height: auto; }
