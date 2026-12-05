@@ -64,6 +64,17 @@ def check_arithmetic(inv: dict) -> dict:
             )
         return _check("arithmetic", "warn", "Cannot verify totals: figures missing.")
     if abs(round(sub + vat, 2) - total) > TOL:
+        amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
+        if (
+            items
+            and len(amounts) == len(items)
+            and abs(sum(amounts) - float(total)) <= TOL
+        ):
+            return _check(
+                "arithmetic",
+                "pass",
+                "Line items sum to the total. One or more fee lines do not state a tax split.",
+            )
         return _check(
             "arithmetic", "fail", f"Subtotal ({sub}) + VAT ({vat}) != total ({total})."
         )

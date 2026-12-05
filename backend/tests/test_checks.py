@@ -242,3 +242,13 @@ def test_line_tax_fields_reconcile_indian_invoice():
     base = inv(currency="INR", country="IN", supplier_vat_no="", subtotal=None, vat_amount=None, total=118.0, line_items=[item])
     assert check_arithmetic(base)["level"] == "pass"
     assert check_vat(base)["level"] == "pass"
+
+
+def test_tax_split_gap_covered_by_line_total():
+    items = [
+        {"description": "Goods", "qty": 1, "unit_price": 99.19, "amount": 104.0, "taxable_value": 99.19, "tax_amount": 4.82},
+        {"description": "Handling fee", "qty": 1, "unit_price": 7.0, "amount": 7.0},
+    ]
+    r = check_arithmetic(inv(subtotal=99.19, vat_amount=4.82, total=111.0, line_items=items))
+    assert r["level"] == "pass"
+    assert "tax split" in r["message"]
