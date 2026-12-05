@@ -162,6 +162,7 @@ was verified. No issue is deleted when it is fixed.
 - **Cause:** the evaluation compared the printed signed value against an answer key that stores positive accounting amounts. Flattening the sign would fix the score but destroy source fidelity.
 - **Fix:** extraction keeps the printed sign and now also returns `transaction_direction`, `normalized_subtotal`, `normalized_vat_amount`, `normalized_total` and line `normalized_amount`. Evaluation scores source fidelity and accounting interpretation separately.
 - **Verify:** source 146/149 (98.0%), accounting 149/149 (100%), direction 17/17, line F1 0.941 source and 1.0 accounting. Unit test keeps `total=-180` and `normalized_total=180` with `credit`.
+- **Commit:** `1eeb4f6`.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers
