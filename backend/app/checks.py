@@ -353,6 +353,18 @@ def check_amount_threshold(inv: dict) -> dict:
     )
 
 
+def check_single_document(inv: dict) -> dict:
+    count = inv.get("document_count")
+    if inv.get("multiple_invoices") or (isinstance(count, (int, float)) and count > 1):
+        label = f"{int(count)} invoices" if isinstance(count, (int, float)) else "more than one invoice"
+        return _check(
+            "single-document",
+            "fail",
+            f"This file contains {label}. Split it before approving.",
+        )
+    return _check("single-document", "pass", "One document in this file.")
+
+
 def check_credit_note(inv: dict) -> dict:
     if not inv.get("is_credit_note"):
         return _check("credit-note", "pass", "Not a credit note.")

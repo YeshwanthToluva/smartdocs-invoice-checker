@@ -32,6 +32,8 @@ return null for it — never estimate, never infer a plausible value.
   -11.30). If the line shows a taxable value, tax rate or tax amount, include
   taxable_value, tax_rate and tax_amount. Do not add them up yourself.
 - is_credit_note: true if this is a credit note, not an invoice.
+- document_count: how many separate invoices or credit notes are in this file.
+- multiple_invoices: true when that count is more than one. Extract the first one.
 - field_confidences: 0 to 1 per field, reflecting how clearly you could read it."""
 
 SCHEMA = {
@@ -49,6 +51,8 @@ SCHEMA = {
         "country": {"type": "string", "nullable": True},
         "supplier_vat_no": {"type": "string", "nullable": True},
         "is_credit_note": {"type": "boolean", "nullable": True},
+        "document_count": {"type": "integer", "nullable": True},
+        "multiple_invoices": {"type": "boolean", "nullable": True},
         "line_items": {
             "type": "array",
             "items": {
@@ -175,6 +179,8 @@ def extract(data: bytes, filename: str, content_type: str) -> InvoiceExtraction:
         supplier_vat_no=(raw.get("supplier_vat_no") or "")[:30],
         line_items=items,
         is_credit_note=bool(raw.get("is_credit_note")),
+        document_count=raw.get("document_count"),
+        multiple_invoices=bool(raw.get("multiple_invoices")),
         field_confidences=conf or {"total": 0.8},
         engine="gemini",
         engine_note=f"Read by {settings.GEMINI_MODEL}.",

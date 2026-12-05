@@ -192,6 +192,22 @@ def _line_items(text: str) -> list[LineItem]:
     return items
 
 
+def _pdf_pages(path: Path) -> int | None:
+    try:
+        out = subprocess.run(
+            ["pdfinfo", str(path)], capture_output=True, timeout=20, check=False
+        ).stdout.decode("utf-8", "replace")
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    for line in out.splitlines():
+        if line.lower().startswith("pages:"):
+            try:
+                return int(line.split(":", 1)[1].strip())
+            except ValueError:
+                return None
+    return None
+
+
 def _find_dates(text: str) -> list[date]:
     out: list[date] = []
     for pattern, order in DATE_PATTERNS:
@@ -341,6 +357,7 @@ def extract(data: bytes, filename: str, content_type: str) -> InvoiceExtraction:
         country=_find_country(text, supplier_vat_no, currency),
         supplier_vat_no=supplier_vat_no,
         line_items=_line_items(text),
+        page_count=_pdf_pages(path) if "pdf" in content_type or suffix == ".pdf" else 1,
         is_credit_note=is_cn,
         field_confidences=conf,
         engine="local",

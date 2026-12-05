@@ -102,6 +102,7 @@ code change. Gemini direct and local OCR remain as fallbacks.
 | Duplicates | no earlier match | same file hash, or same vendor + same invoice number (block); same vendor + same total within 30 days with a different number (warn) |
 | Confidence | present fields at least 0.75 and engine is not local | low confidence, or local OCR |
 | Amount threshold | total under GBP 10,000 | over GBP 10,000 (warn, not block) |
+| Single document | one invoice or credit note in the file | more than one invoice is blocked; split it first |
 | Credit note | normal invoice | credit note is flagged for refund handling; positive-total credit note fails |
 
 Status is derived, never stored by hand: any fail is blocked, else any warn is needs

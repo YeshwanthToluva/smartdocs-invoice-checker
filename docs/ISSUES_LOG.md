@@ -8,8 +8,8 @@ was verified. No issue is deleted when it is fixed.
 
 | Area | Count | Open |
 |---|---:|---:|
-| Model and extraction | 6 | 0 |
-| Deterministic checks | 4 | 0 |
+| Model and extraction | 7 | 1 |
+| Deterministic checks | 5 | 0 |
 | UI and interaction | 6 | 0 |
 | Queue and runtime | 3 | 0 |
 
@@ -127,6 +127,14 @@ was verified. No issue is deleted when it is fixed.
 - **Fix:** when a line has no tax but its taxable value equals qty x unit + discount, and the header totals plus all line taxables and amounts reconcile, accept the gross line with an explicit note.
 - **Verify:** Amazon rechecked to `needs_review` with `arithmetic pass ... Some gross lines do not state line-level tax.` The only remaining warning is the 2020 invoice date.
 - **Status:** fixed.
+
+## I-015: Multi-invoice PDF silently read only the first invoice
+
+- **Symptom:** `hard-multiple-invoices-2.pdf` (two different invoices in one PDF) extracted the first invoice perfectly and ignored the second.
+- **Cause:** the schema asked for one invoice and had no document count, so there was nothing to flag.
+- **Fix:** extraction now returns `document_count`, `multiple_invoices` and `page_count`; a new `single-document` check blocks a file that contains more than one invoice.
+- **Verify:** unit tests cover multiple invoices failing and a two-page single invoice passing. The existing record needs `Re-read document` to have the model report the count; if the model misses it, the next step is a document splitter.
+- **Status:** fixed in code, live re-read pending.
 
 ## I-012: Duplicate race and SQLite lock under two workers
 

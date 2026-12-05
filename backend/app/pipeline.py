@@ -25,6 +25,7 @@ def run_checks(ex: dict, invoice_id: int) -> tuple[list[dict], str]:
         checks.check_duplicates(ex, sibs),
         checks.check_low_confidence(ex),
         checks.check_amount_threshold(ex),
+        checks.check_single_document(ex),
         checks.check_credit_note(ex),
     ]
     dup = next((c for c in results if c.get("matched_id")), None)

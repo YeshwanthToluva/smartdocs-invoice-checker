@@ -45,6 +45,9 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
       }
     ],
     "is_credit_note": false,
+    "page_count": 1,
+    "document_count": 1,
+    "multiple_invoices": false,
     "field_confidences": { "vendor": 1.0, "total": 1.0 },
     "engine": "gateway | gemini | local | none",
     "engine_note": "Read by gemini-3.8-flash. From 2 PDF page(s).",
@@ -73,6 +76,7 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
 | `duplicates` | same file hash or same vendor + number fails; same vendor + total within 30 days warns |
 | `low-confidence` | a present field below 0.75, or the local OCR engine |
 | `amount-threshold` | over GBP 10,000 warns |
+| `single-document` | one invoice in the file | more than one invoice in one file fails; split it first |
 | `credit-note` | credit notes warn; a positive-total credit note fails |
 
 The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.

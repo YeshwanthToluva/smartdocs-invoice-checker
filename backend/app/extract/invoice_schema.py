@@ -33,6 +33,9 @@ class InvoiceExtraction(BaseModel):
     field_confidences: dict[str, float] = Field(default_factory=dict)
     engine: str = "none"
     engine_note: str = ""
+    page_count: int | None = None
+    document_count: int | None = None
+    multiple_invoices: bool = False
     raw_text: str = ""
 
     @property

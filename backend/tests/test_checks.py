@@ -8,6 +8,7 @@ from app.checks import (
     check_duplicates,
     check_low_confidence,
     check_required_fields,
+    check_single_document,
     check_vat,
     normalise_vendor,
     overall_status,
@@ -279,4 +280,15 @@ def test_gross_line_reconciliation_is_not_vendor_specific():
         {"description": "Arbitrary service", "qty": 3, "unit_price": 10.0, "amount": 39.0, "taxable_value": 30.0},
     ]
     r = check_arithmetic(inv(subtotal=30.0, vat_amount=9.0, total=39.0, line_items=items))
+    assert r["level"] == "pass"
+
+
+def test_multiple_invoices_block():
+    r = check_single_document(inv(multiple_invoices=True, document_count=2))
+    assert r["level"] == "fail"
+    assert "2 invoices" in r["message"]
+
+
+def test_single_invoice_with_two_pages_passes():
+    r = check_single_document(inv(page_count=2, document_count=1, multiple_invoices=False))
     assert r["level"] == "pass"
