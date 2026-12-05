@@ -1632,3 +1632,6 @@ html[data-theme='dark'] { --grid-line: #263a2d; --divider: #2a4032; }
 }
 .doc-scroll { height: 74vh; overflow: auto; background: var(--surface-2); }
 .doc-page { display: block; margin: 0 auto; max-width: none; height: auto; }
+.pagination .controls label { display: inline-flex; align-items: center; gap: 7px; }
+.select-sm { width: auto; padding: 5px 26px 5px 9px; font-size: 12px; }
+.page-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }

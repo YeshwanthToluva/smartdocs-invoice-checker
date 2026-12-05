@@ -721,6 +721,7 @@ function EmptyQueue({ onNew, onSample }) {
 function Queue({ onOpen, onNew, refreshKey }) {
   const [rows, setRows] = useState([]); const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all'); const [q, setQ] = useState('')
+  const [page, setPage] = useState(1); const [size, setSize] = useState(10)
   useEffect(() => {
     setLoading(true)
     api.list().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false))
@@ -740,6 +741,10 @@ function Queue({ onOpen, onNew, refreshKey }) {
     return hay.includes(q.trim().toLowerCase())
   })
   const counts = rows.reduce((acc, r) => { const s = r.decision?.decision || r.status; acc[s] = (acc[s] || 0) + 1; return acc }, {})
+  const totalPages = Math.max(1, Math.ceil(shown.length / size))
+  const currentPage = Math.min(page, totalPages)
+  const start = (currentPage - 1) * size
+  const paged = shown.slice(start, start + size)
   const trySample = async () => {
     setErr('')
     try { const inv = await api.sample('clean.pdf'); onOpen(inv.id) }
@@ -761,10 +766,10 @@ function Queue({ onOpen, onNew, refreshKey }) {
       {!loading && rows.length === 0 ? <EmptyQueue onNew={onNew} onSample={trySample} /> : (
         <>
           <div className="filter-bar">
-            <input id="queue-search" className="input queue-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search vendor, number or file" aria-label="Search the queue" />
+            <input id="queue-search" className="input queue-search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Search vendor, number or file" aria-label="Search the queue" />
             <div className="segmented filter-track" role="tablist" aria-label="Filter invoices">
               {FILTERS.filter(([k]) => k === 'all' || counts[k] || filter === k).map(([k, label]) => (
-                <button type="button" role="tab" aria-selected={filter === k} key={k} className={`seg ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>
+                <button type="button" role="tab" aria-selected={filter === k} key={k} className={`seg ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setPage(1) }}>
                   {label}{counts[k] ? <span className="seg-count">{counts[k]}</span> : null}
                 </button>
               ))}
@@ -775,7 +780,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
               <thead><tr><th>Invoice</th><th>Vendor / document</th><th className="right">Amount</th><th>Status</th><th aria-label="Open"></th></tr></thead>
               <tbody>
                 {loading ? <tr><td colSpan={5}>Loading…</td></tr>
-                  : shown.length ? shown.map((r) => (
+                  : paged.length ? paged.map((r) => (
                     <tr key={r.id} onClick={() => onOpen(r.id)} style={{ cursor: 'pointer' }}>
                       <td data-label="Invoice">
                         <span className="req-code num">{r.invoice_no || 'No number'}</span>
@@ -804,6 +809,21 @@ function Queue({ onOpen, onNew, refreshKey }) {
               </tbody>
             </table>
           </div>
+          {shown.length > 0 ? (
+            <div className="pagination">
+              <span className="showing">Showing {start + 1}–{Math.min(start + size, shown.length)} of {shown.length}</span>
+              <div className="controls">
+                <label className="small muted">Rows
+                  <select className="select select-sm" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }} aria-label="Rows per page">
+                    {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                <span className="page-count num">{currentPage} / {totalPages}</span>
+                <button type="button" className="btn btn-sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+              </div>
+            </div>
+          ) : null}
         </>
       )}
     </div>
