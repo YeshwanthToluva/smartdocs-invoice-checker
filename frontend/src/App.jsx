@@ -201,6 +201,21 @@ function IconMoon() {
     <path d="M20 14.3A8.4 8.4 0 1 1 9.7 4a6.7 6.7 0 0 0 10.3 10.3z" fill="currentColor" fillOpacity=".1" />
   </Glyph>
 }
+function IconBook() {
+  return <Glyph>
+    <path d="M4.2 5.1c2.6-.9 5.2-.8 7.8.6v13.1c-2.6-1.4-5.2-1.5-7.8-.6z" fill="currentColor" fillOpacity=".12" />
+    <path d="M4.2 5.1c2.6-.9 5.2-.8 7.8.6v13.1c-2.6-1.4-5.2-1.5-7.8-.6z" />
+    <path d="M19.8 5.1c-2.6-.9-5.2-.8-7.8.6v13.1c2.6-1.4 5.2-1.5 7.8-.6z" />
+    <path d="M6.8 8.6c1.5-.3 2.9 0 4.1.6M6.8 11.6c1.5-.3 2.9 0 4.1.6M17.2 8.6c-1.5-.3-2.9 0-4.1.6M17.2 11.6c-1.5-.3-2.9 0-4.1.6" />
+  </Glyph>
+}
+
+function IconExternal() {
+  return <Glyph size={13}>
+    <path d="M10 5h9v9M19 5l-8 8M15.5 14.5V19H5V8.5h4.5" />
+  </Glyph>
+}
+
 function IconBrand() {
   return <Glyph size={19}>
     <path d="M6.6 3.2h7.2L18.4 8v12.8H6.6z" fill="currentColor" fillOpacity=".14" />
@@ -237,6 +252,13 @@ function Sidebar({ view, setView, health }) {
         <div className="nav-group-label">Organize</div>
         {item('organization', 'Organization', 'Vendors and templates', IconOrg())}
       </nav>
+      <div className="sidebar-docs">
+        <a className="nav-item docs-link" href="https://student-8b2cfb51.mintlify.site/" target="_blank" rel="noreferrer">
+          <span className="nav-icon-box">{IconBook()}</span>
+          <span className="nav-text"><span className="nav-title">Documentation</span><span className="nav-sub">Guides and API</span></span>
+          <span className="docs-external">{IconExternal()}</span>
+        </a>
+      </div>
     </aside>
   )
 }

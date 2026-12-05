@@ -2044,3 +2044,10 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .dashboard .activity-table tbody td { padding: 9px 8px; }
 .dashboard .activity-table .badge { padding: 2px 8px; }
 .dashboard .activity-table .act-file, .dashboard .activity-table .act-meta { font-size: 10.5px; }
+
+/* persistent documentation entry */
+.sidebar-docs { padding: 10px 8px 14px; border-top: 1px solid #22382b; }
+.sidebar-docs .nav-item { margin-bottom: 0; text-decoration: none; }
+.sidebar-docs .docs-external { margin-left: auto; color: #7c9488; display: flex; flex: none; }
+.sidebar-docs .nav-item:hover .docs-external { color: #d8e6dd; }
+.sidebar.collapsed .sidebar-docs .docs-external { display: none; }
