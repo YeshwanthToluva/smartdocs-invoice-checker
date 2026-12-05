@@ -1,0 +1,52 @@
+---
+title: "Architecture"
+description: "One process, a durable SQLite queue, bounded workers and plain-Python decisions."
+---
+
+```text
+upload (202) -> invoice row (processing) -> job row (queued)
+                                      |
+                              worker threads (2)
+                                      |
+                         vision model -> checks -> invoice row
+                                      |
+                              GET /api/invoices/{id}
+```
+
+## What runs where
+
+- **FastAPI** serves the API and the built React app from one process.
+- **SQLite** is a file on disk in WAL mode. It survives restarts and lets reads continue while workers write.
+- **Durable queue in SQLite.** Claiming a job is a transaction. Jobs retry with backoff and move to a dead-letter status after three attempts. Jobs left running by a crashed process are requeued at startup.
+- **Worker threads** read files and call the model. The API stays responsive during a batch.
+- **Idempotency.** A client can send an `Idempotency-Key`; a replay returns the original invoice instead of creating a second row. Duplicate file content is a separate, deliberate check.
+- **Duplicate lock.** Duplicate detection reads earlier invoices and writes a verdict, so it is serialised. Two workers cannot both pass the same pair.
+
+## Extraction chain
+
+The gateway primary and fallback run first. If the gateway is unavailable, Gemini
+direct is tried, then local OCR. The invoice records which engine read it and the note
+explains any fallback. A low-confidence read is a visible review item, not a silent
+success.
+
+## Decision gates
+
+Validation status is derived from checks, never stored by hand:
+
+```text
+any fail -> blocked
+else any warn -> needs review
+else ready
+```
+
+Approving a warning needs a reason. A blocked invoice needs an explicit override and a
+reason. An open duplicate pair always blocks approval. The decision write is atomic and
+conditional on the invoice still being pending.
+
+## Why this shape
+
+This is deliberately not Redis, Celery and Postgres. The production semantics are
+present: idempotency, retries, a dead-letter path, observability, bounded workers and
+transactional decisions. The infrastructure is small enough to run with one command.
+The next production step would be to swap the SQLite queue for a shared queue and the
+database for Postgres, not to redesign the user flow.

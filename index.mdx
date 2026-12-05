@@ -1,0 +1,62 @@
+---
+title: "SmartDocs"
+description: "Read a vendor invoice, show what is safe to approve, and stop the invoice that was already paid."
+---
+
+SmartDocs is a small council finance tool for one job: read a vendor invoice, show
+what is safe to approve, and stop the invoice that was already paid.
+
+The rule is deliberate:
+
+> The model reads. Deterministic code decides. The clerk approves.
+
+The AI extracts fields. It cannot approve, reject, override a check or influence a
+decision. Every check after extraction is plain Python with unit tests.
+
+![Invoice queue](docs/screenshots/01-landing.png)
+
+## What it covers
+
+- Upload one PDF, PNG or JPG, or drop a batch. Files are queued and read by workers.
+- Extract vendor, invoice number, dates, PO, subtotal, VAT, total, currency, vendor tax number and line items, with confidence scores.
+- Run eight deterministic checks and show one of three states: ready, needs review or blocked.
+- Let a clerk correct any field. Checks rerun on save and every change is logged.
+- Approve or reject with a reason where required. A mistaken decision can be reopened with an audit reason.
+- Flag duplicate files and duplicate vendor and invoice-number pairs before payment, and keep both sides visible.
+- Compare two invoices by field, line item, price, quantity, duplicate line and credit note.
+- Group invoices by vendor and structural layout, with manual vendor confirmation.
+- Ask an invoice-scoped assistant that explains the evidence and never decides.
+
+## Start here
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Run the app locally, or with Docker and one volume.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Queue, workers, SQLite, extraction chain and human decision gates.
+  </Card>
+  <Card title="Duplicate safety" icon="copy-check" href="/docs/DUPLICATE_RESOLUTION">
+    Hard and fuzzy pairs, atomic resolution and decision-time revalidation.
+  </Card>
+  <Card title="Evaluation" icon="chart-line" href="/docs/EVALUATION">
+    Public benchmark scores, load test results and honest limits.
+  </Card>
+</CardGroup>
+
+## Product screens
+
+The review screen puts the document, extracted fields, checks, duplicate evidence and
+the decision button in one place.
+
+![Invoice review](docs/screenshots/02-review.png)
+
+![Dashboard](docs/screenshots/08-dashboard.png)
+
+## The two design constraints
+
+1. **The headline failure is a duplicate payment.** Uploading the same invoice twice must not create two independent payable records. Duplicate evidence is stored, reconciled and checked again at approval time.
+2. **A missing field is not a licence to guess.** The reader returns null when it cannot see a value. Low confidence, missing fields and failed checks stay visible to the clerk.
+
+The rest of this site covers the run guide, architecture, duplicate lifecycle,
+organization, chat boundaries, API contract, evaluation and the full issue log.

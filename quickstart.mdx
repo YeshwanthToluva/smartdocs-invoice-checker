@@ -1,0 +1,81 @@
+---
+title: "Quickstart"
+description: "Run SmartDocs locally or in one Docker container."
+---
+
+## Requirements
+
+- Python 3.12
+- Node.js 20 or newer
+- `poppler-utils` for PDF text and page images
+- `tesseract` if you want the offline OCR fallback
+
+The app can run with no model key. Local OCR is slower and always sends the invoice
+to review, but the upload, checks, duplicate detection and decision flow still work.
+
+## Local run
+
+```bash
+git clone git@github-personal:YeshwanthToluva/smartdocs-invoice-checker.git
+cd smartdocs-invoice-checker
+python3.12 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+cd frontend && npm install && npm run build && cd ..
+cp .env.example .env
+PYTHONPATH=backend DATA_DIR=./data .venv/bin/python -m uvicorn app.main:app --port 8000
+```
+
+Open [localhost:8000](http://localhost:8000).
+
+## Optional AI readers
+
+Add keys to `.env`:
+
+```dotenv
+GATEWAY_API_KEY=
+GATEWAY_BASE_URL=
+GATEWAY_MODEL=gemini-3.8-flash
+GATEWAY_FALLBACK_MODEL=qwen3-vl-plus
+CHAT_MODEL=claude-haiku-5-5
+```
+
+The reader order is:
+
+1. Gateway primary
+2. Gateway second opinion when confidence is low
+3. Gemini direct
+4. Local OCR
+
+A failed key or a rate limit falls through to the next reader instead of losing the
+upload.
+
+## Docker
+
+```bash
+docker build -t smartdocs-invoice-check .
+docker run --rm -p 8000:8000 -v smartdocs-data:/data --env-file .env smartdocs-invoice-check
+```
+
+The image builds the frontend and serves the API and static app from one process.
+
+## Verify the build
+
+```bash
+cd backend && ../.venv/bin/python -m pytest -q
+```
+
+The test suite is stubbed where it matters, so it does not spend model credits.
+
+To run the generated sample set through the real API:
+
+```bash
+.venv/bin/python scripts/verify.py
+```
+
+That script starts a temporary server, waits for every invoice, compares fields,
+status and fired checks, and writes `docs/verification_report.json`.
+
+<Note>
+The public benchmark and load test spend model credits. Use the gated commands in
+[Evaluation](/docs/EVALUATION) when you mean to run them.
+</Note>

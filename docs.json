@@ -1,0 +1,53 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "SmartDocs Invoice Checker",
+  "description": "Vendor invoice checking for council finance. AI reads the page, deterministic code checks it, and the clerk makes the decision.",
+  "colors": {
+    "primary": "#15803d",
+    "light": "#f5faf7",
+    "dark": "#0b1f13"
+  },
+  "logo": "/logo.svg",
+  "favicon": "/favicon.svg",
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/YeshwanthToluva/smartdocs-invoice-checker"
+      }
+    ]
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": ["index", "quickstart", "architecture"]
+      },
+      {
+        "group": "How it works",
+        "pages": [
+          "docs/DUPLICATE_RESOLUTION",
+          "docs/SMART_ORGANIZATION",
+          "docs/INVOICE_CHAT"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "docs/API_CONTRACT",
+          "docs/QUESTIONS_AND_ASSUMPTIONS",
+          "docs/AI_USAGE"
+        ]
+      },
+      {
+        "group": "Evidence",
+        "pages": [
+          "docs/EVALUATION",
+          "docs/VERIFICATION_LOG",
+          "docs/ISSUES_LOG"
+        ]
+      }
+    ]
+  }
+}
