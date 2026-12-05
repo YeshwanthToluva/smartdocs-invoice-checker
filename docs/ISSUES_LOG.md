@@ -117,7 +117,7 @@ was verified. No issue is deleted when it is fixed.
 - **Cause:** the PDF prints `Unit Price 11.30`, `Discount -11.30`, `Net 0`. The schema had no discount field, so the row looked impossible.
 - **Fix:** line items carry `discount`; row formula is `qty × unit + discount`, then tax. UI shows a Discount column.
 - **Verify:** unit test for a discounted shipping line passes; existing Amazon record needs `Re-read document` or a fresh upload to capture the discount.
-- **Commit:** pending at time of writing.
+- **Commit:** `34e4be0`.
 - **Status:** fixed in code, verification on a live re-read pending.
 
 ## I-012: Duplicate race and SQLite lock under two workers
