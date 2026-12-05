@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app import store, worker
+from app.accounting import normalize_accounting
 from app.extract.document_count import invoice_count_from_pdf
 from app.config import settings
 from app.pipeline import run_checks, serialise
@@ -254,6 +255,7 @@ def patch_invoice(invoice_id: int, body: PatchBody):
         if ex.get(k) != v:
             edits.append({"field": k, "from": ex.get(k), "to": v, "note": body.note})
         ex[k] = v
+    ex = normalize_accounting(ex)
     with store.DUPLICATE_LOCK:
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
         return store.update(invoice_id, status, ex, results, edits, rec["decision"])
@@ -291,6 +293,7 @@ def recheck_invoice(invoice_id: int):
         if count:
             ex["document_count"] = count
             ex["multiple_invoices"] = count > 1
+    ex = normalize_accounting(ex)
     with store.DUPLICATE_LOCK:
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
         return store.update(

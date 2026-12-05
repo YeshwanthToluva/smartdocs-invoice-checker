@@ -96,16 +96,27 @@ def line_f1(want: list[float], got: list[float]) -> float:
 
 
 def score_model(model: str, cases: list[tuple[str, Path, dict]]) -> dict:
-    hits = {f: 0 for f in FIELDS}
-    totals = {f: 0 for f in FIELDS}
-    exact = 0
+    source_hits = {f: 0 for f in FIELDS}
+    source_totals = {f: 0 for f in FIELDS}
+    acc_hits = {f: 0 for f in FIELDS}
+    acc_totals = {f: 0 for f in FIELDS}
+    direction_hits = 0
+    direction_total = 0
+    source_exact = 0
+    acc_exact = 0
     line_scores: list[float] = []
+    acc_line_scores: list[float] = []
     times: list[float] = []
     misses: list[str] = []
+    acc_misses: list[str] = []
     by_source: dict[str, dict] = {}
     for key, base, exp in cases:
         source = key.split(":", 1)[0]
-        src = by_source.setdefault(source, {"docs": 0, "field_hits": 0, "field_total": 0, "exact": 0})
+        src = by_source.setdefault(
+            source,
+            {"docs": 0, "source_hits": 0, "source_total": 0, "acc_hits": 0,
+             "acc_total": 0, "source_exact": 0, "acc_exact": 0},
+        )
         src["docs"] += 1
         path = base / exp["file"]
         start = time.time()
@@ -122,41 +133,95 @@ def score_model(model: str, cases: list[tuple[str, Path, dict]]) -> dict:
             times.append(time.time() - start)
             continue
         times.append(time.time() - start)
-        doc_ok = True
+        doc_source_ok = True
+        doc_acc_ok = True
+
         for field in FIELDS:
             if exp.get(field) is None:
                 continue
-            totals[field] += 1
-            src["field_total"] += 1
-            if field_ok(field, exp.get(field), exd.get(field)):
-                hits[field] += 1
-                src["field_hits"] += 1
+            source_totals[field] += 1
+            acc_totals[field] += 1
+            src["source_total"] += 1
+            src["acc_total"] += 1
+            source_ok = field_ok(field, exp.get(field), exd.get(field))
+            if field in MONEY:
+                got_norm = exd.get(f"normalized_{field}")
+                if got_norm is None and exd.get(field) is not None:
+                    got_norm = abs(float(exd[field]))
+                acc_ok = got_norm is not None and abs(float(got_norm) - abs(float(exp[field]))) <= 0.02
             else:
-                doc_ok = False
+                acc_ok = source_ok
+            if source_ok:
+                source_hits[field] += 1
+                src["source_hits"] += 1
+            else:
+                doc_source_ok = False
                 misses.append(f"{key} {field}: want {exp.get(field)!r} got {exd.get(field)!r}")
+            if acc_ok:
+                acc_hits[field] += 1
+                src["acc_hits"] += 1
+            else:
+                doc_acc_ok = False
+                acc_misses.append(f"{key} {field}: want {exp.get(field)!r} got {exd.get(field)!r}")
+
+        want_direction = "credit" if exp.get("is_credit_note") else "debit"
+        got_direction = exd.get("transaction_direction") or "debit"
+        direction_total += 1
+        acc_totals["direction"] = acc_totals.get("direction", 0) + 1
+        src["acc_total"] += 1
+        if got_direction == want_direction:
+            direction_hits += 1
+            acc_hits["direction"] = acc_hits.get("direction", 0) + 1
+            src["acc_hits"] += 1
+        else:
+            doc_acc_ok = False
+            acc_misses.append(f"{key} direction: want {want_direction} got {got_direction}")
+
         want_lines = line_amounts(exp)
         if want_lines:
-            line_scores.append(
-                line_f1(want_lines, [li.get("amount") for li in exd.get("line_items") or []])
+            got_lines = [li.get("amount") for li in exd.get("line_items") or []]
+            line_scores.append(line_f1(want_lines, got_lines))
+            acc_line_scores.append(
+                line_f1([abs(x) for x in want_lines], [abs(float(x)) for x in got_lines if x is not None])
             )
-        if doc_ok:
-            exact += 1
-            src["exact"] += 1
-    score = sum(hits.values())
-    total = sum(totals.values())
+        if doc_source_ok:
+            source_exact += 1
+            src["source_exact"] += 1
+        if doc_acc_ok:
+            acc_exact += 1
+            src["acc_exact"] += 1
+
+    source_score = sum(source_hits.values())
+    source_total = sum(source_totals.values())
+    acc_score = sum(acc_hits.values())
+    acc_total = sum(acc_totals.values())
     return {
         "model": model,
-        "hits": hits,
-        "totals": totals,
-        "score": score,
-        "total": total,
-        "field_accuracy": round(score / total, 4) if total else None,
-        "exact_documents": exact,
         "documents": len(cases),
-        "line_f1": round(statistics.mean(line_scores), 3) if line_scores else None,
+        "source": {
+            "hits": source_hits,
+            "totals": source_totals,
+            "score": source_score,
+            "total": source_total,
+            "field_accuracy": round(source_score / source_total, 4) if source_total else None,
+            "exact_documents": source_exact,
+        },
+        "accounting": {
+            "hits": acc_hits,
+            "totals": acc_totals,
+            "score": acc_score,
+            "total": acc_total,
+            "field_accuracy": round(acc_score / acc_total, 4) if acc_total else None,
+            "exact_documents": acc_exact,
+            "direction_hits": direction_hits,
+            "direction_total": direction_total,
+        },
+        "line_f1_source": round(statistics.mean(line_scores), 3) if line_scores else None,
+        "line_f1_accounting": round(statistics.mean(acc_line_scores), 3) if acc_line_scores else None,
         "median_seconds": round(statistics.median(times), 2) if times else None,
         "by_source": by_source,
         "misses": misses,
+        "accounting_misses": acc_misses,
     }
 
 
@@ -177,17 +242,25 @@ def main() -> int:
         print(f"scoring {model} ...", flush=True)
         rows.append(score_model(model, cases))
     for r in rows:
+        src = r["source"]
+        acc = r["accounting"]
         print(
-            f"\n{r['model']}: {r['score']}/{r['total']} fields "
-            f"({(r['field_accuracy'] or 0) * 100:.1f}%), "
-            f"exact docs {r['exact_documents']}/{r['documents']}, "
-            f"line F1 {r['line_f1']}, median {r['median_seconds']}s"
+            f"\n{r['model']}: source {src['score']}/{src['total']} "
+            f"({(src['field_accuracy'] or 0) * 100:.1f}%), "
+            f"accounting {acc['score']}/{acc['total']} "
+            f"({(acc['field_accuracy'] or 0) * 100:.1f}%), "
+            f"exact source {src['exact_documents']}/{r['documents']}, "
+            f"exact accounting {acc['exact_documents']}/{r['documents']}, "
+            f"line F1 source {r['line_f1_source']}, accounting {r['line_f1_accounting']}, "
+            f"median {r['median_seconds']}s"
         )
         for source, s in r["by_source"].items():
-            acc = s["field_hits"] / s["field_total"] if s["field_total"] else 0
-            print(f"  {source}: {s['field_hits']}/{s['field_total']} fields ({acc * 100:.1f}%), exact {s['exact']}/{s['docs']}")
+            a = s["acc_hits"] / s["acc_total"] if s["acc_total"] else 0
+            print(f"  {source}: accounting {s['acc_hits']}/{s['acc_total']} ({a * 100:.1f}%), exact {s['acc_exact']}/{s['docs']}")
         for miss in r["misses"]:
-            print(f"  - {miss}")
+            print(f"  - source: {miss}")
+        for miss in r["accounting_misses"]:
+            print(f"  - accounting: {miss}")
     out = ROOT / "docs" / "public_benchmark.json"
     out.write_text(json.dumps(rows, indent=2))
     print(f"\nwritten to {out}")

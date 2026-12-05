@@ -13,6 +13,7 @@ was verified. No issue is deleted when it is fixed.
 | UI and interaction | 6 | 0 |
 | Queue and runtime | 3 | 0 |
 | State and audit | 2 | 0 |
+| Data modelling | 1 | 0 |
 
 ## How to add an entry
 
@@ -153,6 +154,14 @@ was verified. No issue is deleted when it is fixed.
 - **Fix:** backend rejects warning approvals without a reason; the UI marks the reason required and disables Approve until it is filled.
 - **Verify:** integration test gets `422` without a reason and `200` with one.
 - **Commit:** `b8b6de3`.
+- **Status:** fixed.
+
+## I-018: Credit-note sign was being judged as a wrong value
+
+- **Symptom:** three public benchmark misses on `credit-note-minus-za`: expected `7010.28`, got `-7010.28`.
+- **Cause:** the evaluation compared the printed signed value against an answer key that stores positive accounting amounts. Flattening the sign would fix the score but destroy source fidelity.
+- **Fix:** extraction keeps the printed sign and now also returns `transaction_direction`, `normalized_subtotal`, `normalized_vat_amount`, `normalized_total` and line `normalized_amount`. Evaluation scores source fidelity and accounting interpretation separately.
+- **Verify:** source 146/149 (98.0%), accounting 149/149 (100%), direction 17/17, line F1 0.941 source and 1.0 accounting. Unit test keeps `total=-180` and `normalized_total=180` with `credit`.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers

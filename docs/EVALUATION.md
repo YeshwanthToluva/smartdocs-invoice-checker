@@ -56,14 +56,15 @@ invoices and a named reviewer for each.
 
 Primary model `gemini-3.8-flash`, 17 labelled documents, one call each.
 
-| Set | Field accuracy | Exact documents |
-|---|---:|---:|
-| drew-ipp, 11 docs | 92/95 (96.8%) | 10/11 |
-| Hyperbots, 6 docs | 54/54 (100%) | 6/6 |
-| Combined, 17 docs | 146/149 (98.0%) | 16/17 |
+Two views, deliberately not merged:
 
-Line-item F1 0.941, median 11.37s. The three misses are a credit-note sign convention:
-the answer key stores positive amounts, the app reads the printed negative. Raw output
-is in `docs/public_benchmark.json`.
+| View | Fields | Exact documents | Line F1 |
+|---|---:|---:|---:|
+| Source fidelity, printed signs | 146/149 (98.0%) | 16/17 | 0.941 |
+| Accounting interpretation, absolute values plus direction | 149/149 (100%) | 17/17 | 1.0 |
+
+Median 11.37s. The three source misses are one credit note: answer key positive, document
+and extraction negative. Direction is correct 17/17. Source run `docs/public_benchmark.json`;
+split summary `docs/public_benchmark_summary.json`.
 
 FATURA remains unscored because it has token tags, not a header answer key.

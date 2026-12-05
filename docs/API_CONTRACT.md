@@ -53,10 +53,15 @@ use the three dimensions. A file can be `processing_state: completed`,
       {
         "description": "Monthly office cleaning (Oct)",
         "qty": 1, "unit_price": 800.0, "amount": 800.0,
-        "taxable_value": 800.0, "tax_rate": 20.0, "tax_amount": 160.0
+        "taxable_value": 800.0, "tax_rate": 20.0, "tax_amount": 160.0,
+        "normalized_amount": 800.0
       }
     ],
     "is_credit_note": false,
+    "transaction_direction": "debit | credit",
+    "normalized_subtotal": 1200.0,
+    "normalized_vat_amount": 240.0,
+    "normalized_total": 1440.0,
     "page_count": 1,
     "document_count": 1,
     "multiple_invoices": false,
@@ -76,6 +81,10 @@ use the three dimensions. A file can be `processing_state: completed`,
 ```
 
 `decision` is `null` or `{ "decision": "approved" | "rejected", "reason": "", "override": false }`.
+
+Source values keep the printed sign. `normalized_*` and `transaction_direction` are
+the accounting interpretation: a printed `-180.00` credit note stays `-180.00` in
+`total` and becomes `180.00` in `normalized_total` with `transaction_direction: credit`.
 
 ## Check ids
 

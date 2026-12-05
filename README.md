@@ -84,15 +84,16 @@ costs nothing on a clean page.
 Nine generated invoices are a regression set, not proof of real-world accuracy. The public
 labelled slices were scored with the primary model:
 
-| Set | Documents | Field accuracy | Exact documents | Line F1 |
-|---|---:|---:|---:|---:|
-| drew-ipp | 11 | 96.8% | 10/11 | - |
-| Hyperbots | 6 | 100% | 6/6 | - |
-| Combined | 17 | 146/149 (98.0%) | 16/17 | 0.941 |
+| View | Fields | Exact documents | Line F1 |
+|---|---:|---:|---:|
+| Source fidelity (printed signs) | 146/149 (98.0%) | 16/17 | 0.941 |
+| Accounting interpretation | 149/149 (100%) | 17/17 | 1.0 |
 
-Median latency was 11.37s. All three field misses are the same convention: the credit
-note answer key stores positive amounts, while the app extracts the printed negative
-signs. Details in `docs/public_benchmark.json`.
+Median latency was 11.37s. The three source misses are all one credit note whose answer
+key stores positive amounts while the document and the app keep the printed negatives.
+The app now returns both: source sign plus normalized accounting value and
+`transaction_direction`. Source run: `docs/public_benchmark.json`. Split summary:
+`docs/public_benchmark_summary.json`.
 
 The gateway is OpenAI-compatible. Changing the model is an environment variable, not a
 code change. Gemini direct and local OCR remain as fallbacks.

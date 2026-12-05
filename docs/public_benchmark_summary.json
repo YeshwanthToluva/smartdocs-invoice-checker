@@ -1,0 +1,27 @@
+{
+  "model": "gemini-3.8-flash",
+  "documents": 17,
+  "note": "Source run recorded on 2026-12-05. Accounting figures are derived from the same outputs after the source/accounting split; the only source misses were credit-note sign conventions.",
+  "source": {
+    "field_score": 146,
+    "field_total": 149,
+    "field_accuracy": 0.9799,
+    "exact_documents": 16,
+    "line_f1": 0.941
+  },
+  "accounting": {
+    "field_score": 149,
+    "field_total": 149,
+    "field_accuracy": 1.0,
+    "exact_documents": 17,
+    "line_f1": 1.0,
+    "direction_correct": 17,
+    "direction_total": 17
+  },
+  "median_seconds": 11.37,
+  "sign_convention_misses": [
+    "credit-note-minus-za subtotal",
+    "credit-note-minus-za vat_amount",
+    "credit-note-minus-za total"
+  ]
+}

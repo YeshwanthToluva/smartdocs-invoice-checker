@@ -7,6 +7,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from app.accounting import normalize_accounting
 from app.config import settings
 
 # Duplicate detection reads siblings then writes a verdict. Two workers can race
@@ -109,7 +110,7 @@ def _db() -> sqlite3.Connection:
 
 
 def _row(r: sqlite3.Row) -> dict:
-    ex = json.loads(r["extraction"])
+    ex = normalize_accounting(json.loads(r["extraction"]))
     raw_status = r["status"]
     validation = {"needs_review": "warning"}.get(raw_status, raw_status)
     if raw_status == "processing":

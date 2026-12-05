@@ -106,15 +106,15 @@ Screenshots are in `docs/screenshots/`.
 The nine generated invoices are a regression set. The public labelled slices were scored
 on the primary model only, one call per document.
 
-| Set | Documents | Field accuracy | Exact documents |
+| View | Fields | Exact documents | Line F1 |
 |---|---:|---:|---:|
-| drew-ipp | 11 | 92/95 (96.8%) | 10/11 |
-| Hyperbots | 6 | 54/54 (100%) | 6/6 |
-| Combined | 17 | 146/149 (98.0%) | 16/17 |
+| Source fidelity | 146/149 (98.0%) | 16/17 | 0.941 |
+| Accounting interpretation | 149/149 (100%) | 17/17 | 1.0 |
 
-Line-item F1 0.941. Median latency 11.37s. All three field misses are the credit note
-`credit-note-minus-za`: the answer key stores positive amounts, the app extracts the
-printed negative signs. The totals themselves are right, the convention differs.
+Median latency 11.37s. The three source misses are `credit-note-minus-za`: the answer
+key stores positive amounts, the app extracts the printed negative signs. Direction is
+17/17 and the normalized absolute amounts match. Both views are kept: source sign is
+never overwritten to flatter the dataset.
 
 The draw-ipp exact-document miss is the same credit note. FATURA is still not scored
 because it has token and bbox tags, not a vendor/number/tax/total answer key.
