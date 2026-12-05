@@ -10,3 +10,5 @@ frontend/dist/
 .DS_Store
 
 testing-datasets/private/
+
+!.env.example
