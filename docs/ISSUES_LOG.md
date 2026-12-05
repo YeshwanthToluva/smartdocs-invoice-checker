@@ -8,8 +8,8 @@ was verified. No issue is deleted when it is fixed.
 
 | Area | Count | Open |
 |---|---:|---:|
-| Model and extraction | 5 | 1 |
-| Deterministic checks | 3 | 0 |
+| Model and extraction | 6 | 0 |
+| Deterministic checks | 4 | 0 |
 | UI and interaction | 6 | 0 |
 | Queue and runtime | 3 | 0 |
 
@@ -119,6 +119,14 @@ was verified. No issue is deleted when it is fixed.
 - **Verify:** unit test for a discounted shipping line passes; existing Amazon record needs `Re-read document` or a fresh upload to capture the discount.
 - **Commit:** `34e4be0`.
 - **Status:** fixed in code, verification on a live re-read pending.
+
+## I-014: Amazon line total included tax that was not on the line
+
+- **Symptom:** after discounts were captured, `Line 'Mi Earphone...': 2.0 x 338.14 != 798.0.`
+- **Cause:** the line showed a net taxable value of 676.28 and a gross total of 798.00, but no line-level tax amount. The tax sat in the header CGST/SGST columns only.
+- **Fix:** when a line has no tax but its taxable value equals qty x unit + discount, and the header totals plus all line taxables and amounts reconcile, accept the gross line with an explicit note.
+- **Verify:** Amazon rechecked to `needs_review` with `arithmetic pass ... Some gross lines do not state line-level tax.` The only remaining warning is the 2020 invoice date.
+- **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers
 

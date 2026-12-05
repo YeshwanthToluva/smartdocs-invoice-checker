@@ -78,6 +78,21 @@ def check_arithmetic(inv: dict) -> dict:
         return _check(
             "arithmetic", "fail", f"Subtotal ({sub}) + VAT ({vat}) != total ({total})."
         )
+    amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
+    taxables = [float(i["taxable_value"]) for i in items if i.get("taxable_value") is not None]
+    header_ok = abs(round(sub + vat, 2) - total) <= TOL
+    taxable_total_ok = (
+        bool(items)
+        and len(taxables) == len(items)
+        and abs(round(sum(taxables), 2) - sub) <= TOL
+    )
+    gross_total_ok = (
+        bool(items)
+        and len(amounts) == len(items)
+        and abs(round(sum(amounts), 2) - float(total)) <= TOL
+    )
+    gross_lines_ok = header_ok and taxable_total_ok and gross_total_ok
+    missing_line_tax = False
     for i in items:
         qty, unit, amount = i.get("qty"), i.get("unit_price"), i.get("amount")
         if qty is not None and unit is not None and amount is not None:
@@ -85,12 +100,20 @@ def check_arithmetic(inv: dict) -> dict:
             expected = float(qty) * float(unit) + discount
             line_tax = float(i["tax_amount"]) if i.get("tax_amount") is not None else 0.0
             if abs(expected - float(amount)) > TOL and abs(expected + line_tax - float(amount)) > TOL:
+                taxable = i.get("taxable_value")
+                if (
+                    i.get("tax_amount") is None
+                    and taxable is not None
+                    and abs(float(taxable) - expected) <= TOL
+                    and gross_lines_ok
+                ):
+                    missing_line_tax = True
+                    continue
                 return _check(
                     "arithmetic",
                     "fail",
                     f"Line '{i.get('description', '?')}': {qty} x {unit} != {amount}.",
                 )
-    amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
     if len(amounts) == len(items) and items:
         line_total = round(sum(amounts), 2)
         net_ok = abs(line_total - sub) <= TOL
@@ -101,6 +124,12 @@ def check_arithmetic(inv: dict) -> dict:
                 "fail",
                 f"Line items sum to {line_total}, but subtotal is {sub}.",
             )
+    if missing_line_tax:
+        return _check(
+            "arithmetic",
+            "pass",
+            "Line items, subtotal and VAT agree. Some gross lines do not state line-level tax.",
+        )
     return _check("arithmetic", "pass", "Line items, subtotal and VAT agree.")
 
 

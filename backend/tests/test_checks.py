@@ -262,3 +262,13 @@ def test_discount_line_balances():
     }
     r = check_arithmetic(inv(subtotal=0.0, vat_amount=0.0, total=0.0, line_items=[item]))
     assert r["level"] == "pass"
+
+
+def test_gross_line_without_line_tax_balances_when_totals_reconcile():
+    items = [
+        {"description": "Earphones", "qty": 2, "unit_price": 338.14, "amount": 798.0, "taxable_value": 676.28},
+        {"description": "Shipping", "qty": 1, "unit_price": 11.3, "amount": 0.0, "discount": -11.3, "taxable_value": 0.0},
+    ]
+    r = check_arithmetic(inv(subtotal=676.28, vat_amount=121.72, total=798.0, line_items=items))
+    assert r["level"] == "pass"
+    assert "gross lines" in r["message"]
