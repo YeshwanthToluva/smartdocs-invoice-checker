@@ -167,7 +167,6 @@ function Sidebar({ view, setView, health }) {
         {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
         <div className="nav-group-label">Batches</div>
         {item('batches', 'Batches', 'Progress and retries', IconStack())}
-        {item('batch-upload', 'New batch', 'Upload many at once', IconPlusStack())}
       </nav>
       <div className="sidebar-foot">
         <div className="foot-title">System</div>
