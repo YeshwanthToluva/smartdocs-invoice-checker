@@ -7,6 +7,8 @@ icon: "folder-tree"
 Smart Organization is a deterministic layer over stored extractions. It never calls a
 model, never changes financial values and never approves, rejects or resolves duplicates.
 
+![Invoices being sorted into folders](docs/images/organization-header.webp)
+
 ## Plan
 
 1. Add suppliers, templates and organization events, plus nullable organization columns

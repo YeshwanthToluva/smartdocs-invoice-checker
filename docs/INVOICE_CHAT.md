@@ -7,6 +7,8 @@ icon: "message-square"
 A text-only assistant inside invoice review. It uses the same LLM gateway key and
 `CHAT_MODEL`, default `claude-haiku-5-5`. No vision call and no extra provider.
 
+![Invoice guarded by an assistant boundary](docs/images/chat-header.webp)
+
 ## Context sent to the model
 
 - extracted invoice fields, line items, engine and confidence

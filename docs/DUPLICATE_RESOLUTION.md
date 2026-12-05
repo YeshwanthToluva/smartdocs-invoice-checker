@@ -6,6 +6,8 @@ icon: "copy"
 
 Duplicate detection is deterministic and order-independent. It never calls a model.
 
+![Two invoices with the duplicate copy marked](docs/images/duplicate-header.webp)
+
 ## Schema
 
 Additive only.
