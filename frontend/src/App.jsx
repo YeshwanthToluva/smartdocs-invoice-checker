@@ -1138,7 +1138,7 @@ function OutcomeBar({ approved, rejected }) {
   )
 }
 
-function volumeHours(rows, hours = 24) {
+function volumeHours(rows, hours = 7) {
   const keys = []
   const end = new Date()
   end.setUTCMinutes(0, 0, 0)
@@ -1193,9 +1193,9 @@ function VolumeChart({ rows }) {
     <div className="volume-wrap">
       <div className="volume-head">
         <span className="volume-total num">{total}</span>
-        <span className="volume-caption">in the last 24 hours</span>
+        <span className="volume-caption">in the last 7 hours</span>
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="volume-chart" role="img" aria-label="Invoices received over the last 24 hours">
+      <svg viewBox={`0 0 ${width} ${height}`} className="volume-chart" role="img" aria-label="Invoices received over the last 7 hours">
         {[0.25, 0.5, 0.75].map((f) => (
           <line key={f} x1={padX} x2={width - padX} y1={padY + usableHeight * f} y2={padY + usableHeight * f} stroke="var(--grid-line)" strokeWidth="1" />
         ))}
@@ -1214,8 +1214,8 @@ function VolumeChart({ rows }) {
       ) : null}
       <div className="volume-axis">
         <span>{data[0].hour}</span>
-        <span>{data[11].hour}</span>
-        <span>{data[23].hour}</span>
+        <span>{data[Math.floor(data.length / 2)].hour}</span>
+        <span>{data[data.length - 1].hour}</span>
       </div>
     </div>
   )
@@ -1260,7 +1260,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
         <>
           <MetricStrip total={rows.length} inReview={inReview} blocked={blocked} approved={approved} />
           <div className="mid-grid">
-            <Card title="Throughput · Last 24 hours"><VolumeChart rows={rows} /></Card>
+            <Card title="Throughput · Last 7 hours"><VolumeChart rows={rows} /></Card>
             <Card title="Outcomes & engine">
               <OutcomeBar approved={approved} rejected={rejected} />
               <div className="system-rows">
