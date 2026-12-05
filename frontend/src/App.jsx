@@ -639,73 +639,84 @@ function OutcomeBar({ approved, rejected }) {
   )
 }
 
-function volumeDays(rows, days = 14) {
+function volumeHours(rows, hours = 24) {
   const keys = []
   const end = new Date()
-  for (let i = days - 1; i >= 0; i -= 1) {
+  end.setUTCMinutes(0, 0, 0)
+  for (let i = hours - 1; i >= 0; i -= 1) {
     const d = new Date(end)
-    d.setUTCDate(d.getUTCDate() - i)
-    keys.push(d.toISOString().slice(0, 10))
+    d.setUTCHours(d.getUTCHours() - i)
+    keys.push(d.toISOString().slice(0, 13))
   }
   const counts = Object.fromEntries(keys.map((k) => [k, 0]))
   rows.forEach((r) => {
-    const key = (r.created_at || '').slice(0, 10)
+    const key = String(r.created_at || '').replace(' ', 'T').slice(0, 13)
     if (key in counts) counts[key] += 1
   })
-  return keys.map((key) => ({ key, value: counts[key] }))
+  return keys.map((key) => {
+    const d = new Date(`${key}:00:00Z`)
+    return {
+      key,
+      value: counts[key],
+      hour: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }),
+      label: d.toLocaleString('en-GB', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+      }),
+    }
+  })
 }
 
 function VolumeChart({ rows }) {
   const [hover, setHover] = useState(null)
-  const data = volumeDays(rows)
+  const data = volumeHours(rows)
   const width = 520
   const height = 158
   const padX = 14
   const padY = 18
   const max = Math.max(1, ...data.map((d) => d.value))
-  const points = data.map((d, i) => ({
-    x: padX + (i / (data.length - 1)) * (width - padX * 2),
-    y: height - padY - (d.value / max) * (height - padY * 2),
-    ...d,
-  }))
-  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-  const area = `${line} L${points[points.length - 1].x.toFixed(1)},${height - padY} L${points[0].x.toFixed(1)},${height - padY} Z`
-  const label = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const usable = width - padX * 2
+  const band = usable / data.length
+  const barWidth = Math.max(5, band * 0.58)
+  const baseline = height - padY
+  const usableHeight = height - padY * 2
+  const bars = data.map((d, i) => {
+    const barHeight = d.value ? Math.max(3, (d.value / max) * usableHeight) : 0
+    return {
+      ...d,
+      x: padX + band * i + (band - barWidth) / 2,
+      y: baseline - barHeight,
+      height: barHeight,
+      center: padX + band * i + band / 2,
+    }
+  })
   const total = data.reduce((n, d) => n + d.value, 0)
-  const activeIndex = points.reduce((last, p, i) => (p.value ? i : last), -1)
   return (
     <div className="volume-wrap">
       <div className="volume-head">
         <span className="volume-total num">{total}</span>
-        <span className="volume-caption">in the last 14 days</span>
+        <span className="volume-caption">in the last 24 hours</span>
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="volume-chart" role="img" aria-label="Invoices received over the last 14 days">
-        <defs>
-          <linearGradient id="volume-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
+      <svg viewBox={`0 0 ${width} ${height}`} className="volume-chart" role="img" aria-label="Invoices received over the last 24 hours">
         {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={padX} x2={width - padX} y1={padY + (height - padY * 2) * f} y2={padY + (height - padY * 2) * f} stroke="var(--grid-line)" strokeWidth="1" />
+          <line key={f} x1={padX} x2={width - padX} y1={padY + usableHeight * f} y2={padY + usableHeight * f} stroke="var(--grid-line)" strokeWidth="1" />
         ))}
-        <path d={area} fill="url(#volume-fill)" className="volume-area" />
-        <path d={line} pathLength="1" fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="volume-line" />
-        {points.map((p, i) => (p.value ? <circle key={p.key} cx={p.x} cy={p.y} r={i === activeIndex ? 3.6 : 2.4} fill="var(--surface)" stroke="var(--brand)" strokeWidth={i === activeIndex ? 2.2 : 1.6} /> : null))}
-        {points.map((p, i) => (
-          <rect key={`hit-${p.key}`} x={p.x - 9} y={padY} width="18" height={height - padY * 2} fill="transparent" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
+        {bars.map((bar, i) => (
+          <g key={bar.key}>
+            {bar.value ? <rect x={bar.x} y={bar.y} width={barWidth} height={bar.height} rx="3" fill={hover === i ? 'var(--brand-ink)' : 'var(--brand)'} /> : null}
+            <rect x={padX + band * i} y={padY} width={band} height={usableHeight} fill="transparent" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
+          </g>
         ))}
       </svg>
       {hover !== null ? (
-        <div className="volume-tooltip" style={{ left: `${(points[hover].x / width) * 100}%`, top: `${(points[hover].y / height) * 100}%` }}>
-          <strong>{points[hover].value}</strong> invoice{points[hover].value === 1 ? '' : 's'}
-          <span>{label(points[hover].key)}</span>
+        <div className="volume-tooltip" style={{ left: `${(bars[hover].center / width) * 100}%`, top: `${(bars[hover].y / height) * 100}%` }}>
+          <strong>{bars[hover].value}</strong> invoice{bars[hover].value === 1 ? '' : 's'}
+          <span>{bars[hover].label} UTC</span>
         </div>
       ) : null}
       <div className="volume-axis">
-        <span>{label(data[0].key)}</span>
-        <span>{label(data[Math.floor(data.length / 2)].key)}</span>
-        <span>{label(data[data.length - 1].key)}</span>
+        <span>{data[0].hour}</span>
+        <span>{data[11].hour}</span>
+        <span>{data[23].hour}</span>
       </div>
     </div>
   )
@@ -750,7 +761,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
         <>
           <MetricStrip total={rows.length} inReview={inReview} blocked={blocked} approved={approved} />
           <div className="mid-grid">
-            <Card title="Throughput · Last 14 days"><VolumeChart rows={rows} /></Card>
+            <Card title="Throughput · Last 24 hours"><VolumeChart rows={rows} /></Card>
             <Card title="Outcomes & engine">
               <OutcomeBar approved={approved} rejected={rejected} />
               <div className="system-rows">
