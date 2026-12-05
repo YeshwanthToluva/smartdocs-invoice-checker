@@ -1169,9 +1169,9 @@ function VolumeChart({ rows }) {
   const [hover, setHover] = useState(null)
   const data = volumeHours(rows)
   const width = 520
-  const height = 158
+  const height = 138
   const padX = 14
-  const padY = 18
+  const padY = 16
   const max = Math.max(1, ...data.map((d) => d.value))
   const usable = width - padX * 2
   const band = usable / data.length
@@ -1242,7 +1242,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
   const queue = health?.queue || {}
   if (loading) return <p className="muted">Loading dashboard…</p>
   return (
-    <div>
+    <div className="dashboard">
       <div className="page-head">
         <div><span className="kicker">Overview</span><h1>Dashboard</h1><p className="sub">Queue health, reader mix and the human work done so far.</p></div>
         <div className="page-actions"><button type="button" className="btn btn-primary" onClick={onNew}>New invoice</button></div>
@@ -1275,7 +1275,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
             <table className="tbl activity-table">
               <thead><tr><th>Invoice</th><th>Vendor</th><th>Decision / audit</th><th className="right">Amount</th></tr></thead>
               <tbody>
-                {rows.slice(0, 6).map((r) => (
+                {rows.slice(0, 5).map((r) => (
                   <tr key={r.id} onClick={() => onOpen(r.id)}>
                     <td data-label="Invoice"><span className="act-code num">{r.invoice_no || 'No number'}</span><span className="act-file small faint">{r.filename}</span></td>
                     <td data-label="Vendor"><span className="act-vendor">{r.vendor || 'Unread invoice'}</span><span className="act-meta small faint">{[r.extraction?.country, r.extraction?.invoice_date].filter(Boolean).join(' · ') || 'No date read'}</span></td>

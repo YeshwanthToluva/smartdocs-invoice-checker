@@ -2013,3 +2013,28 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .chat-msg code { background: var(--surface-3); border-radius: 4px; padding: 1px 4px; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .chat-msg a { color: var(--brand-ink); text-decoration: underline; }
 .chat-msg strong { font-weight: 700; color: var(--ink); }
+
+/* compact dashboard */
+.dashboard .page-head { margin-bottom: 14px; }
+.dashboard .page-head h1 { font-size: 28px; }
+.dashboard .page-head .sub { margin-top: 2px; }
+.dashboard .metric-strip { margin-bottom: 10px; }
+.dashboard .metric-cell { padding: 10px 14px; }
+.dashboard .metric-label { font-size: 10.5px; }
+.dashboard .metric-value { font-size: 24px; }
+.dashboard .mid-grid { gap: 10px; margin-bottom: 10px; }
+.dashboard .mid-grid .card-head { padding: 10px 14px; }
+.dashboard .mid-grid .card-body { padding: 12px 14px; }
+.dashboard .volume-head { margin-bottom: 0; }
+.dashboard .volume-total { font-size: 21px; }
+.dashboard .volume-caption { font-size: 11px; }
+.dashboard .outcome-track { height: 8px; }
+.dashboard .outcome-legend { margin-top: 7px; }
+.dashboard .system-rows { margin-top: 10px; padding-top: 4px; }
+.dashboard .system-rows > div { padding: 4px 0; font-size: 11.5px; }
+.dashboard > .card .card-head { padding: 10px 14px; }
+.dashboard > .card .card-body { padding: 8px 14px 12px; }
+.dashboard .activity-table thead th { padding: 0 8px 7px; }
+.dashboard .activity-table tbody td { padding: 9px 8px; }
+.dashboard .activity-table .badge { padding: 2px 8px; }
+.dashboard .activity-table .act-file, .dashboard .activity-table .act-meta { font-size: 10.5px; }
