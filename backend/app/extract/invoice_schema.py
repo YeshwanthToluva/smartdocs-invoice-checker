@@ -22,6 +22,7 @@ class InvoiceExtraction(BaseModel):
     vat_amount: float | None = None
     total: float | None = None
     currency: str = "GBP"
+    country: str | None = None
     supplier_vat_no: str = ""
     line_items: list[LineItem] = Field(default_factory=list)
     is_credit_note: bool = False

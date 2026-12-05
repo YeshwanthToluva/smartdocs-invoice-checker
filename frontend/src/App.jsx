@@ -27,7 +27,7 @@ const api = {
 const FIELDS = [
   ['vendor', 'Vendor'], ['invoice_no', 'Invoice no.'], ['invoice_date', 'Invoice date'],
   ['due_date', 'Due date'], ['po_number', 'PO number'], ['subtotal', 'Subtotal'],
-  ['vat_amount', 'VAT'], ['total', 'Total'], ['currency', 'Currency'], ['supplier_vat_no', 'Supplier VAT no.'],
+  ['vat_amount', 'VAT'], ['total', 'Total'], ['currency', 'Currency'], ['country', 'Country'], ['supplier_vat_no', 'Tax / VAT no.'],
 ]
 
 const ENGINE_TONE = { gateway: 'green', gemini: 'green', local: 'amber', none: 'red' }
@@ -551,7 +551,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
                       <td data-label="Vendor / document">
                         <span className="req-vendor">{r.vendor || 'Unread invoice'}</span>
                         <span className="req-meta small muted">
-                          {[r.extraction?.invoice_date, r.extraction?.po_number].filter(Boolean).join(' · ') || 'No date read'}
+                          {[r.extraction?.invoice_date, r.extraction?.country, r.extraction?.po_number].filter(Boolean).join(' · ') || 'No date read'}
                           {r.duplicate_of ? <> · <button type="button" className="link-btn dup-inline" onClick={(e) => { e.stopPropagation(); onOpen(r.duplicate_of) }}>Duplicate of #{r.duplicate_of}</button></> : null}
                         </span>
                       </td>

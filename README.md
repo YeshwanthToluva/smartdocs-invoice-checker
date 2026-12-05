@@ -97,7 +97,7 @@ code change. Gemini direct and local OCR remain as fallbacks.
 |---|---|---|
 | Required fields | vendor, invoice number, invoice date, total all present | any is missing |
 | Arithmetic | line maths, lines to subtotal, subtotal + VAT to total, all within 0.02 | any total is off |
-| Tax | GBP uses UK VAT 0/5/20 and validates the VAT number. EUR, ZAR, NAD, ZMW, AUD, CAD and INR use their common rate bands. USD cannot be checked because sales tax varies by state, so it warns | rate is outside the configured band, or a UK VAT number is malformed |
+| Tax | GBP uses UK VAT 0/5/20 and validates the VAT number. INR uses Indian GST rates and GSTIN format. USD uses a 0-12 percent sanity range and EIN format because state sales tax varies. EUR, ZAR, NAD, ZMW, AUD and CAD use their common bands | rate is outside the configured band, or a UK VAT number is malformed |
 | Dates | real date, not future, due date not before invoice date, under 12 months old | impossible or stale dates |
 | Duplicates | no earlier match | same file hash, or same vendor + same invoice number (block); same vendor + same total within 30 days with a different number (warn) |
 | Confidence | present fields at least 0.75 and engine is not local | low confidence, or local OCR |
@@ -186,7 +186,7 @@ Hundreds a week is about 100 a day, or one every five minutes. That is small.
 
 - Local OCR reads up to five pages of a scanned PDF. Digital PDFs read every page.
 - The gateway path sends at most five pages.
-- Tax rules are selected by currency. GBP is strict UK VAT, EUR and the other configured currencies use their common bands, USD is a warning because state sales tax varies. A country field would be better than a currency proxy.
+- Tax support is prioritised for India, the US and the UK. The reader extracts a country code, then rules are chosen by country and fall back to currency. US state sales tax varies, so 0-12 percent is accepted and the note says state rules apply. A real US deployment needs the state.
 - No supplier master, so vendor matching is normalised text, not a foreign key.
 - No auth, no roles, no payment export. These are questions, not hidden features.
 - Uploaded files and the database live on the local volume. No retention policy is

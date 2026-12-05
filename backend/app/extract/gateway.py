@@ -29,7 +29,8 @@ return null for it — never estimate, never infer a plausible value.
 - invoice_date / due_date: as YYYY-MM-DD.
 - po_number: the purchase order number, if shown.
 - subtotal: net amount before VAT. vat_amount: VAT total. total: amount payable.
-- currency: 3-letter code. supplier_vat_no: the supplier's VAT number, if shown.
+- currency: 3-letter code. country: the supplier's 2-letter country code if visible.
+- supplier_vat_no: the supplier's VAT, GST or tax number, if shown.
 - line_items: itemised lines with description, qty, unit_price, amount.
 - is_credit_note: true if this is a credit note, not an invoice.
 - field_confidences: 0 to 1 per field, reflecting how clearly you could read it."""
@@ -47,6 +48,7 @@ SCHEMA = {
         "vat_amount": {"type": ["number", "null"]},
         "total": {"type": ["number", "null"]},
         "currency": {"type": ["string", "null"]},
+        "country": {"type": ["string", "null"]},
         "supplier_vat_no": {"type": ["string", "null"]},
         "is_credit_note": {"type": ["boolean", "null"]},
         "line_items": {
@@ -75,6 +77,7 @@ SCHEMA = {
         "vat_amount",
         "total",
         "currency",
+        "country",
         "supplier_vat_no",
         "is_credit_note",
         "line_items",
@@ -322,7 +325,8 @@ def _build(raw: dict, model: str) -> InvoiceExtraction:
         vat_amount=vat,
         total=total,
         currency=(raw.get("currency") or "GBP")[:3].upper(),
-        supplier_vat_no=(raw.get("supplier_vat_no") or "")[:20],
+        country=(raw.get("country") or "")[:2].upper() or None,
+        supplier_vat_no=(raw.get("supplier_vat_no") or "")[:30],
         line_items=items,
         is_credit_note=bool(raw.get("is_credit_note")),
         field_confidences=conf or {"total": 0.8},

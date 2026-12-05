@@ -35,6 +35,7 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
     "vat_amount": 240.0,
     "total": 1440.0,
     "currency": "GBP",
+    "country": "GB",
     "supplier_vat_no": "GB123456789",
     "line_items": [
       { "description": "Monthly office cleaning (Oct)", "qty": 1, "unit_price": 800.0, "amount": 800.0 }
@@ -63,7 +64,7 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
 |---|---|
 | `required-fields` | vendor, invoice no, invoice date and total are present |
 | `arithmetic` | qty x unit = line amount, lines sum to subtotal, subtotal + VAT = total, within 0.02 |
-| `vat-rate` | GBP: rate 0, 5 or 20 percent and UK VAT number well formed. EUR/ZAR/NAD/ZMW/AUD/CAD/INR: common rate bands. USD: warning because state sales tax varies |
+| `vat-rate` | GB: 0/5/20 and UK VAT number. IN: GST 0/5/12/18/28 and GSTIN. US: sales tax 0-12 sanity range and EIN. Other configured countries: common bands |
 | `dates` | real date, not future, due date not before invoice date, not over 12 months old |
 | `duplicates` | same file hash or same vendor + number fails; same vendor + total within 30 days warns |
 | `low-confidence` | a present field below 0.75, or the local OCR engine |

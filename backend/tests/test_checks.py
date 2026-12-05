@@ -154,22 +154,63 @@ def test_missing_optional_field_is_not_low_confidence():
     assert r["level"] == "pass"
 
 
-def test_usd_tax_is_warn_not_fail():
-    r = check_vat(inv(currency="USD", supplier_vat_no="31-1234567", vat_amount=25.99))
+def test_usd_sales_tax_within_sanity_passes():
+    r = check_vat(
+        inv(
+            currency="USD",
+            country="US",
+            supplier_vat_no="31-1234567",
+            subtotal=346.5,
+            vat_amount=25.99,
+            total=372.49,
+        )
+    )
+    assert r["level"] == "pass"
+    assert "State" in r["message"]
+
+
+def test_usd_sales_tax_outside_sanity_warns():
+    r = check_vat(inv(currency="USD", country="US", subtotal=100.0, vat_amount=20.0))
     assert r["level"] == "warn"
-    assert "state" in r["message"]
+
+
+def test_indian_gst_passes():
+    r = check_vat(
+        inv(
+            currency="INR",
+            country="IN",
+            supplier_vat_no="27AAPFU0939F1ZV",
+            subtotal=1000.0,
+            vat_amount=180.0,
+            total=1180.0,
+        )
+    )
+    assert r["level"] == "pass"
+
+
+def test_indian_gstin_format_warns_when_unknown():
+    r = check_vat(inv(currency="INR", country="IN", supplier_vat_no="bogus"))
+    assert r["level"] == "warn"
 
 
 def test_zar_vat_15_passes():
-    r = check_vat(inv(currency="ZAR", subtotal=100.0, vat_amount=15.0, total=115.0))
+    r = check_vat(inv(currency="ZAR", supplier_vat_no="", subtotal=100.0, vat_amount=15.0, total=115.0))
     assert r["level"] == "pass"
 
 
 def test_aud_gst_10_passes():
-    r = check_vat(inv(currency="AUD", subtotal=100.0, vat_amount=10.0, total=110.0))
+    r = check_vat(inv(currency="AUD", supplier_vat_no="", subtotal=100.0, vat_amount=10.0, total=110.0))
     assert r["level"] == "pass"
 
 
 def test_gbp_vat_number_still_strict():
     r = check_vat(inv(supplier_vat_no="31-1234567"))
     assert r["level"] == "fail"
+
+
+def test_currency_aware_threshold():
+    import app.checks as checks
+
+    assert checks.check_amount_threshold(inv(currency="INR", total=900000))["level"] == "pass"
+    assert checks.check_amount_threshold(inv(currency="INR", total=1200000))["level"] == "warn"
+    assert checks.check_amount_threshold(inv(currency="USD", total=12500))["level"] == "warn"

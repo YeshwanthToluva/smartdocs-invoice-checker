@@ -54,6 +54,25 @@ DATE_PATTERNS = [
     (re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b"), ("d", "m", "y")),
     (re.compile(r"\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b"), ("d", "mon", "y")),
 ]
+COUNTRY_BY_CURRENCY = {
+    "GBP": "GB", "USD": "US", "EUR": "EU", "INR": "IN", "ZAR": "ZA",
+    "NAD": "NA", "ZMW": "ZM", "AUD": "AU", "CAD": "CA",
+}
+ADDRESS_COUNTRY = (
+    ("united kingdom", "GB"), ("great britain", "GB"), ("england", "GB"),
+    ("united states", "US"), ("usa", "US"),
+    ("india", "IN"), ("australia", "AU"), ("canada", "CA"),
+    ("south africa", "ZA"), ("namibia", "NA"), ("zambia", "ZM"),
+    ("germany", "EU"), ("france", "EU"), ("netherlands", "EU"),
+    ("ireland", "EU"), ("spain", "EU"), ("italy", "EU"),
+)
+VAT_PREFIX_COUNTRY = {
+    "GB": "GB", "IN": "IN", "AU": "AU", "ZA": "ZA", "CA": "CA", "US": "US",
+    "DE": "EU", "FR": "EU", "IE": "EU", "NL": "EU", "ES": "EU", "IT": "EU",
+    "BE": "EU", "AT": "EU", "PL": "EU", "SE": "EU", "DK": "EU", "FI": "EU",
+    "PT": "EU",
+}
+
 MONTHS = {
     m: i
     for i, m in enumerate(
@@ -208,6 +227,33 @@ def _tagged(text: str, hints: tuple[str, ...]) -> str | None:
     return None
 
 
+def _find_currency(text: str) -> str:
+    low = text.lower()
+    checks = (
+        ("₹", "INR"), ("inr", "INR"), ("gstin", "INR"),
+        ("a$", "AUD"), ("aud", "AUD"), ("c$", "CAD"), ("cad", "CAD"),
+        ("€", "EUR"), ("eur", "EUR"),
+        ("£", "GBP"), ("gbp", "GBP"),
+        ("zł", "PLN"), ("zar", "ZAR"), ("nad", "NAD"), ("zmw", "ZMW"),
+        ("$", "USD"), ("usd", "USD"),
+    )
+    for token, code in checks:
+        if token in low:
+            return code
+    return "GBP"
+
+
+def _find_country(text: str, vat_no: str, currency: str) -> str | None:
+    prefix = re.match(r"([A-Z]{2})", vat_no or "")
+    if prefix and prefix.group(1) in VAT_PREFIX_COUNTRY:
+        return VAT_PREFIX_COUNTRY[prefix.group(1)]
+    low = text.lower()
+    for name, code in ADDRESS_COUNTRY:
+        if name in low:
+            return code
+    return COUNTRY_BY_CURRENCY.get((currency or "GBP").upper())
+
+
 def _find_vendor(text: str) -> str | None:
     for raw in text.splitlines()[:10]:
         for line in re.split(r"\s{2,}", raw.strip()):
@@ -274,6 +320,8 @@ def extract(data: bytes, filename: str, content_type: str) -> InvoiceExtraction:
     )
     dates = _find_dates(text)
     m = VAT_NO_RE.search(text)
+    supplier_vat_no = m.group(1).upper().replace(" ", "") if m else ""
+    currency = _find_currency(text)
     base = 0.88 if digital else 0.55
     conf = {
         "total": base if total is not None else 0.0,
@@ -289,7 +337,9 @@ def extract(data: bytes, filename: str, content_type: str) -> InvoiceExtraction:
         subtotal=subtotal,
         vat_amount=vat,
         total=total,
-        supplier_vat_no=(m.group(1).upper().replace(" ", "") if m else ""),
+        currency=currency,
+        country=_find_country(text, supplier_vat_no, currency),
+        supplier_vat_no=supplier_vat_no,
         line_items=_line_items(text),
         is_credit_note=is_cn,
         field_confidences=conf,

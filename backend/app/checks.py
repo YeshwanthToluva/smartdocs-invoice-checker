@@ -65,41 +65,83 @@ def check_arithmetic(inv: dict) -> dict:
     return _check("arithmetic", "pass", "Line items, subtotal and VAT agree.")
 
 
-TAX_RULES = {
-    "GBP": {"name": "UK VAT", "rates": (0.0, 5.0, 20.0), "vat_id": True},
-    "EUR": {"name": "EU VAT", "rates": (0.0, 5.0, 10.0, 17.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 27.0), "vat_id": False},
-    "ZAR": {"name": "South African VAT", "rates": (0.0, 15.0), "vat_id": False},
-    "NAD": {"name": "Namibian VAT", "rates": (0.0, 15.0), "vat_id": False},
-    "ZMW": {"name": "Zambian VAT", "rates": (0.0, 16.0), "vat_id": False},
-    "AUD": {"name": "Australian GST", "rates": (0.0, 10.0), "vat_id": False},
-    "CAD": {"name": "Canadian GST/HST", "rates": (0.0, 5.0, 13.0, 15.0), "vat_id": False},
-    "INR": {"name": "Indian GST", "rates": (0.0, 5.0, 12.0, 18.0, 28.0), "vat_id": False},
+CURRENCY_COUNTRY = {
+    "GBP": "GB",
+    "USD": "US",
+    "EUR": "EU",
+    "ZAR": "ZA",
+    "NAD": "NA",
+    "ZMW": "ZM",
+    "AUD": "AU",
+    "CAD": "CA",
+    "INR": "IN",
+    "JPY": "JP",
+    "CHF": "CH",
 }
-TAX_NAMES = {"USD": "US sales tax", "GBP": "UK VAT"}
+
+EU_COUNTRIES = {
+    "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR",
+    "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO",
+    "SE", "SI", "SK",
+}
+
+COUNTRY_TAX = {
+    "GB": {"name": "UK VAT", "rates": (0.0, 5.0, 20.0), "id": r"^GB[A-Z0-9]{8,14}$", "id_label": "VAT number"},
+    "US": {"name": "US sales tax", "rates": None, "id": r"^\d{2}-?\d{7}$", "id_label": "EIN or tax id"},
+    "ZA": {"name": "South African VAT", "rates": (0.0, 15.0), "id": r"^\d{10}$", "id_label": "VAT number"},
+    "NA": {"name": "Namibian VAT", "rates": (0.0, 15.0), "id": None, "id_label": "VAT number"},
+    "ZM": {"name": "Zambian VAT", "rates": (0.0, 16.0), "id": None, "id_label": "VAT number"},
+    "AU": {"name": "Australian GST", "rates": (0.0, 10.0), "id": r"^\d{11}$", "id_label": "ABN"},
+    "CA": {"name": "Canadian GST/HST", "rates": (0.0, 5.0, 13.0, 15.0), "id": r"^\d{9}(?:[A-Z]{2}\d{4})?$", "id_label": "business number"},
+    "IN": {"name": "Indian GST", "rates": (0.0, 5.0, 12.0, 18.0, 28.0), "id": r"^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]{3}$", "id_label": "GSTIN"},
+    "EU": {"name": "EU VAT", "rates": (0.0, 5.0, 10.0, 17.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 27.0), "id": r"^[A-Z]{2}[A-Z0-9]{8,14}$", "id_label": "VAT number"},
+}
+
+AMOUNT_THRESHOLDS = {
+    "GBP": 10000,
+    "USD": 12000,
+    "EUR": 11000,
+    "ZAR": 200000,
+    "NAD": 200000,
+    "ZMW": 200000,
+    "AUD": 18000,
+    "CAD": 16000,
+    "INR": 1000000,
+}
+TAX_NAMES = {"US": "US sales tax", "GB": "UK VAT", "EU": "EU VAT"}
+
+
+def resolve_country(inv: dict) -> str | None:
+    code = str(inv.get("country") or "").upper()
+    currency = str(inv.get("currency") or "GBP").upper()
+    if code in EU_COUNTRIES:
+        return "EU"
+    if code in COUNTRY_TAX:
+        return code
+    return CURRENCY_COUNTRY.get(currency)
 
 
 def check_vat(inv: dict) -> dict:
+    country = resolve_country(inv)
+    rule = COUNTRY_TAX.get(country or "")
     currency = str(inv.get("currency") or "GBP").upper()
-    rule = TAX_RULES.get(currency)
     vat_no = (inv.get("supplier_vat_no") or "").strip().upper().replace(" ", "")
 
     if rule is None:
-        name = TAX_NAMES.get(currency, f"{currency} tax")
-        if currency == "USD":
-            return _check(
-                "vat-rate",
-                "warn",
-                "US sales tax varies by state, so the rate was not checked. Confirm it before approving.",
-            )
+        name = TAX_NAMES.get(country or "", f"{country or currency} tax")
         return _check(
             "vat-rate",
             "warn",
             f"No tax rules are configured for {name}. Confirm the rate before approving.",
         )
 
-    if rule.get("vat_id") and vat_no and not VAT_NO_RE.match(vat_no):
+    pattern = rule.get("id")
+    if pattern and vat_no and not re.match(pattern, vat_no):
+        level = "fail" if country == "GB" else "warn"
         return _check(
-            "vat-rate", "fail", f"Supplier VAT number looks invalid: {vat_no}."
+            "vat-rate",
+            level,
+            f"Supplier {rule['id_label']} does not look like a {country} format: {vat_no}.",
         )
 
     sub, vat = inv.get("subtotal"), inv.get("vat_amount")
@@ -109,6 +151,20 @@ def check_vat(inv: dict) -> dict:
         level = "pass" if vat == 0 else "fail"
         return _check("vat-rate", level, "Zero-subtotal tax check.")
     rate = round(vat / sub * 100, 1)
+
+    if country == "US":
+        if 0 <= rate <= 12:
+            return _check(
+                "vat-rate",
+                "pass",
+                f"US sales tax {rate}% is within the 0-12% sanity range. State rules vary.",
+            )
+        return _check(
+            "vat-rate",
+            "warn",
+            f"US sales tax {rate}% is outside the 0-12% sanity range. Confirm the state rate.",
+        )
+
     if any(abs(rate - a) <= 0.5 for a in rule["rates"]):
         return _check("vat-rate", "pass", f"{rule['name']} rate {rate}% is allowed.")
     allowed = ", ".join(f"{x:g}" for x in rule["rates"])
@@ -209,13 +265,19 @@ def check_low_confidence(inv: dict) -> dict:
 
 def check_amount_threshold(inv: dict) -> dict:
     total = inv.get("total")
+    currency = str(inv.get("currency") or "GBP").upper()
+    limit = AMOUNT_THRESHOLDS.get(currency, 10000)
     if total is None:
         return _check("amount-threshold", "warn", "No total, so value cannot be checked.")
-    if abs(float(total)) >= 10000:
+    if abs(float(total)) >= limit:
         return _check(
-            "amount-threshold", "warn", "Over £10,000 — a second pair of eyes is required."
+            "amount-threshold",
+            "warn",
+            f"Over {limit:,} {currency}. A second pair of eyes is required.",
         )
-    return _check("amount-threshold", "pass", "Under the £10,000 review threshold.")
+    return _check(
+        "amount-threshold", "pass", f"Under the {limit:,} {currency} review threshold."
+    )
 
 
 def check_credit_note(inv: dict) -> dict:
