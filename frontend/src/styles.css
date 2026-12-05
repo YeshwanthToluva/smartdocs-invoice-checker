@@ -160,6 +160,7 @@ a:hover { text-decoration: underline; }
   display: grid; place-items: center;
   font-weight: 700; font-size: 15px; flex: none;
 }
+.brand-mark svg, .home-btn svg { display: block; }
 .brand-name { display: block; font-weight: 650; font-size: 14.5px; line-height: 1.2; }
 .brand-sub { display: block; font-size: 11.5px; color: var(--muted); }
 
@@ -1206,9 +1207,12 @@ body { background: var(--bg); font-family: 'Inter', 'Google Sans Flex', system-u
 .nav-item:hover { background: #1b3124; }
 .nav-item.active { background: #1f3628; border-color: transparent; color: #ffffff; }
 .nav-icon-box {
-  width: 32px; height: 32px; border-radius: 8px; background: #1d3526;
-  color: #8da396; display: grid; place-items: center; flex: none;
+  width: 32px; height: 32px; border-radius: 9px; background: #1d3526;
+  color: #9db9a8; display: grid; place-items: center; flex: none;
 }
+.nav-icon-box svg { display: block; transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.nav-item:hover .nav-icon-box svg { transform: translateY(-1px) scale(1.03); }
+.nav-item.active .nav-icon-box svg { transform: none; }
 .nav-item.active .nav-icon-box { background: #15803d; color: #ffffff; }
 .nav-text { display: flex; flex-direction: column; min-width: 0; }
 .nav-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: #f2f7f4; }
@@ -1628,7 +1632,7 @@ html[data-theme='dark'] { --grid-line: #263a2d; --divider: #2a4032; }
   .volume-chart circle, .outcome-fill, .empty-badge, .check-row {
     animation: none !important;
   }
-  .btn, .nav-item, .nav-icon-box, .home-btn { transition: none !important; }
+  .btn, .nav-item, .nav-icon-box, .nav-icon-box svg, .home-btn { transition: none !important; }
 }
 .doc-scroll { height: 74vh; overflow: auto; background: var(--surface-2); }
 .doc-page { display: block; margin: 0 auto; max-width: none; height: auto; }

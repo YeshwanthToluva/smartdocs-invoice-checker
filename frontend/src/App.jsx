@@ -122,48 +122,93 @@ function EnginePill({ engine, note }) {
 }
 
 /* ---------------------------------------------------------------- shell */
-function IconGrid() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+function Glyph({ children, size = 20 }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+}
+
+function IconDashboard() {
+  return <Glyph>
+    <path d="M4.2 5h6.3v14H4.2z" fill="currentColor" fillOpacity=".12" />
+    <path d="M4.2 5h6.3v14H4.2z" />
+    <path d="M13.5 5h6.3v14h-6.3z" />
+    <path d="M6.3 9h2.1M6.3 12h2.1M6.3 15h2.1" />
+    <path d="M15.6 15.5h2.1M15.6 12h2.1" />
+  </Glyph>
 }
 function IconOrg() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V7l8-4 8 4v13" /><path d="M8 20v-5h8v5" /><path d="M8 9h.01M12 9h.01M16 9h.01M8 12h.01M12 12h.01M16 12h.01" /></svg>
+  return <Glyph>
+    <path d="M3.8 7.2h5.2l1.4 2h9.8v9.6H3.8z" fill="currentColor" fillOpacity=".12" />
+    <path d="M3.8 7.2h5.2l1.4 2h9.8v9.6H3.8z" />
+    <path d="M7.2 12.8h9.6M7.2 15.8h5.4" />
+  </Glyph>
 }
 function IconCompare() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3h9l3 3v4H7z" /><path d="M5 14h10l4 4-4 4H5z" /><path d="M4 8h2M3 11h3" /><path d="M18 17h2M18 20h3" /></svg>
+  return <Glyph>
+    <path d="M3.6 4.8h7v14.4h-7z" fill="currentColor" fillOpacity=".1" />
+    <path d="M13.4 4.8h7v14.4h-7z" />
+    <path d="M5.7 8.2h3.2M5.7 11h2.2M15.2 13h3.2M15.2 15.8h2.2" />
+    <path d="M10.7 9.2h2.6M12 7.9l1.3 1.3L12 10.5M13.3 14.8h-2.6M12 13.5l-1.3 1.3 1.3 1.3" />
+  </Glyph>
 }
 function IconStack() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></svg>
+  return <Glyph>
+    <path d="M8.2 6.4h7l3.3 3.3v9.1H8.2z" fill="currentColor" fillOpacity=".06" />
+    <path d="M8.2 6.4h7l3.3 3.3v9.1H8.2z" />
+    <path d="M15.2 6.4v3.3h3.3" />
+    <path d="M5.2 9.1h6.6l3.4 3.4v7.8H5.2z" fill="currentColor" fillOpacity=".12" />
+    <path d="M5.2 9.1h6.6l3.4 3.4v7.8H5.2z" />
+    <path d="M7.4 15h5.4M7.4 17.3h3.8" />
+  </Glyph>
 }
 function IconPlusStack() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5z" /><path d="m3 12 9 4.5 9-4.5" /><path d="M18 16v6M15 19h6" /></svg>
+  return <Glyph>
+    <path d="M8.2 6.4h7l3.3 3.3v5.6" />
+    <path d="M5.2 9.1h6.6l3.4 3.4v7.8H5.2z" fill="currentColor" fillOpacity=".12" />
+    <path d="M5.2 9.1h6.6l3.4 3.4v7.8H5.2z" />
+    <path d="M17.4 15.4v5.2M14.8 18h5.2" />
+  </Glyph>
 }
 function IconDoc() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M9 9h6M9 13h6M9 17h4" /></svg>
+  return <Glyph>
+    <path d="M5.5 6.2h7.8l3.7 3.7v11H5.5z" fill="currentColor" fillOpacity=".05" />
+    <path d="M5.5 6.2h7.8l3.7 3.7v11H5.5z" />
+    <path d="M13.3 6.2v3.7h3.7" />
+    <path d="M8.2 13.2h6.4M8.2 16h6.4M8.2 18.6h3.9" />
+  </Glyph>
 }
 function IconPlusDoc() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M12 9v6M9 12h6" /></svg>
+  return <Glyph>
+    <path d="M5.5 6.2h7.8l3.7 3.7v11H5.5z" fill="currentColor" fillOpacity=".12" />
+    <path d="M5.5 6.2h7.8l3.7 3.7v11H5.5z" />
+    <path d="M13.3 6.2v3.7h3.7" />
+    <path d="M12 12.5v5.2M9.4 15.1h5.2" />
+  </Glyph>
 }
 function IconMonitor() {
-  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+  return <Glyph size={16}>
+    <rect x="3.5" y="4.5" width="17" height="11.5" rx="2" fill="currentColor" fillOpacity=".08" />
+    <path d="M8.5 20h7M12 16v4" />
+  </Glyph>
 }
 function IconSun() {
-  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
+  return <Glyph size={16}>
+    <circle cx="12" cy="12" r="3.8" fill="currentColor" fillOpacity=".1" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4" />
+  </Glyph>
 }
 function IconMoon() {
-  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z" /></svg>
-}
-function IconHome() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></svg>
+  return <Glyph size={16}>
+    <path d="M20 14.3A8.4 8.4 0 1 1 9.7 4a6.7 6.7 0 0 0 10.3 10.3z" fill="currentColor" fillOpacity=".1" />
+  </Glyph>
 }
 function IconBrand() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 3.5h6.5L19 9v11.5H7z" />
-      <path d="M13.5 3.5V9H19" />
-      <path d="M10 13h6M10 16h3.5" />
-      <path d="M12.5 19.5l1.8 1.8 3-3.2" />
-    </svg>
-  )
+  return <Glyph size={19}>
+    <path d="M6.6 3.2h7.2L18.4 8v12.8H6.6z" fill="currentColor" fillOpacity=".14" />
+    <path d="M6.6 3.2h7.2L18.4 8v12.8H6.6z" />
+    <path d="M13.8 3.2V8h4.6" />
+    <path d="M9.6 12.6h5.8M9.6 15.3h3.5" />
+    <path d="m12 18.1 1.7 1.7 2.9-3.2" />
+  </Glyph>
 }
 
 function Sidebar({ view, setView, health }) {
@@ -182,7 +227,7 @@ function Sidebar({ view, setView, health }) {
       </div>
       <nav className="nav" aria-label="Main">
         <div className="nav-group-label">Overview</div>
-        {item('dashboard', 'Dashboard', 'Volume and health', IconGrid())}
+        {item('dashboard', 'Dashboard', 'Volume and health', IconDashboard())}
         <div className="nav-group-label">Invoices</div>
         {item('queue', 'My invoices', 'Queue and decisions', IconDoc())}
         {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
@@ -200,7 +245,7 @@ function Topbar({ view, onHome, theme, setTheme }) {
   const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : view === 'organization' ? 'Organization' : view === 'suppliers' ? 'Vendors' : view === 'supplier-detail' ? 'Vendor' : view === 'templates' ? 'Templates' : view === 'template-detail' ? 'Template' : 'My invoices'
   return (
     <header className="topbar">
-      <button type="button" className="home-btn" onClick={onHome} aria-label="Go to dashboard" title="Dashboard">{IconHome()}</button>
+      <button type="button" className="home-btn" onClick={onHome} aria-label="Go to dashboard" title="Dashboard">{IconDashboard()}</button>
       <nav className="crumbs" aria-label="Breadcrumb"><span>Workspace</span><i>/</i><strong>{crumb}</strong></nav>
       <div className="topbar-actions">
         <div className="segmented theme-switch" role="group" aria-label="Theme">
@@ -1182,7 +1227,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
       {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
       {rows.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-badge" aria-hidden="true">{IconGrid()}</div>
+          <div className="empty-badge" aria-hidden="true">{IconDashboard()}</div>
           <span className="kicker">Nothing measured yet</span>
           <h3>Upload an invoice to start the dashboard</h3>
           <p>Volume, reader mix, blocked invoices and human corrections will appear here as soon as the first invoice is read.</p>
