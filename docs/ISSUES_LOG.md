@@ -181,6 +181,7 @@ was verified. No issue is deleted when it is fixed.
 - **Cause:** pair and invoice reads happened outside a write transaction, a conditional update never checked its rows, and reconciliation only inserted pairs, never superseded or escalated them.
 - **Fix:** `resolve_pair_atomic` and `apply_decision` use `BEGIN IMMEDIATE` transactions; pair events are append-only; stale pairs are superseded with audit; fuzzy-to-hard reopens the pair; reopen, supersede and close actions cover the lifecycle.
 - **Verify:** 71 tests, including concurrent resolutions, approval and rejection races, zero-row conditional updates, canonical conflicts, fuzzy correction both ways, re-read identity changes, reopen, close, legacy approvals and forced rollback.
+- **Commit:** `f56311a`.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers
