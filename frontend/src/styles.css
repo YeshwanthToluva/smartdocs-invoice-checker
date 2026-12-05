@@ -1944,3 +1944,16 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .org-page .similar-list { gap: 7px; }
 .org-page .similar-item { padding: 10px 12px; }
 .org-page .org-features { gap: 5px; }
+
+/* keep the rail scrollable but make the scrollbar invisible */
+.sidebar,
+.nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar::-webkit-scrollbar,
+.nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
