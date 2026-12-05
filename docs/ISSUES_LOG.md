@@ -143,6 +143,7 @@ was verified. No issue is deleted when it is fixed.
 - **Cause:** `status` was asked to mean both the validation result and the final business outcome.
 - **Fix:** API and UI now read `processing_state`, `validation_state` and `decision_state`. Legacy `status` stays as a compatibility alias.
 - **Verify:** Flipkart reads `processing completed`, `validation blocked`, `decision overridden`; queue and dashboard show Overridden / Approved consistently.
+- **Commit:** `b8b6de3`.
 - **Status:** fixed.
 
 ## I-017: Warning approvals needed no reason
@@ -151,6 +152,7 @@ was verified. No issue is deleted when it is fixed.
 - **Cause:** only blocked approvals required an override plus reason.
 - **Fix:** backend rejects warning approvals without a reason; the UI marks the reason required and disables Approve until it is filled.
 - **Verify:** integration test gets `422` without a reason and `200` with one.
+- **Commit:** `b8b6de3`.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers
