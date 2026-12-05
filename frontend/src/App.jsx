@@ -1628,6 +1628,8 @@ function Review({ id, onBack, onOpen, onCompare }) {
           </Card>
           <InvoiceChat invoiceId={id} />
           <Card title="Decision">
+            <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning || openPairs.length) ? '(required)' : decided ? '' : '(optional)'}</label>
+              <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
             {!openPairs.length && !markedPair && duplicateOtherId ? (
               <div className="duplicate-panel">
                 <strong className="duplicate-panel-title">Duplicate found</strong>
@@ -1690,11 +1692,10 @@ function Review({ id, onBack, onOpen, onCompare }) {
                     </div>
                   )
                 })}
+                {!reason.trim() ? <p className="duplicate-hint">Add a reason above to enable Not a duplicate and Reject both.</p> : null}
                 <p className="small faint">Resolve before either invoice can be approved. Both decisions are audited.</p>
               </div>
             ) : null}
-            <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning || openPairs.length) ? '(required)' : decided ? '' : '(optional)'}</label>
-              <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
             {blocked ? <label className="row small" style={{ marginBottom: 10 }}><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> Override the blocking checks — this is logged</label> : null}
             <div className="row">
               <button type="button" className="btn btn-primary" disabled={deciding || !!decided || invProcessing !== 'completed' || openPairs.length > 0 || !!markedPair || (blocked && !(override && reason.trim())) || (validationWarning && !reason.trim())} onClick={() => decide('approved')}>Approve</button>
