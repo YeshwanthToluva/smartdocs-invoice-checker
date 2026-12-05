@@ -89,6 +89,14 @@ def test_chat_streams_sse_deltas(client, monkeypatch):
     assert 'data: {"delta": "The total is "}' in response.text
     assert "data: [DONE]" in response.text
 
+    history = client.get(f"/api/invoices/{rec['id']}/chat").json()["messages"]
+    assert [(m["role"], m["content"]) for m in history] == [
+        ("user", "What is the total?"),
+        ("assistant", "The total is 120.00 GBP."),
+    ]
+    assert client.delete(f"/api/invoices/{rec['id']}/chat").json()["deleted"] == 2
+    assert client.get(f"/api/invoices/{rec['id']}/chat").json()["messages"] == []
+
 
 def test_chat_prompt_has_document_only_guardrail():
     assert "Only discuss" in chat.SYSTEM_PROMPT

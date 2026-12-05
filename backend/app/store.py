@@ -87,6 +87,15 @@ CREATE TABLE IF NOT EXISTS organization_events (
 CREATE INDEX IF NOT EXISTS idx_suppliers_norm ON suppliers(normalized_name);
 CREATE INDEX IF NOT EXISTS idx_suppliers_tax ON suppliers(tax_id);
 CREATE INDEX IF NOT EXISTS idx_org_events_invoice ON organization_events(invoice_id);
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    invoice_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    model TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_chat_invoice ON chat_messages(invoice_id, id);
 CREATE TABLE IF NOT EXISTS duplicate_pairs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_a_id INTEGER NOT NULL,
@@ -1213,3 +1222,30 @@ def organization_counts() -> dict:
         "confirmed": int(row["confirmed"] or 0),
         "currencies": [dict(r) for r in currencies],
     }
+
+
+def add_chat_message(
+    invoice_id: int, role: str, content: str, model: str | None = None
+) -> None:
+    with _db() as conn:
+        conn.execute(
+            "INSERT INTO chat_messages (invoice_id, role, content, model)"
+            " VALUES (?,?,?,?)",
+            (invoice_id, role, content, model),
+        )
+
+
+def chat_history(invoice_id: int, limit: int = 50) -> list[dict]:
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM (SELECT * FROM chat_messages WHERE invoice_id=?"
+            " ORDER BY id DESC LIMIT ?) ORDER BY id",
+            (invoice_id, limit),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def clear_chat(invoice_id: int) -> int:
+    with _db() as conn:
+        cur = conn.execute("DELETE FROM chat_messages WHERE invoice_id=?", (invoice_id,))
+        return cur.rowcount

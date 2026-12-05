@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 import subprocess
 import tempfile
@@ -286,6 +287,20 @@ def get_preview(invoice_id: int, page: int = 1):
     )
 
 
+@app.get("/api/invoices/{invoice_id}/chat")
+def get_invoice_chat(invoice_id: int):
+    if not store.get(invoice_id):
+        raise HTTPException(404, "Invoice not found")
+    return {"messages": store.chat_history(invoice_id)}
+
+
+@app.delete("/api/invoices/{invoice_id}/chat")
+def delete_invoice_chat(invoice_id: int):
+    if not store.get(invoice_id):
+        raise HTTPException(404, "Invoice not found")
+    return {"deleted": store.clear_chat(invoice_id)}
+
+
 @app.post("/api/invoices/{invoice_id}/chat")
 async def invoice_chat(invoice_id: int, body: ChatBody):
     rec = store.get(invoice_id)
@@ -293,19 +308,36 @@ async def invoice_chat(invoice_id: int, body: ChatBody):
         raise HTTPException(404, "Invoice not found")
     if rec["processing_state"] in ("queued", "processing"):
         raise HTTPException(409, "This invoice is still being read.")
-    message = body.message.strip()
+    message = body.message.strip()[:4000]
     if not message:
         raise HTTPException(422, "Ask a question first.")
     if not settings.GATEWAY_API_KEY or not settings.GATEWAY_BASE_URL or not settings.CHAT_MODEL:
         raise HTTPException(503, "AI chat is not configured on this server.")
 
+    # The stored transcript is the source of truth. The client can send history
+    # for compatibility, but it is not trusted or duplicated.
+    history = [
+        {"role": row["role"], "content": row["content"]}
+        for row in store.chat_history(invoice_id, limit=12)
+    ]
+    store.add_chat_message(invoice_id, "user", message)
+
     async def events():
-        async for payload in chat.stream_completion(
-            invoice_id,
-            message,
-            [item.model_dump() for item in body.history[-12:]],
-        ):
-            yield f"data: {payload}\n\n"
+        chunks = []
+        try:
+            async for payload in chat.stream_completion(invoice_id, message, history):
+                try:
+                    data = json.loads(payload)
+                    if data.get("delta"):
+                        chunks.append(data["delta"])
+                except ValueError:
+                    pass
+                yield f"data: {payload}\n\n"
+        finally:
+            if chunks:
+                store.add_chat_message(
+                    invoice_id, "assistant", "".join(chunks), settings.CHAT_MODEL
+                )
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(

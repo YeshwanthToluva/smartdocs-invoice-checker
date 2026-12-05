@@ -40,14 +40,16 @@ data: [DONE]
 ```
 
 The client reveals each received chunk through a small typewriter queue, so text appears
-progressively even when a provider sends large chunks.
+progressively even when a provider sends large chunks. Assistant messages render safe
+Markdown: headings, bold, italics, inline code, fenced code, lists and http/https links.
 
 ## Limits
 
 - One invoice per conversation. There is no cross-invoice chat.
-- History is kept in the page session only, up to the last 12 messages.
+- History is persisted per invoice in SQLite (`chat_messages`) and reloaded when the invoice is reopened. The model sees the last 12 stored messages; the API returns the last 50.
+- `GET /api/invoices/{id}/chat` returns the stored transcript and `DELETE` clears it.
 - User messages are capped at 4000 characters.
-- Chat is not persisted. There is no chat audit trail.
+- Chat is persisted but not part of the financial audit trail. Clearing it only removes the conversation, not the invoice, checks or decisions.
 - The model can still be wrong; it is describing stored extraction and stored checks, not
   re-reading the document.
 - If the gateway is unavailable, the endpoint returns a clear error instead of guessing.

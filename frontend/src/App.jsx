@@ -13,6 +13,8 @@ const api = {
   async getSupplier(id) { const r = await fetch(`/api/suppliers/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async listTemplates() { const r = await fetch('/api/templates'); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async getTemplate(id) { const r = await fetch(`/api/templates/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async chatHistory(id) { const r = await fetch(`/api/invoices/${id}/chat`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async clearChat(id) { const r = await fetch(`/api/invoices/${id}/chat`, { method: 'DELETE' }); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async invoiceOrg(id) { const r = await fetch(`/api/invoices/${id}/organization`); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async similarInvoices(id) { const r = await fetch(`/api/invoices/${id}/similar`); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async recomputeOrganization() { const r = await fetch('/api/organization/recompute', { method: 'POST' }); if (!r.ok) throw new Error(await r.text()); return r.json() },
@@ -466,6 +468,7 @@ function InvoiceChat({ invoiceId }) {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [loadingHistory, setLoadingHistory] = useState(true)
   const queue = useRef('')
   const pumping = useRef(false)
   const streamDone = useRef(false)
@@ -473,8 +476,26 @@ function InvoiceChat({ invoiceId }) {
   const logRef = useRef(null)
 
   useEffect(() => {
+    let alive = true
+    setMessages([]); setLoadingHistory(true); setErr('')
+    api.chatHistory(invoiceId)
+      .then((data) => {
+        if (!alive) return
+        setMessages((data.messages || []).map((m) => ({ role: m.role, content: m.content })))
+      })
+      .catch((e) => { if (alive) setErr(String(e.message || e)) })
+      .finally(() => { if (alive) setLoadingHistory(false) })
+    return () => { alive = false }
+  }, [invoiceId])
+
+  useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [messages, busy])
+
+  const clear = async () => {
+    setErr('')
+    try { await api.clearChat(invoiceId); setMessages([]) } catch (e) { setErr(String(e.message || e)) }
+  }
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
@@ -549,9 +570,11 @@ function InvoiceChat({ invoiceId }) {
   }
 
   return (
-    <Card title="Ask about this invoice" action={<Badge tone="blue">Claude Haiku</Badge>}>
+    <Card title="Ask about this invoice" action={<div className="row"><Badge tone="blue">Claude Haiku</Badge><button type="button" className="btn btn-sm" onClick={clear} disabled={busy || loadingHistory || !messages.length}>Clear</button></div>}>
       <div className="chat-log" ref={logRef}>
-        {messages.length === 0 ? (
+        {loadingHistory ? (
+          <p className="muted small">Loading conversation…</p>
+        ) : messages.length === 0 ? (
           <p className="muted small">Ask about fields, checks, duplicates, supplier identity or layout. Answers stay inside this invoice.</p>
         ) : messages.map((message, index) => (
           <div key={index} className={`chat-msg ${message.role} ${busy && index === messages.length - 1 ? 'typing' : ''}`}>
@@ -566,7 +589,7 @@ function InvoiceChat({ invoiceId }) {
         <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about this invoice…" disabled={busy} aria-label="Ask about this invoice" />
         <button type="submit" className="btn btn-primary" disabled={busy || !input.trim()}>{busy ? 'Thinking…' : 'Send'}</button>
       </form>
-      <p className="chat-note">Only this invoice and its stored context. It explains, it never approves or rejects.</p>
+      <p className="chat-note">Conversation is saved with this invoice. It stays scoped to this document and never approves or rejects.</p>
     </Card>
   )
 }
