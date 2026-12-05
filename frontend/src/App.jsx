@@ -173,8 +173,9 @@ function IconBrand() {
 }
 
 function Sidebar({ view, setView, health }) {
+  const activeView = { review: 'queue', 'batch-upload': 'batches', 'batch-detail': 'batches', 'supplier-detail': 'suppliers', 'template-detail': 'templates' }[view] || view
   const item = (id, title, sub, icon) => (
-    <button type="button" className={`nav-item ${view === id ? 'active' : ''}`} onClick={() => setView(id)}>
+    <button type="button" className={`nav-item ${activeView === id ? 'active' : ''}`} onClick={() => setView(id)}>
       <span className="nav-icon-box">{icon}</span>
       <span className="nav-text"><span className="nav-title">{title}</span><span className="nav-sub">{sub}</span></span>
     </button>
@@ -208,7 +209,7 @@ function Topbar({ view, onHome, theme, setTheme }) {
   const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : view === 'organization' ? 'Organization' : view === 'suppliers' ? 'Suppliers' : view === 'supplier-detail' ? 'Supplier' : view === 'templates' ? 'Templates' : view === 'template-detail' ? 'Template' : view === 'similar' ? 'Reference discovery' : 'My invoices'
   return (
     <header className="topbar">
-      <button type="button" className="home-btn" onClick={onHome} aria-label="Go to my invoices">{IconHome()}</button>
+      <button type="button" className="home-btn" onClick={onHome} aria-label="Go to dashboard" title="Dashboard">{IconHome()}</button>
       <nav className="crumbs" aria-label="Breadcrumb"><span>Workspace</span><i>/</i><strong>{crumb}</strong></nav>
       <div className="topbar-actions">
         <div className="segmented theme-switch" role="group" aria-label="Theme">
@@ -1984,50 +1985,111 @@ function Queue({ onOpen, onNew, refreshKey }) {
 }
 
 /* ---------------------------------------------------------------- app */
+const ROUTE_PATHS = {
+  dashboard: 'dashboard', queue: 'invoices', upload: 'upload', compare: 'compare',
+  batches: 'batches', 'batch-upload': 'batches/new', organization: 'organization',
+  suppliers: 'suppliers', templates: 'templates', similar: 'reference',
+}
+
+function parseRoute() {
+  const fallback = { view: 'dashboard', selected: null, selectedBatch: null, comparePair: null, selectedSupplier: null, selectedTemplate: null }
+  const parts = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  if (!parts.length) return fallback
+  const [section, rawId] = parts
+  const id = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null
+  if (section === 'invoices') return { ...fallback, view: id ? 'review' : 'queue', selected: id }
+  if (section === 'batches') {
+    if (rawId === 'new') return { ...fallback, view: 'batch-upload' }
+    return { ...fallback, view: id ? 'batch-detail' : 'batches', selectedBatch: id }
+  }
+  if (section === 'suppliers') return { ...fallback, view: id ? 'supplier-detail' : 'suppliers', selectedSupplier: id }
+  if (section === 'templates') return { ...fallback, view: id ? 'template-detail' : 'templates', selectedTemplate: id }
+  const view = Object.entries(ROUTE_PATHS).find(([, path]) => path === section)?.[0]
+  return view ? { ...fallback, view } : fallback
+}
+
+function pathForRoute(route) {
+  if (route.view === 'review') return route.selected ? `#/invoices/${route.selected}` : '#/invoices'
+  if (route.view === 'batch-detail') return route.selectedBatch ? `#/batches/${route.selectedBatch}` : '#/batches'
+  if (route.view === 'supplier-detail') return route.selectedSupplier ? `#/suppliers/${route.selectedSupplier}` : '#/suppliers'
+  if (route.view === 'template-detail') return route.selectedTemplate ? `#/templates/${route.selectedTemplate}` : '#/templates'
+  return `#/${ROUTE_PATHS[route.view] || 'dashboard'}`
+}
+
 export default function App() {
-  const [view, setView] = useState('queue')
-  const [selected, setSelected] = useState(null)
-  const [selectedBatch, setSelectedBatch] = useState(null)
-  const [comparePair, setComparePair] = useState(null)
-  const [selectedSupplier, setSelectedSupplier] = useState(null)
-  const [selectedTemplate, setSelectedTemplate] = useState(null)
+  const [initialRoute] = useState(parseRoute)
+  const [view, setView] = useState(initialRoute.view)
+  const [selected, setSelected] = useState(initialRoute.selected)
+  const [selectedBatch, setSelectedBatch] = useState(initialRoute.selectedBatch)
+  const [comparePair, setComparePair] = useState(initialRoute.comparePair)
+  const [selectedSupplier, setSelectedSupplier] = useState(initialRoute.selectedSupplier)
+  const [selectedTemplate, setSelectedTemplate] = useState(initialRoute.selectedTemplate)
   const [refreshKey, setRefreshKey] = useState(0)
   const [health, setHealth] = useState(null)
   const [theme, setTheme] = useTheme()
+  const applyRoute = (route) => {
+    setView(route.view)
+    setSelected(route.selected ?? null)
+    setSelectedBatch(route.selectedBatch ?? null)
+    setComparePair(route.comparePair ?? null)
+    setSelectedSupplier(route.selectedSupplier ?? null)
+    setSelectedTemplate(route.selectedTemplate ?? null)
+  }
+  const go = (next, { replace = false } = {}) => {
+    const route = { view, selected, selectedBatch, comparePair, selectedSupplier, selectedTemplate, ...next }
+    applyRoute(route)
+    window.history[replace ? 'replaceState' : 'pushState'](route, '', pathForRoute(route))
+    if (['queue', 'batches', 'batch-detail'].includes(route.view)) setRefreshKey((k) => k + 1)
+  }
   useEffect(() => { api.health().then(setHealth) }, [view])
-  const open = (id) => { setSelected(id); setView('review') }
+  const open = (id) => go({ view: 'review', selected: id })
   const goSearch = () => {
-    setView('queue')
-    setRefreshKey((k) => k + 1)
+    go({ view: 'queue' })
     setTimeout(() => document.getElementById('queue-search')?.focus(), 60)
   }
+  useEffect(() => {
+    window.history.replaceState(initialRoute, '', pathForRoute(initialRoute))
+    if (initialRoute.view === 'dashboard') {
+      window.history.pushState(initialRoute, '', pathForRoute(initialRoute))
+    }
+    const onPop = (event) => {
+      const route = event.state?.view ? event.state : parseRoute()
+      applyRoute(route)
+      setRefreshKey((k) => k + 1)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   useEffect(() => {
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); goSearch() }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [])
+  }, [view])
   return (
     <div className="shell">
-      <Sidebar view={view} health={health} setView={(v) => { if (v === 'compare') setComparePair(null); setView(v); if (['queue', 'batches', 'batch-detail'].includes(v)) setRefreshKey((k) => k + 1) }} />
+      <Sidebar view={view} health={health} setView={(v) => {
+        if (v === view) { setRefreshKey((k) => k + 1); return }
+        go({ view: v, comparePair: v === 'compare' ? null : comparePair })
+      }} />
       <div className="main">
-        <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
+        <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => go({ view: 'dashboard' })} />
         <main className="page page-anim" key={`${view}-${selected ?? 'none'}-${selectedBatch ?? 'none'}-${selectedSupplier ?? 'none'}-${selectedTemplate ?? 'none'}`}>
-          {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
-          {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onBatch={() => setView('batch-upload')} />}
-          {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
-          {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onOpen={(next) => setSelected(next)} onCompare={(left, right) => { setComparePair({ left, right }); setView('compare') }} />}
-          {view === 'batches' && <Batches onOpen={(id) => { setSelectedBatch(id); setView('batch-detail') }} onNew={() => setView('batch-upload')} refreshKey={refreshKey} />}
-          {view === 'batch-upload' && <BatchUpload onDone={(batch) => { setSelectedBatch(batch.id); setView('batch-detail'); setRefreshKey((k) => k + 1) }} />}
-          {view === 'batch-detail' && <BatchDetail id={selectedBatch} onBack={() => setView('batches')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
-          {view === 'compare' && <CompareView refreshKey={refreshKey} initialPair={comparePair} onOpen={(id) => { setSelected(id); setView('review') }} />}
-          {view === 'organization' && <OrganizationOverview refreshKey={refreshKey} onOpenSupplier={(id) => { setSelectedSupplier(id); setView('supplier-detail') }} onOpenTemplate={(id) => { setSelectedTemplate(id); setView('template-detail') }} onOpenInvoice={(id) => { setSelected(id); setView('review') }} />}
-          {view === 'suppliers' && <SuppliersPage refreshKey={refreshKey} onOpen={(id) => { setSelectedSupplier(id); setView('supplier-detail') }} />}
-          {view === 'supplier-detail' && <SupplierDetailPage id={selectedSupplier} onBack={() => setView('suppliers')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
-          {view === 'templates' && <TemplatesPage refreshKey={refreshKey} onOpen={(id) => { setSelectedTemplate(id); setView('template-detail') }} />}
-          {view === 'template-detail' && <TemplateDetailPage id={selectedTemplate} onBack={() => setView('templates')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
-          {view === 'similar' && <ReferenceDiscovery refreshKey={refreshKey} onOpenInvoice={(id) => { setSelected(id); setView('review') }} onCompare={(left, right) => { setComparePair({ left, right }); setView('compare') }} />}
+          {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => go({ view: 'upload' })} refreshKey={refreshKey} />}
+          {view === 'upload' && <Upload onDone={(id) => go({ view: 'review', selected: id })} onBulk={() => go({ view: 'queue' })} onBatch={() => go({ view: 'batch-upload' })} />}
+          {view === 'queue' && <Queue onOpen={open} onNew={() => go({ view: 'upload' })} refreshKey={refreshKey} />}
+          {view === 'review' && <Review id={selected} onBack={() => go({ view: 'queue', selected: null })} onOpen={(next) => go({ view: 'review', selected: next })} onCompare={(left, right) => go({ view: 'compare', comparePair: { left, right } })} />}
+          {view === 'batches' && <Batches onOpen={(id) => go({ view: 'batch-detail', selectedBatch: id })} onNew={() => go({ view: 'batch-upload' })} refreshKey={refreshKey} />}
+          {view === 'batch-upload' && <BatchUpload onDone={(batch) => go({ view: 'batch-detail', selectedBatch: batch.id })} />}
+          {view === 'batch-detail' && <BatchDetail id={selectedBatch} onBack={() => go({ view: 'batches', selectedBatch: null })} onOpenInvoice={open} refreshKey={refreshKey} />}
+          {view === 'compare' && <CompareView refreshKey={refreshKey} initialPair={comparePair} onOpen={open} />}
+          {view === 'organization' && <OrganizationOverview refreshKey={refreshKey} onOpenSupplier={(id) => go({ view: 'supplier-detail', selectedSupplier: id })} onOpenTemplate={(id) => go({ view: 'template-detail', selectedTemplate: id })} onOpenInvoice={open} />}
+          {view === 'suppliers' && <SuppliersPage refreshKey={refreshKey} onOpen={(id) => go({ view: 'supplier-detail', selectedSupplier: id })} />}
+          {view === 'supplier-detail' && <SupplierDetailPage id={selectedSupplier} onBack={() => go({ view: 'suppliers', selectedSupplier: null })} onOpenInvoice={open} refreshKey={refreshKey} />}
+          {view === 'templates' && <TemplatesPage refreshKey={refreshKey} onOpen={(id) => go({ view: 'template-detail', selectedTemplate: id })} />}
+          {view === 'template-detail' && <TemplateDetailPage id={selectedTemplate} onBack={() => go({ view: 'templates', selectedTemplate: null })} onOpenInvoice={open} refreshKey={refreshKey} />}
+          {view === 'similar' && <ReferenceDiscovery refreshKey={refreshKey} onOpenInvoice={open} onCompare={(left, right) => go({ view: 'compare', comparePair: { left, right } })} />}
         </main>
       </div>
     </div>
