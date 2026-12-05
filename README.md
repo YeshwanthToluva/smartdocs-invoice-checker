@@ -29,6 +29,7 @@ after extraction is plain Python with unit tests.
   from the AI value to the human value.
 - Approve or reject. A blocked invoice needs an explicit override and a reason, and a warning approval also needs a reason. Rejecting always needs a reason.
 - Link a duplicate to the earlier invoice so the clerk can compare before paying.
+- Batch detail lists every document with processing, validation and decision state, and retries only the failed file.
 - Light, dark and system themes. The dark theme keeps the same forest rail and greens.
 
 ## Architecture
@@ -175,6 +176,16 @@ Copy `.env.example` to `.env`:
 Fallback order is gateway primary, optional gateway second opinion, Gemini, then local
 OCR. A failed key or a rate limit falls through instead of failing the upload, and the
 UI says which engine read the page.
+
+## Batches
+
+A batch is a grouping, not a second pipeline. `POST /api/batches` validates files, creates
+one `batches` row, then one existing invoice plus job per valid file. Invalid files are
+reported and never queued. Batches have no approval of their own; every document keeps
+its own checks and decision. Counts are derived from the child invoices on read.
+
+The migration is additive: a new `batches` table and a nullable `invoices.batch_id`.
+Existing rows, the single-upload endpoint and the existing queue are unchanged.
 
 ## Load and bulk upload
 

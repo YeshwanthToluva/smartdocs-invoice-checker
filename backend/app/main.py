@@ -9,7 +9,7 @@ import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -66,6 +66,44 @@ def _store_file(data: bytes, name: str) -> tuple[str, Path]:
     return file_hash, path
 
 
+async def _validated_upload(file: UploadFile):
+    name = Path(file.filename or "upload").name
+    ctype = (file.content_type or "").lower()
+    suffix = Path(name).suffix.lower()
+    if ctype not in ALLOWED_TYPES and suffix not in SAFE_MEDIA:
+        return None, {"filename": name, "error": "Unsupported type. Use PDF, PNG or JPG."}
+    data = await file.read()
+    if not data:
+        return None, {"filename": name, "error": "File is empty."}
+    if len(data) > MAX_BYTES:
+        return None, {"filename": name, "error": "File is larger than 10 MB."}
+    return (name, data, ctype or "application/octet-stream"), None
+
+
+def _batch_counts(documents: list[dict]) -> dict:
+    def count(predicate):
+        return sum(1 for doc in documents if predicate(doc))
+
+    return {
+        "uploaded": len(documents),
+        "queued": count(lambda d: d["processing_state"] == "queued"),
+        "processing": count(lambda d: d["processing_state"] == "processing"),
+        "completed": count(lambda d: d["processing_state"] == "completed"),
+        "failed": count(lambda d: d["processing_state"] == "failed"),
+        "ready": count(lambda d: d["validation_state"] == "ready"),
+        "needs_review": count(lambda d: d["validation_state"] == "warning"),
+        "blocked": count(lambda d: d["validation_state"] == "blocked"),
+        "approved": count(lambda d: d["decision_state"] in ("approved", "overridden")),
+        "rejected": count(lambda d: d["decision_state"] == "rejected"),
+        "pending_decision": count(lambda d: d["decision_state"] == "pending"),
+    }
+
+
+def _batch_payload(batch: dict) -> dict:
+    documents = store.batch_invoices(batch["id"])
+    return {**batch, "counts": _batch_counts(documents), "documents": documents}
+
+
 def _queue(name: str, data: bytes, idempotency_key: str | None):
     if idempotency_key:
         existing = store.job_for_key(idempotency_key)
@@ -83,6 +121,58 @@ def _queue(name: str, data: bytes, idempotency_key: str | None):
         return store.get(existing["invoice_id"])
     worker.wake()
     return rec
+
+
+@app.post("/api/batches", status_code=202)
+async def create_batch_upload(
+    files: list[UploadFile] = File(...), creator: str | None = Form(None)
+):
+    if not files:
+        raise HTTPException(400, "Choose at least one file.")
+    if len(files) > settings.MAX_BATCH_FILES:
+        raise HTTPException(
+            413, f"A batch can contain at most {settings.MAX_BATCH_FILES} files."
+        )
+    valid = []
+    errors = []
+    for file in files:
+        payload, error = await _validated_upload(file)
+        if error:
+            errors.append(error)
+        else:
+            valid.append(payload)
+    if not valid:
+        raise HTTPException(
+            422, detail={"message": "No valid files in this batch.", "errors": errors}
+        )
+    batch = store.create_batch(creator or None, len(valid))
+    documents = []
+    for name, data, ctype in valid:
+        file_hash, _ = _store_file(data, name)
+        rec, _job_id = store.create_pending(name, file_hash, None, batch["id"])
+        documents.append(rec)
+    worker.wake()
+    return {
+        "id": batch["id"],
+        "created_at": batch["created_at"],
+        "document_count": batch["document_count"],
+        "creator": batch["creator"],
+        "documents": documents,
+        "errors": errors,
+    }
+
+
+@app.get("/api/batches")
+def list_batches():
+    return [_batch_payload(batch) for batch in store.list_batches()]
+
+
+@app.get("/api/batches/{batch_id}")
+def get_batch(batch_id: int):
+    batch = store.get_batch(batch_id)
+    if not batch:
+        raise HTTPException(404, "Batch not found")
+    return _batch_payload(batch)
 
 
 @app.post("/api/invoices", status_code=202)
@@ -180,6 +270,7 @@ def health():
         },
         "queue": store.queue_counts(),
         "workers": settings.WORKER_COUNT,
+        "max_batch_files": settings.MAX_BATCH_FILES,
         "model": settings.GATEWAY_MODEL if gateway.available() else "local-ocr",
     }
 
@@ -193,9 +284,12 @@ def metrics():
         by_status[r["status"]] = by_status.get(r["status"], 0) + 1
         engine = (r.get("extraction") or {}).get("engine") or "none"
         by_engine[engine] = by_engine.get(engine, 0) + 1
-    decided = sum(1 for r in rows if r.get("decision"))
+    decided = sum(1 for r in rows if r.get("decision_state") != "pending")
+    batches = store.list_batches()
     return {
         "invoices": len(rows),
+        "batches": len(batches),
+        "batch_documents": sum(batch["document_count"] for batch in batches),
         "by_status": by_status,
         "by_engine": by_engine,
         "decided": decided,

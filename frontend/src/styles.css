@@ -1802,3 +1802,29 @@ html[data-theme='dark'] .queue-pagination .select,
 html[data-theme='dark'] .queue-pagination .page-count { border-color: var(--border-strong); }
 @media (max-width: 860px) { .queue-card .queue-pagination { padding: 10px 16px; } }
 .queue-card .queue-pagination { order: 0; }
+
+/* batches */
+.batch-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; }
+@media (min-width: 1200px) { .batch-metrics { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.batch-file-list { display: flex; flex-direction: column; gap: 7px; }
+.batch-file {
+  display: flex; align-items: center; gap: 10px;
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+  background: var(--surface-2);
+}
+.batch-file.invalid { border-color: var(--danger-border); background: var(--danger-wash); }
+.batch-file-icon {
+  width: 24px; height: 24px; border-radius: 7px; flex: none;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: var(--brand-wash); color: var(--brand-ink);
+}
+.batch-file.invalid .batch-file-icon { background: var(--danger); color: #fff; }
+.batch-file-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.batch-file-main strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch-errors { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.batch-errors div { display: flex; gap: 8px; font-size: 12px; color: var(--danger); }
+.batch-list tbody tr, .batch-docs tbody tr { cursor: pointer; }
+.batch-list tbody tr:hover, .batch-docs tbody tr:hover { background: var(--surface-2); }
+.batch-docs tbody tr { cursor: default; }
+.batch-actions { white-space: nowrap; display: flex; gap: 5px; justify-content: flex-end; }
+body .danger-text { color: var(--danger); }

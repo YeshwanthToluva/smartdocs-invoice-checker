@@ -8,6 +8,20 @@ const api = {
     const r = await fetch('/api/invoices', { method: 'POST', body: fd })
     if (!r.ok) throw new Error(await r.text()); return r.json()
   },
+  async listBatches() { const r = await fetch('/api/batches'); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async getBatch(id) { const r = await fetch(`/api/batches/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async createBatch(files) {
+    const fd = new FormData()
+    files.forEach((file) => fd.append('files', file))
+    const r = await fetch('/api/batches', { method: 'POST', body: fd })
+    const body = await r.json().catch(() => ({}))
+    if (!r.ok) {
+      const err = new Error(body?.detail?.message || 'Batch upload failed.')
+      err.errors = body?.detail?.errors || []
+      throw err
+    }
+    return body
+  },
   async sample(name = 'clean.pdf') {
     const r = await fetch('/api/invoices/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
     if (!r.ok) throw new Error(await r.text()); return r.json()
@@ -92,6 +106,12 @@ function EnginePill({ engine, note }) {
 function IconGrid() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
 }
+function IconStack() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></svg>
+}
+function IconPlusStack() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5z" /><path d="m3 12 9 4.5 9-4.5" /><path d="M18 16v6M15 19h6" /></svg>
+}
 function IconDoc() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M9 9h6M9 13h6M9 17h4" /></svg>
 }
@@ -145,6 +165,9 @@ function Sidebar({ view, setView, health }) {
         <div className="nav-group-label">Invoices</div>
         {item('queue', 'My invoices', 'Queue and decisions', IconDoc())}
         {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
+        <div className="nav-group-label">Batches</div>
+        {item('batches', 'Batches', 'Progress and retries', IconStack())}
+        {item('batch-upload', 'New batch', 'Upload many at once', IconPlusStack())}
       </nav>
       <div className="sidebar-foot">
         <div className="foot-title">System</div>
@@ -157,7 +180,7 @@ function Sidebar({ view, setView, health }) {
 }
 
 function Topbar({ view, onHome, theme, setTheme }) {
-  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : 'My invoices'
+  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : 'My invoices'
   return (
     <header className="topbar">
       <button type="button" className="home-btn" onClick={onHome} aria-label="Go to my invoices">{IconHome()}</button>
@@ -170,6 +193,223 @@ function Topbar({ view, onHome, theme, setTheme }) {
         </div>
       </div>
     </header>
+  )
+}
+
+/* ---------------------------------------------------------------- batches */
+const fmtBytes = (bytes) => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+const FILE_TYPES = ['.pdf', '.png', '.jpg', '.jpeg']
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+
+function validateBatchFile(file) {
+  const suffix = `.${(file.name.split('.').pop() || '').toLowerCase()}`
+  if (!FILE_TYPES.includes(suffix)) return 'Unsupported type. Use PDF, PNG or JPG.'
+  if (!file.size) return 'File is empty.'
+  if (file.size > MAX_FILE_BYTES) return 'File is larger than 10 MB.'
+  return null
+}
+
+function BatchUpload({ onDone }) {
+  const [items, setItems] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [serverErrors, setServerErrors] = useState([])
+  const [maxFiles, setMaxFiles] = useState(50)
+  const [over, setOver] = useState(false)
+  useEffect(() => { api.health().then((h) => h?.max_batch_files && setMaxFiles(h.max_batch_files)) }, [])
+  const add = (fileList) => {
+    const incoming = Array.from(fileList || [])
+    if (!incoming.length) return
+    setErr('')
+    setServerErrors([])
+    setItems((current) => [
+      ...current,
+      ...incoming.map((file) => ({
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`,
+        file,
+        error: validateBatchFile(file),
+      })),
+    ])
+  }
+  const remove = (id) => setItems((current) => current.filter((item) => item.id !== id))
+  const valid = items.filter((item) => !item.error)
+  const tooMany = items.length > maxFiles
+  const submit = async () => {
+    if (!valid.length || tooMany) return
+    setBusy(true); setErr(''); setServerErrors([])
+    try {
+      const batch = await api.createBatch(valid.map((item) => item.file))
+      onDone(batch)
+    } catch (e) {
+      setErr(String(e.message || e))
+      setServerErrors(e.errors || [])
+    } finally { setBusy(false) }
+  }
+  return (
+    <div>
+      <div className="page-head">
+        <div><span className="kicker">Batch intake</span><h1>New batch</h1><p className="sub">Drop a stack of invoices. Every valid file gets its own invoice and job.</p></div>
+        <div className="page-actions"><span className="scope-pill"><span className="dot" />Limit {maxFiles} files</span></div>
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+      {tooMany ? <div className="alert alert-warn" style={{ marginBottom: 12 }}>This batch has {items.length} files. The limit is {maxFiles}. Remove some before uploading.</div> : null}
+      <div className="upload-grid">
+        <Card>
+          <div className={`dropzone ${over ? 'over' : ''}`}
+            onClick={() => document.getElementById('batch-files')?.click()}
+            onDragOver={(e) => { e.preventDefault(); setOver(true) }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files) }}>
+            <span className="drop-mark" aria-hidden="true" />
+            <strong>{busy ? 'Uploading batch…' : 'Drop invoices here'}</strong>
+            <span className="small muted">PDF, PNG or JPG. Up to 10 MB each. Click to browse.</span>
+            <input id="batch-files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+          </div>
+          {serverErrors.length ? (
+            <div className="batch-errors">
+              {serverErrors.map((e, i) => <div key={i}><strong>{e.filename}</strong><span>{e.error}</span></div>)}
+            </div>
+          ) : null}
+          <div className="row mt-3">
+            <button type="button" className="btn btn-primary" disabled={busy || !valid.length || tooMany} onClick={submit}>
+              {busy ? 'Uploading…' : `Upload ${valid.length || ''} file${valid.length === 1 ? '' : 's'}`}
+            </button>
+            <span className="small faint">{items.length - valid.length ? `${items.length - valid.length} file(s) excluded` : 'Nothing is uploaded until you press upload'}</span>
+          </div>
+        </Card>
+        <Card title={`Selected files (${items.length})`}>
+          {items.length === 0 ? <p className="muted small">No files selected yet.</p> : (
+            <div className="batch-file-list">
+              {items.map((item) => (
+                <div className={`batch-file ${item.error ? 'invalid' : ''}`} key={item.id}>
+                  <span className="batch-file-icon" aria-hidden="true">{item.error ? '!' : '✓'}</span>
+                  <span className="batch-file-main">
+                    <strong>{item.file.name}</strong>
+                    <span className={`small ${item.error ? 'danger-text' : 'faint'}`}>{item.error || fmtBytes(item.file.size)}</span>
+                  </span>
+                  <button type="button" className="btn btn-sm" onClick={() => remove(item.id)} aria-label={`Remove ${item.file.name}`}>Remove</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+function Batches({ onOpen, onNew, refreshKey }) {
+  const [rows, setRows] = useState([]); const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
+  const load = useCallback(async () => {
+    try { setRows(await api.listBatches()); setErr('') } catch (e) { setErr(String(e.message || e)) } finally { setLoading(false) }
+  }, [])
+  useEffect(() => { load() }, [load, refreshKey])
+  useEffect(() => { const t = setInterval(load, 5000); return () => clearInterval(t) }, [load])
+  return (
+    <div>
+      <div className="page-head">
+        <div><span className="kicker">Batches</span><h1>Batches</h1><p className="sub">Every group of invoices, with progress and failures.</p></div>
+        <div className="page-actions"><button type="button" className="btn btn-primary" onClick={onNew}>New batch</button></div>
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+      {loading ? <p className="muted">Loading…</p> : rows.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-badge" aria-hidden="true">{IconStack()}</div>
+          <span className="kicker">No batches yet</span>
+          <h3>Upload a batch of invoices</h3>
+          <p>Each file becomes its own invoice and job. One failure will not stop the batch.</p>
+          <div className="empty-actions"><button type="button" className="btn btn-primary" onClick={onNew}>Upload a batch</button></div>
+        </div>
+      ) : (
+        <div className="table-wrap">
+          <table className="tbl batch-list">
+            <thead><tr><th>Batch</th><th>Created</th><th className="right">Files</th><th className="right">Processing</th><th className="right">Completed</th><th className="right">Failed</th><th className="right">Ready</th><th className="right">Review</th><th className="right">Blocked</th><th aria-label="Open"></th></tr></thead>
+            <tbody>
+              {rows.map((b) => (
+                <tr key={b.id} onClick={() => onOpen(b.id)}>
+                  <td data-label="Batch"><strong>#{b.id}</strong></td>
+                  <td data-label="Created" className="small muted">{b.created_at}</td>
+                  <td data-label="Files" className="right num">{b.document_count}</td>
+                  <td data-label="Processing" className="right num">{b.counts.queued + b.counts.processing}</td>
+                  <td data-label="Completed" className="right num">{b.counts.completed}</td>
+                  <td data-label="Failed" className="right num">{b.counts.failed}</td>
+                  <td data-label="Ready" className="right num">{b.counts.ready}</td>
+                  <td data-label="Review" className="right num">{b.counts.needs_review}</td>
+                  <td data-label="Blocked" className="right num">{b.counts.blocked}</td>
+                  <td className="req-chev" aria-hidden="true">→</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BatchDetail({ id, onBack, onOpenInvoice, refreshKey }) {
+  const [batch, setBatch] = useState(null); const [err, setErr] = useState(''); const [retrying, setRetrying] = useState(null)
+  const load = useCallback(async () => {
+    try { setBatch(await api.getBatch(id)); setErr('') } catch (e) { setErr(String(e.message || e)) }
+  }, [id])
+  useEffect(() => { load() }, [load, refreshKey])
+  const active = batch && (batch.counts.queued || batch.counts.processing)
+  useEffect(() => {
+    if (!active) return undefined
+    const t = setInterval(load, 2500)
+    return () => clearInterval(t)
+  }, [active, load])
+  const retry = async (invoiceId) => {
+    setRetrying(invoiceId); setErr('')
+    try { await api.reRead(invoiceId); await load() } catch (e) { setErr(String(e.message || e)) } finally { setRetrying(null) }
+  }
+  if (err && !batch) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
+  if (!batch) return <p className="muted">Loading…</p>
+  const c = batch.counts
+  const cells = [
+    ['Files', c.uploaded], ['Queued', c.queued], ['Processing', c.processing], ['Completed', c.completed],
+    ['Failed', c.failed], ['Ready', c.ready], ['In review', c.needs_review], ['Blocked', c.blocked],
+  ]
+  return (
+    <div>
+      <div className="page-head">
+        <div><span className="kicker">Batch</span><h1>Batch #{batch.id}</h1><p className="sub">{batch.document_count} file(s) · created {batch.created_at}{batch.creator ? ` · ${batch.creator}` : ''}</p></div>
+        <div className="row"><button type="button" className="btn" onClick={load}>Refresh</button><button type="button" className="btn" onClick={onBack}>All batches</button></div>
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+      <div className="metric-strip batch-metrics">
+        {cells.map(([label, value]) => (
+          <div className="metric-cell" key={label}><span className="metric-label">{label}</span><span className={`metric-value num ${value ? '' : 'zero'}`}>{value}</span></div>
+        ))}
+      </div>
+      <div className="table-wrap">
+        <table className="tbl batch-docs">
+          <thead><tr><th>Document</th><th>Vendor</th><th>Invoice</th><th className="right">Amount</th><th>Processing</th><th>Validation</th><th>Decision</th><th aria-label="Actions"></th></tr></thead>
+          <tbody>
+            {batch.documents.map((doc) => (
+              <tr key={doc.id}>
+                <td data-label="Document"><span className="req-vendor">{doc.filename}</span><span className="small faint">{doc.extraction?.country || 'No country'}</span></td>
+                <td data-label="Vendor">{doc.vendor || 'Unread invoice'}</td>
+                <td data-label="Invoice" className="num">{doc.invoice_no || '—'}</td>
+                <td data-label="Amount" className="right num">{fmtMoney(doc.total, doc.currency)}</td>
+                <td data-label="Processing"><StatusBadge status={doc.processing_state} /></td>
+                <td data-label="Validation"><StatusBadge status={doc.validation_state} /></td>
+                <td data-label="Decision"><StatusBadge status={doc.decision_state} /></td>
+                <td className="right batch-actions">
+                  {doc.processing_state === 'failed' ? <button type="button" className="btn btn-sm" disabled={retrying === doc.id} onClick={() => retry(doc.id)}>{retrying === doc.id ? 'Retrying…' : 'Retry'}</button> : null}
+                  <button type="button" className="btn btn-sm" onClick={() => onOpenInvoice(doc.id)}>Open</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
 
@@ -896,6 +1136,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
 export default function App() {
   const [view, setView] = useState('queue')
   const [selected, setSelected] = useState(null)
+  const [selectedBatch, setSelectedBatch] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [health, setHealth] = useState(null)
   const [theme, setTheme] = useTheme()
@@ -915,14 +1156,17 @@ export default function App() {
   }, [])
   return (
     <div className="shell">
-      <Sidebar view={view} health={health} setView={(v) => { setView(v); if (v === 'queue') setRefreshKey((k) => k + 1) }} />
+      <Sidebar view={view} health={health} setView={(v) => { setView(v); if (['queue', 'batches', 'batch-detail'].includes(v)) setRefreshKey((k) => k + 1) }} />
       <div className="main">
         <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
-        <main className="page page-anim" key={`${view}-${selected ?? 'none'}`}>
+        <main className="page page-anim" key={`${view}-${selected ?? 'none'}-${selectedBatch ?? 'none'}`}>
           {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onOpen={(next) => setSelected(next)} />}
+          {view === 'batches' && <Batches onOpen={(id) => { setSelectedBatch(id); setView('batch-detail') }} onNew={() => setView('batch-upload')} refreshKey={refreshKey} />}
+          {view === 'batch-upload' && <BatchUpload onDone={(batch) => { setSelectedBatch(batch.id); setView('batch-detail'); setRefreshKey((k) => k + 1) }} />}
+          {view === 'batch-detail' && <BatchDetail id={selectedBatch} onBack={() => setView('batches')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
         </main>
       </div>
     </div>

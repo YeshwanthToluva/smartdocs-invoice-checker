@@ -37,6 +37,7 @@ use the three dimensions. A file can be `processing_state: completed`,
   "total": 1440.0,
   "currency": "GBP",
   "duplicate_of": null,
+  "batch_id": null,
   "extraction": {
     "vendor": "Acme Facilities Ltd",
     "invoice_no": "INV-1043",
@@ -117,8 +118,35 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `POST /api/invoices/{id}/decision` | `{ "decision": "approved"\|"rejected", "reason": "", "override": false }` | Invoice. Approving a blocked invoice needs `override:true` and a reason. Approving a warning needs a reason. Rejecting always needs a reason. `409` while processing or after a decision |
 | `GET /api/samples` | - | `[{ "name": "clean.pdf", "bytes": 2529 }]` |
 | `POST /api/invoices/sample` | `{ "name": "clean.pdf" }` | Invoice, `202` |
-| `GET /api/health` | - | `{ ok, engines, queue, workers }` |
+| `POST /api/batches` | multipart `files[]`, optional form `creator` | `202`, one batch with independent invoices and jobs. Invalid files returned in `errors`, not queued |
+| `GET /api/batches` | - | batches with derived counts |
+| `GET /api/batches/{id}` | - | batch with counts and documents |
+| `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
+
+## Batches
+
+```json
+{
+  "id": 4,
+  "created_at": "2026-12-05 10:00:00",
+  "document_count": 3,
+  "creator": null,
+  "counts": {
+    "uploaded": 3, "queued": 0, "processing": 1, "completed": 2, "failed": 0,
+    "ready": 1, "needs_review": 1, "blocked": 0,
+    "approved": 0, "rejected": 0, "pending_decision": 2
+  },
+  "documents": []
+}
+```
+
+A batch is additive. `invoices.batch_id` is nullable, so every existing invoice and
+the single-upload endpoint remain valid. Each file gets its own invoice and job, with
+the existing retries, dead-letter handling and duplicate rules. Counts are derived on
+read, never stored. `POST /api/batches` rejects the request if no file is valid; valid
+files still upload when others fail, and the per-file errors are returned. The batch
+limit is `MAX_BATCH_FILES` (default 50). No bulk approve or reject exists.
 
 ## Queue and jobs
 

@@ -17,6 +17,12 @@ from app.config import settings
 DUPLICATE_LOCK = threading.Lock()
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS batches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    document_count INTEGER NOT NULL DEFAULT 0,
+    creator TEXT
+);
 CREATE TABLE IF NOT EXISTS invoices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     filename TEXT NOT NULL,
@@ -28,6 +34,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     decision TEXT,
     processing_state TEXT NOT NULL DEFAULT 'completed',
     decision_state TEXT NOT NULL DEFAULT 'pending',
+    batch_id INTEGER,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS jobs (
@@ -83,6 +90,12 @@ def _db() -> sqlite3.Connection:
                         "ALTER TABLE invoices ADD COLUMN decision_state"
                         " TEXT NOT NULL DEFAULT 'pending'"
                     )
+                if "batch_id" not in invoice_columns:
+                    conn.execute("ALTER TABLE invoices ADD COLUMN batch_id INTEGER")
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_invoices_batch"
+                    " ON invoices(batch_id)"
+                )
                 conn.execute(
                     "UPDATE invoices SET processing_state='processing'"
                     " WHERE status='processing' AND processing_state='completed'"
@@ -136,6 +149,7 @@ def _row(r: sqlite3.Row) -> dict:
         "checks": json.loads(r["checks_json"]),
         "edits": json.loads(r["edits"]),
         "decision": json.loads(r["decision"]) if r["decision"] else None,
+        "batch_id": r["batch_id"] if "batch_id" in r.keys() else None,
         "created_at": r["created_at"],
     }
 
@@ -155,13 +169,18 @@ def insert(
     return _row(row)
 
 
-def create_pending(filename: str, file_hash: str, idempotency_key: str | None = None):
+def create_pending(
+    filename: str,
+    file_hash: str,
+    idempotency_key: str | None = None,
+    batch_id: int | None = None,
+):
     """Create an invoice and its queued job in one transaction."""
     with _db() as conn:
         cur = conn.execute(
-            "INSERT INTO invoices (filename, file_hash, status, processing_state)"
-            " VALUES (?,?,'processing','queued')",
-            (filename, file_hash),
+            "INSERT INTO invoices (filename, file_hash, status, processing_state, batch_id)"
+            " VALUES (?,?,'processing','queued',?)",
+            (filename, file_hash, batch_id),
         )
         invoice_id = cur.lastrowid
         jcur = conn.execute(
@@ -354,6 +373,39 @@ def requeue_stale(minutes: int = 10) -> int:
             (f"-{minutes} minutes",),
         )
         return cur.rowcount
+
+
+def create_batch(creator: str | None, document_count: int) -> dict:
+    with _db() as conn:
+        cur = conn.execute(
+            "INSERT INTO batches (creator, document_count) VALUES (?,?)",
+            (creator, document_count),
+        )
+        row = conn.execute(
+            "SELECT * FROM batches WHERE id=?", (cur.lastrowid,)
+        ).fetchone()
+    return dict(row)
+
+
+def get_batch(batch_id: int) -> dict | None:
+    with _db() as conn:
+        row = conn.execute("SELECT * FROM batches WHERE id=?", (batch_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_batches() -> list[dict]:
+    with _db() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM batches ORDER BY id DESC")]
+
+
+def batch_invoices(batch_id: int) -> list[dict]:
+    with _db() as conn:
+        return [
+            _row(r)
+            for r in conn.execute(
+                "SELECT * FROM invoices WHERE batch_id=? ORDER BY id", (batch_id,)
+            )
+        ]
 
 
 def queue_counts() -> dict:

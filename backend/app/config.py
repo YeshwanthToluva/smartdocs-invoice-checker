@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     DATA_DIR: str = "./data"
     WORKER_COUNT: int = 2
     MAX_PAGES: int = 5
+    MAX_BATCH_FILES: int = 50
 
     class Config:
         env_file = (".env", "../.env")
