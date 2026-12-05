@@ -1582,7 +1582,7 @@ html[data-theme='dark'] { --grid-line: #263a2d; --divider: #2a4032; }
 @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes soft-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
-.page-anim { animation: page-in 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.page-anim { animation: page-in 0.26s cubic-bezier(0.2, 0.7, 0.3, 1); }
 .card { animation: card-in 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) both; transition: box-shadow 0.22s ease, border-color 0.22s ease; }
 .metric-cell { animation: card-in 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .metric-cell:nth-child(2) { animation-delay: 0.04s; }
@@ -1661,3 +1661,55 @@ html[data-theme='dark'] .select {
 .select-sm { height: 30px; width: auto; padding: 0 30px 0 10px; font-size: 12px; border-radius: 7px; }
 .pagination .select-sm { min-width: 62px; }
 .req-table tbody tr td { padding: 9px 20px; }
+
+/* fixed queue pagination */
+.queue-pagination {
+  position: fixed;
+  left: 236px;
+  right: 0;
+  bottom: 0;
+  z-index: 28;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 24px rgba(19, 29, 56, 0.07);
+}
+.pagination-inner {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 9px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.queue-pagination .showing { font-size: 12.5px; color: var(--muted); }
+.queue-pagination .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.queue-pagination .btn,
+.queue-pagination .select { height: 30px; }
+.queue-pagination .btn { padding: 0 12px; font-size: 12px; }
+.queue-pagination .select { padding: 0 30px 0 10px; }
+.page-size { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.page-size .select { min-width: 62px; }
+.page-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: center;
+  padding: 0 8px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.pagination-spacer { height: 64px; }
+html[data-theme='dark'] .queue-pagination { box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.3); }
+@media (max-width: 860px) {
+  .queue-pagination { left: 0; }
+  .pagination-inner { padding: 9px 16px; }
+}
+.pagination.queue-pagination { padding: 0; gap: 0; }

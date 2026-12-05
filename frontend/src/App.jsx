@@ -819,21 +819,24 @@ function Queue({ onOpen, onNew, refreshKey }) {
               </tbody>
             </table>
           </div>
-          {shown.length > 0 ? (
-            <div className="pagination">
-              <span className="showing">Showing {start + 1}–{Math.min(start + size, shown.length)} of {shown.length}</span>
-              <div className="controls">
-                <label className="small muted">Rows
-                  <select className="select select-sm" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }} aria-label="Rows per page">
-                    {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </label>
-                <button type="button" className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
-                <span className="page-count num">{currentPage} / {totalPages}</span>
-                <button type="button" className="btn btn-sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+          {rows.length > 0 ? (
+            <div className="pagination queue-pagination">
+              <div className="pagination-inner">
+                <span className="showing">Showing {shown.length ? start + 1 : 0}–{Math.min(start + size, shown.length)} of {shown.length}</span>
+                <div className="controls">
+                  <label className="page-size">Rows
+                    <select className="select select-sm" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }} aria-label="Rows per page">
+                      {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  <span className="page-count num">{currentPage} / {totalPages}</span>
+                  <button type="button" className="btn btn-sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+                </div>
               </div>
             </div>
           ) : null}
+          <div className="pagination-spacer" aria-hidden="true" />
         </>
       )}
     </div>
