@@ -37,6 +37,7 @@ use the three dimensions. A file can be `processing_state: completed`,
   "total": 1440.0,
   "currency": "GBP",
   "duplicate_of": null,
+  "duplicate_pairs": [],
   "batch_id": null,
   "extraction": {
     "vendor": "Acme Facilities Ltd",
@@ -122,8 +123,15 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/batches` | - | batches with derived counts |
 | `GET /api/batches/{id}` | - | batch with counts and documents |
 | `GET /api/compare?left_id=&right_id=` | - | field diffs, line-item matches with qty/price/amount deltas, duplicate lines and credit-note matching |
+| `POST /api/duplicates/{pair_id}/resolve` | `{ "action": "keep_a\|keep_b\|reject_both\|leave_open", "reason": "", "resolved_by": null }` | resolves an open duplicate pair. Rejecting both needs a reason. A decided invoice is never changed automatically |
 | `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
+
+## Duplicate pairs
+
+`duplicate_pairs` on an invoice contains every pair involving it, with `kind` (`hard`
+or `fuzzy`), `status`, `canonical_id`, `reason`, and an `other` summary. Open pairs block
+approval for both sides. See `docs/DUPLICATE_RESOLUTION.md` for the full state machine.
 
 ## Batches
 

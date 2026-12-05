@@ -14,14 +14,15 @@ from app.config import settings
 # on the same vendor/number, so the whole check-and-save is serialised. It is a
 # single process, so a lock is the honest boundary; a multi-process deployment
 # would move this to a unique key in the database.
-DUPLICATE_LOCK = threading.Lock()
+DUPLICATE_LOCK = threading.RLock()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS batches (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     document_count INTEGER NOT NULL DEFAULT 0,
-    creator TEXT
+    creator TEXT,
+    reconciled_at TEXT
 );
 CREATE TABLE IF NOT EXISTS invoices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,6 +53,20 @@ CREATE TABLE IF NOT EXISTS jobs (
     next_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_queue ON jobs(status, next_at, id);
+CREATE TABLE IF NOT EXISTS duplicate_pairs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    invoice_a_id INTEGER NOT NULL,
+    invoice_b_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    reason TEXT NOT NULL DEFAULT '',
+    canonical_id INTEGER,
+    resolved_reason TEXT,
+    resolved_by TEXT,
+    resolved_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(invoice_a_id, invoice_b_id)
+);
 CREATE INDEX IF NOT EXISTS idx_invoices_hash ON invoices(file_hash);
 CREATE INDEX IF NOT EXISTS idx_invoices_created ON invoices(created_at);
 """
@@ -96,6 +111,11 @@ def _db() -> sqlite3.Connection:
                     "CREATE INDEX IF NOT EXISTS idx_invoices_batch"
                     " ON invoices(batch_id)"
                 )
+                batch_columns = [
+                    c[1] for c in conn.execute("PRAGMA table_info(batches)")
+                ]
+                if "reconciled_at" not in batch_columns:
+                    conn.execute("ALTER TABLE batches ADD COLUMN reconciled_at TEXT")
                 conn.execute(
                     "UPDATE invoices SET processing_state='processing'"
                     " WHERE status='processing' AND processing_state='completed'"
@@ -312,6 +332,7 @@ def get(invoice_id: int) -> dict | None:
         return None
     rec = _row(r)
     rec["job"] = job_for_invoice(invoice_id)
+    rec["duplicate_pairs"] = duplicate_pairs_view(invoice_id)
     return rec
 
 
@@ -393,6 +414,23 @@ def get_batch(batch_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def set_batch_reconciled(batch_id: int) -> None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE batches SET reconciled_at=datetime('now') WHERE id=?", (batch_id,)
+        )
+
+
+def batch_active_jobs(batch_id: int) -> int:
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM jobs j JOIN invoices i ON i.id=j.invoice_id"
+            " WHERE i.batch_id=? AND j.status IN ('queued','running')",
+            (batch_id,),
+        ).fetchone()
+    return int(row["n"])
+
+
 def list_batches() -> list[dict]:
     with _db() as conn:
         return [dict(r) for r in conn.execute("SELECT * FROM batches ORDER BY id DESC")]
@@ -406,6 +444,134 @@ def batch_invoices(batch_id: int) -> list[dict]:
                 "SELECT * FROM invoices WHERE batch_id=? ORDER BY id", (batch_id,)
             )
         ]
+
+
+def completed_invoices(exclude_id: int | None = None) -> list[dict]:
+    with _db() as conn:
+        sql = (
+            "SELECT id, filename, file_hash, status, extraction, processing_state,"
+            " decision_state FROM invoices WHERE processing_state='completed'"
+        )
+        args = ()
+        if exclude_id is not None:
+            sql += " AND id != ?"
+            args = (exclude_id,)
+        rows = conn.execute(sql, args).fetchall()
+    out = []
+    for r in rows:
+        try:
+            ex = json.loads(r["extraction"])
+        except ValueError:
+            continue
+        ex["id"] = r["id"]
+        ex["filename"] = r["filename"]
+        ex["file_hash"] = r["file_hash"]
+        ex["decision_state"] = r["decision_state"]
+        out.append(ex)
+    return out
+
+
+def upsert_duplicate_pair(a: int, b: int, kind: str, reason: str) -> dict:
+    low, high = sorted((int(a), int(b)))
+    with _db() as conn:
+        existing = conn.execute(
+            "SELECT * FROM duplicate_pairs WHERE invoice_a_id=? AND invoice_b_id=?",
+            (low, high),
+        ).fetchone()
+        if existing:
+            if existing["status"] == "open" and kind == "hard" and existing["kind"] != "hard":
+                conn.execute(
+                    "UPDATE duplicate_pairs SET kind='hard', reason=? WHERE id=?",
+                    (reason, existing["id"]),
+                )
+            row = conn.execute(
+                "SELECT * FROM duplicate_pairs WHERE id=?", (existing["id"],)
+            ).fetchone()
+            return dict(row)
+        cur = conn.execute(
+            "INSERT INTO duplicate_pairs (invoice_a_id, invoice_b_id, kind, reason)"
+            " VALUES (?,?,?,?)",
+            (low, high, kind, reason),
+        )
+        row = conn.execute(
+            "SELECT * FROM duplicate_pairs WHERE id=?", (cur.lastrowid,)
+        ).fetchone()
+    return dict(row)
+
+
+def get_duplicate_pair(pair_id: int) -> dict | None:
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM duplicate_pairs WHERE id=?", (pair_id,)
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def duplicate_pairs_for(invoice_id: int) -> list[dict]:
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM duplicate_pairs WHERE invoice_a_id=? OR invoice_b_id=?"
+            " ORDER BY id",
+            (invoice_id, invoice_id),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _pairs_view(invoice_id: int, open_only: bool) -> list[dict]:
+    pairs = []
+    with _db() as conn:
+        sql = (
+            "SELECT * FROM duplicate_pairs WHERE"
+            + (" status='open' AND" if open_only else "")
+            + " (invoice_a_id=? OR invoice_b_id=?) ORDER BY id"
+        )
+        rows = conn.execute(sql, (invoice_id, invoice_id)).fetchall()
+        for r in rows:
+            pair = dict(r)
+            other_id = pair["invoice_b_id"] if pair["invoice_a_id"] == invoice_id else pair["invoice_a_id"]
+            other = conn.execute(
+                "SELECT id, filename, extraction, decision_state"
+                " FROM invoices WHERE id=?",
+                (other_id,),
+            ).fetchone()
+            if other:
+                other_ex = json.loads(other["extraction"])
+                pair["other"] = {
+                    "id": other["id"],
+                    "filename": other["filename"],
+                    "vendor": other_ex.get("vendor"),
+                    "invoice_no": other_ex.get("invoice_no"),
+                    "total": other_ex.get("total"),
+                    "currency": other_ex.get("currency"),
+                    "decision_state": other["decision_state"],
+                }
+            else:
+                pair["other"] = None
+            pairs.append(pair)
+    return pairs
+
+
+def open_duplicate_pairs(invoice_id: int) -> list[dict]:
+    return _pairs_view(invoice_id, True)
+
+
+def duplicate_pairs_view(invoice_id: int) -> list[dict]:
+    return _pairs_view(invoice_id, False)
+
+
+def resolve_duplicate_pair(
+    pair_id: int, status: str, canonical_id: int | None, reason: str, resolved_by: str | None = None
+) -> dict | None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE duplicate_pairs SET status=?, canonical_id=?, resolved_reason=?,"
+            " resolved_by=?, resolved_at=datetime('now') WHERE id=? AND status='open'",
+            (status, canonical_id, reason, resolved_by, pair_id),
+        )
+        row = conn.execute(
+            "SELECT * FROM duplicate_pairs WHERE id=?", (pair_id,)
+        ).fetchone()
+    return dict(row) if row else None
 
 
 def queue_counts() -> dict:

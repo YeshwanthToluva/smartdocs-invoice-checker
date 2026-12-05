@@ -314,6 +314,63 @@ def check_duplicates(inv: dict, siblings: list[dict]) -> dict:
     return _check("duplicates", "pass", "No duplicate found.")
 
 
+def check_duplicate_pairs(invoice_id: int, pairs: list[dict]) -> dict:
+    """Pair-based duplicate result. Both sides of a pair get flagged."""
+    open_pairs = [p for p in pairs if p.get("status") == "open"]
+    hard = [p for p in open_pairs if p.get("kind") == "hard"]
+    fuzzy = [p for p in open_pairs if p.get("kind") != "hard"]
+    if hard:
+        others = ", ".join(
+            f"#{p['invoice_b_id'] if p['invoice_a_id'] == invoice_id else p['invoice_a_id']}"
+            for p in hard
+        )
+        return _check(
+            "duplicates",
+            "fail",
+            f"Hard duplicate with {others}. Both invoices need a resolution decision.",
+            pair_id=hard[0]["id"],
+            matched_id=hard[0]["invoice_b_id"] if hard[0]["invoice_a_id"] == invoice_id else hard[0]["invoice_a_id"],
+            duplicate_kind="hard",
+        )
+    if fuzzy:
+        others = ", ".join(
+            f"#{p['invoice_b_id'] if p['invoice_a_id'] == invoice_id else p['invoice_a_id']}"
+            for p in fuzzy
+        )
+        return _check(
+            "duplicates",
+            "warn",
+            f"Possible duplicate with {others}. Both invoices need a resolution decision.",
+            pair_id=fuzzy[0]["id"],
+            matched_id=fuzzy[0]["invoice_b_id"] if fuzzy[0]["invoice_a_id"] == invoice_id else fuzzy[0]["invoice_a_id"],
+            duplicate_kind="fuzzy",
+        )
+    for pair in pairs:
+        if pair.get("status") in ("resolved_keep_a", "resolved_keep_b"):
+            canonical = pair.get("canonical_id")
+            if canonical is None:
+                canonical = pair["invoice_a_id"] if pair["status"] == "resolved_keep_a" else pair["invoice_b_id"]
+            if canonical == invoice_id:
+                continue
+            other = pair["invoice_b_id"] if pair["invoice_a_id"] == invoice_id else pair["invoice_a_id"]
+            return _check(
+                "duplicates",
+                "fail",
+                f"Marked duplicate of #{other} by an explicit resolution.",
+                pair_id=pair["id"],
+                matched_id=other,
+                duplicate_kind=pair.get("kind", "hard"),
+            )
+        if pair.get("status") == "rejected_both":
+            return _check(
+                "duplicates",
+                "fail",
+                "This duplicate pair was rejected.",
+                pair_id=pair["id"],
+            )
+    return _check("duplicates", "pass", "No duplicate found.")
+
+
 def check_low_confidence(inv: dict) -> dict:
     confs = inv.get("field_confidences") or {}
     low = []

@@ -61,7 +61,7 @@ def wait_done(client, invoice_id: int) -> dict:
     raise AssertionError(f"invoice {invoice_id} stayed processing")
 
 
-def test_queue_idempotency_duplicates_and_decisions(client):
+def test_queue_idempotency_duplicates_and_resolution(client):
     first = upload(client, b"first invoice bytes", "first.pdf", key="same-request")
     assert first.status_code == 202
     assert first.json()["status"] == "processing"
@@ -78,6 +78,25 @@ def test_queue_idempotency_duplicates_and_decisions(client):
     assert two["duplicate_of"] == one["id"]
     assert any(c["id"] == "duplicates" and c["level"] == "fail" for c in two["checks"])
 
+    first_after = client.get(f"/api/invoices/{one['id']}").json()
+    assert first_after["validation_state"] == "blocked"
+    open_pairs = [p for p in two["duplicate_pairs"] if p["status"] == "open"]
+    assert open_pairs
+
+    blocked_approval = client.post(
+        f"/api/invoices/{one['id']}/decision", json={"decision": "approved"}
+    )
+    assert blocked_approval.status_code == 409
+
+    resolved = client.post(
+        f"/api/duplicates/{open_pairs[0]['id']}/resolve",
+        json={"action": "keep_a", "reason": "first upload is canonical"},
+    )
+    assert resolved.status_code == 200
+    assert resolved.json()["pair"]["status"] == "resolved_keep_a"
+
+    first_after = client.get(f"/api/invoices/{one['id']}").json()
+    assert first_after["validation_state"] == "ready"
     approved = client.post(
         f"/api/invoices/{one['id']}/decision", json={"decision": "approved"}
     )
@@ -96,14 +115,11 @@ def test_queue_idempotency_duplicates_and_decisions(client):
     )
     assert no_reason.status_code == 422
 
-    override = client.post(
+    marked_duplicate = client.post(
         f"/api/invoices/{two['id']}/decision",
         json={"decision": "approved", "override": True, "reason": "checked by hand"},
     )
-    body = override.json()
-    assert body["decision"]["override"] is True
-    assert body["validation_state"] == "blocked"
-    assert body["decision_state"] == "overridden"
+    assert marked_duplicate.status_code == 409
 
 
 def test_warning_approval_requires_a_reason(tmp_path, monkeypatch):
@@ -127,3 +143,18 @@ def test_warning_approval_requires_a_reason(tmp_path, monkeypatch):
         )
         assert with_reason.status_code == 200
         assert with_reason.json()["decision_state"] == "approved"
+
+
+def test_approval_blocked_after_a_new_duplicate_appears(client):
+    first = upload(client, b"before duplicate", "before.pdf")
+    one = wait_done(client, first.json()["id"])
+    assert one["validation_state"] == "ready"
+
+    second = upload(client, b"after duplicate", "after.pdf")
+    wait_done(client, second.json()["id"])
+
+    blocked = client.post(
+        f"/api/invoices/{one['id']}/decision", json={"decision": "approved"}
+    )
+    assert blocked.status_code == 409
+    assert "duplicate" in blocked.text.lower()

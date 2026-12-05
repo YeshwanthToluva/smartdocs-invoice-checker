@@ -15,6 +15,7 @@ from app import store
 from app.config import settings
 from app.extract import read_invoice
 from app.extract.document_count import invoice_count_from_pdf
+from app import duplicates
 from app.pipeline import run_checks, serialise
 
 log = logging.getLogger("smartdocs.worker")
@@ -94,7 +95,11 @@ def _process(job: dict) -> None:
             results, status = run_checks(exd, invoice_id)
             store.set_job_stage(job["id"], "preparing")
             store.set_invoice_result(invoice_id, status, exd, results)
+        duplicates.reconcile_invoice(invoice_id)
         store.finish_job(job["id"], "done")
+        rec = store.get(invoice_id)
+        if rec and rec.get("batch_id") and store.batch_active_jobs(rec["batch_id"]) == 0:
+            duplicates.reconcile_batch(rec["batch_id"])
         log.info(
             "Invoice %s read by %s, status %s", invoice_id, exd.get("engine"), status
         )
@@ -110,6 +115,9 @@ def _process(job: dict) -> None:
             }
             store.set_invoice_result(invoice_id, "blocked", empty, [], processing_state="failed")
             store.finish_job(job["id"], "dead", message)
+            rec = store.get(invoice_id)
+            if rec and rec.get("batch_id") and store.batch_active_jobs(rec["batch_id"]) == 0:
+                duplicates.reconcile_batch(rec["batch_id"])
         else:
             store.set_processing_state(invoice_id, "queued")
             store.requeue_job(job["id"], message, delay_seconds=2 ** job["attempts"])

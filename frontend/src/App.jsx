@@ -8,6 +8,10 @@ const api = {
     const r = await fetch('/api/invoices', { method: 'POST', body: fd })
     if (!r.ok) throw new Error(await r.text()); return r.json()
   },
+  async resolveDuplicate(pairId, action, reason = '') {
+    const r = await fetch(`/api/duplicates/${pairId}/resolve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason }) })
+    if (!r.ok) throw new Error(await r.text()); return r.json()
+  },
   async compare(leftId, rightId) { const r = await fetch(`/api/compare?left_id=${leftId}&right_id=${rightId}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async listBatches() { const r = await fetch('/api/batches'); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async getBatch(id) { const r = await fetch(`/api/batches/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
@@ -978,6 +982,7 @@ function Review({ id, onBack, onOpen }) {
   const [inv, setInv] = useState(null); const [err, setErr] = useState('')
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
+  const [resolving, setResolving] = useState(null)
   const keepScrollAt = useRef(null)
   const scrollUpAfterDecision = useRef(false)
   const load = useCallback(async () => {
@@ -1039,6 +1044,10 @@ function Review({ id, onBack, onOpen }) {
   const moreReasons = decidingChecks.length > 2 ? ` +${decidingChecks.length - 2} more` : ''
   const duplicateId = ex.duplicate_of || inv.duplicate_of
   const decided = invDecision === 'pending' ? null : invDecision
+  const openPairs = (inv.duplicate_pairs || []).filter((p) => p.status === 'open')
+  const markedPair = (inv.duplicate_pairs || []).find(
+    (p) => ['resolved_keep_a', 'resolved_keep_b'].includes(p.status) && p.canonical_id !== inv.id
+  )
   const dirty = Object.keys(draft).length > 0
   const save = async () => {
     keepScrollAt.current = window.scrollY
@@ -1049,6 +1058,13 @@ function Review({ id, onBack, onOpen }) {
   const reRead = async () => {
     setErr('')
     try { const d = await api.reRead(id); setInv(d) } catch (e) { setErr(String(e.message || e)) }
+  }
+  const resolvePair = async (pair, action) => {
+    setResolving(pair.id); setErr('')
+    try {
+      await api.resolveDuplicate(pair.id, action, reason.trim() || 'Canonical invoice selected by clerk')
+      await load()
+    } catch (e) { setErr(String(e.message || e)) } finally { setResolving(null) }
   }
   const decide = async (decision) => {
     scrollUpAfterDecision.current = true
@@ -1129,11 +1145,42 @@ function Review({ id, onBack, onOpen }) {
             ) : <p className="muted small">No line items extracted. The subtotal check still runs.</p>}
           </Card>
           <Card title="Decision">
-            <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning) ? '(required)' : decided ? '' : '(optional)'}</label>
+            {markedPair ? (
+              <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                This invoice is marked as a duplicate of invoice #{markedPair.canonical_id} by an explicit resolution.
+              </div>
+            ) : null}
+            {openPairs.length ? (
+              <div className="duplicate-panel">
+                <strong className="duplicate-panel-title">Duplicate resolution required</strong>
+                {openPairs.map((pair) => {
+                  const other = pair.other
+                  const keepThis = pair.invoice_a_id === inv.id ? 'keep_a' : 'keep_b'
+                  const keepOther = keepThis === 'keep_a' ? 'keep_b' : 'keep_a'
+                  return (
+                    <div className="duplicate-pair" key={pair.id}>
+                      <div className="duplicate-pair-head">
+                        <span className={`badge badge-${pair.kind === 'hard' ? 'red' : 'amber'}`}>{pair.kind === 'hard' ? 'Hard duplicate' : 'Possible duplicate'}</span>
+                        <span className="small muted">pair #{pair.id} with <strong>#{other?.id}</strong> {other?.vendor || ''} {other?.invoice_no || ''}</span>
+                      </div>
+                      <p className="small muted">{pair.reason}</p>
+                      <div className="row">
+                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id} onClick={() => resolvePair(pair, keepThis)}>Keep this invoice</button>
+                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id} onClick={() => resolvePair(pair, keepOther)}>Keep #{other?.id}</button>
+                        <button type="button" className="btn btn-sm btn-danger" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'reject_both')}>Reject both</button>
+                        <button type="button" className="btn btn-sm" onClick={() => onOpen?.(other?.id)}>Open #{other?.id}</button>
+                      </div>
+                    </div>
+                  )
+                })}
+                <p className="small faint">Resolve before either invoice can be approved. Both decisions are audited.</p>
+              </div>
+            ) : null}
+            <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning || openPairs.length) ? '(required)' : decided ? '' : '(optional)'}</label>
               <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
             {blocked ? <label className="row small" style={{ marginBottom: 10 }}><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> Override the blocking checks — this is logged</label> : null}
             <div className="row">
-              <button type="button" className="btn btn-primary" disabled={deciding || !!decided || invProcessing !== 'completed' || (blocked && !(override && reason.trim())) || (validationWarning && !reason.trim())} onClick={() => decide('approved')}>Approve</button>
+              <button type="button" className="btn btn-primary" disabled={deciding || !!decided || invProcessing !== 'completed' || openPairs.length > 0 || !!markedPair || (blocked && !(override && reason.trim())) || (validationWarning && !reason.trim())} onClick={() => decide('approved')}>Approve</button>
               <button type="button" className="btn btn-danger" disabled={deciding || !!decided || invProcessing !== 'completed' || !reason.trim()} onClick={() => decide('rejected')}>Reject</button>
             </div>
             {decided ? (

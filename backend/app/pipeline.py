@@ -16,13 +16,13 @@ def serialise(ex: dict) -> dict:
 
 
 def run_checks(ex: dict, invoice_id: int) -> tuple[list[dict], str]:
-    sibs = store.siblings(invoice_id)
+    pairs = store.duplicate_pairs_for(invoice_id)
     results = [
         checks.check_required_fields(ex),
         checks.check_arithmetic(ex),
         checks.check_vat(ex),
         checks.check_dates(ex),
-        checks.check_duplicates(ex, sibs),
+        checks.check_duplicate_pairs(invoice_id, pairs),
         checks.check_low_confidence(ex),
         checks.check_amount_threshold(ex),
         checks.check_single_document(ex),

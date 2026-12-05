@@ -108,7 +108,7 @@ code change. Gemini direct and local OCR remain as fallbacks.
 | Arithmetic | line maths, lines to subtotal, subtotal + VAT to total, all within 0.02 | any total is off |
 | Tax | GBP uses UK VAT 0/5/20 and validates the VAT number. INR uses Indian GST rates and GSTIN format. USD uses a 0-12 percent sanity range and EIN format because state sales tax varies. EUR, ZAR, NAD, ZMW, AUD and CAD use their common bands | rate is outside the configured band, or a UK VAT number is malformed |
 | Dates | real date, not future, due date not before invoice date, under 12 months old | impossible or stale dates |
-| Duplicates | no earlier match | same file hash, or same vendor + same invoice number (block); same vendor + same total within 30 days with a different number (warn) |
+| Duplicates | no open pair | same file hash or same vendor + invoice number is a hard pair; same vendor + total within 30 days is fuzzy. Both sides are flagged, neither is auto-chosen |
 | Confidence | present fields at least 0.75 and engine is not local | low confidence, or local OCR |
 | Amount threshold | total under GBP 10,000 | over GBP 10,000 (warn, not block) |
 | Single document | one invoice or credit note in the file | more than one invoice is blocked; split it first |
@@ -177,6 +177,15 @@ Copy `.env.example` to `.env`:
 Fallback order is gateway primary, optional gateway second opinion, Gemini, then local
 OCR. A failed key or a rate limit falls through instead of failing the upload, and the
 UI says which engine read the page.
+
+## Duplicate resolution
+
+Duplicate detection is deterministic and order-independent. Hard and fuzzy pairs are
+stored in `duplicate_pairs`, both sides are flagged, and an open pair blocks approval for
+both invoices until a clerk explicitly keeps one, keeps the other, rejects both with a
+reason, or leaves it open. Batch approval is gated on duplicate reconciliation. No
+recorded decision is rewritten automatically. Full schema and state machine:
+`docs/DUPLICATE_RESOLUTION.md`.
 
 ## Batches
 

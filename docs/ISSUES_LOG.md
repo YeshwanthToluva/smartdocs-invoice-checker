@@ -13,6 +13,7 @@ was verified. No issue is deleted when it is fixed.
 | UI and interaction | 6 | 0 |
 | Queue and runtime | 3 | 0 |
 | State and audit | 2 | 0 |
+| Duplicate safety | 1 | 0 |
 | Data modelling | 1 | 0 |
 
 ## How to add an entry
@@ -163,6 +164,14 @@ was verified. No issue is deleted when it is fixed.
 - **Fix:** extraction keeps the printed sign and now also returns `transaction_direction`, `normalized_subtotal`, `normalized_vat_amount`, `normalized_total` and line `normalized_amount`. Evaluation scores source fidelity and accounting interpretation separately.
 - **Verify:** source 146/149 (98.0%), accounting 149/149 (100%), direction 17/17, line F1 0.941 source and 1.0 accounting. Unit test keeps `total=-180` and `normalized_total=180` with `credit`.
 - **Commit:** `1eeb4f6`.
+- **Status:** fixed.
+
+## I-019: Batch duplicate outcomes depended on processing order
+
+- **Symptom:** a two-file batch approved `duplicate_same_number.pdf` and blocked `clean.pdf`, because the duplicate finished first.
+- **Cause:** duplicate checks looked only at siblings completed at that moment, so the first file won by timing.
+- **Fix:** `duplicate_pairs` table, batch finalisation reconciliation, pair-based checks that flag both sides, decision-time revalidation, batch reconciliation gate and explicit resolution actions.
+- **Verify:** 59 tests, including both orderings, fuzzy pairs, cross-batch, approved duplicates, active-batch approval gate, canonical selection and reject-both.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers

@@ -46,6 +46,15 @@ def wait_done(client, invoice_id: int) -> dict:
     raise AssertionError(f"invoice {invoice_id} stayed processing")
 
 
+def wait_batch(client, batch_id: int) -> dict:
+    for _ in range(200):
+        batch = client.get(f"/api/batches/{batch_id}").json()
+        if batch.get("reconciled_at"):
+            return batch
+        time.sleep(0.05)
+    raise AssertionError(f"batch {batch_id} was never reconciled")
+
+
 def post_batch(client, files):
     return client.post("/api/batches", files=files)
 
@@ -66,15 +75,16 @@ def test_batch_creates_independent_invoices_and_detects_in_batch_duplicate(clien
     assert {d["batch_id"] for d in body["documents"]} == {body["id"]}
 
     docs = [wait_done(client, d["id"]) for d in body["documents"]]
+    detail = wait_batch(client, body["id"])
+    docs = [client.get(f"/api/invoices/{d['id']}").json() for d in body["documents"]]
     assert all(d["processing_state"] == "completed" for d in docs)
-    assert [d["validation_state"] for d in docs].count("blocked") == 1
-    assert [d["validation_state"] for d in docs].count("ready") == 1
+    assert [d["validation_state"] for d in docs].count("blocked") == 2
+    assert [d["validation_state"] for d in docs].count("ready") == 0
 
-    detail = client.get(f"/api/batches/{body['id']}").json()
     assert detail["counts"]["uploaded"] == 2
     assert detail["counts"]["completed"] == 2
-    assert detail["counts"]["blocked"] == 1
-    assert detail["counts"]["ready"] == 1
+    assert detail["counts"]["blocked"] == 2
+    assert detail["counts"]["ready"] == 0
     assert detail["counts"]["pending_decision"] == 2
     assert len(detail["documents"]) == 2
 
@@ -126,11 +136,13 @@ def test_concurrent_batches_remain_separate(client):
     ).json()
     wait_done(client, first["documents"][0]["id"])
     wait_done(client, second["documents"][0]["id"])
-    a = client.get(f"/api/batches/{first['id']}").json()
-    b = client.get(f"/api/batches/{second['id']}").json()
+    a = wait_batch(client, first["id"])
+    b = wait_batch(client, second["id"])
     assert a["id"] != b["id"]
     assert a["counts"]["uploaded"] == 1
     assert b["counts"]["uploaded"] == 1
+    assert a["counts"]["blocked"] == 1
+    assert b["counts"]["blocked"] == 1
 
 
 def test_duplicate_across_batches_is_blocked(client):
@@ -165,3 +177,92 @@ def test_failed_document_can_be_retried_without_touching_the_batch(client):
     after = client.get(f"/api/batches/{batch['id']}").json()
     assert after["counts"]["failed"] == 0
     assert after["counts"]["completed"] == 1
+
+
+def test_fuzzy_duplicate_flags_both(client, monkeypatch):
+    def variant(_data, name, _ctype):
+        suffix = "A" if "one" in name else "B"
+        return FAKE.model_copy(update={"invoice_no": f"INV-{suffix}"})
+
+    monkeypatch.setattr(worker_mod, "read_invoice", variant)
+    body = post_batch(
+        client,
+        [
+            ("files", ("one.pdf", b"fuzzy one", "application/pdf")),
+            ("files", ("two.pdf", b"fuzzy two", "application/pdf")),
+        ],
+    ).json()
+    for doc in body["documents"]:
+        wait_done(client, doc["id"])
+    detail = wait_batch(client, body["id"])
+    assert detail["counts"]["needs_review"] == 2
+    pair = client.get(f"/api/invoices/{body['documents'][0]['id']}").json()["duplicate_pairs"][0]
+    assert pair["kind"] == "fuzzy"
+    assert pair["status"] == "open"
+
+
+def test_duplicate_against_approved_invoice_blocks_new_one(client):
+    first = client.post(
+        "/api/invoices", files={"file": ("approved.pdf", b"approved bytes", "application/pdf")}
+    ).json()
+    wait_done(client, first["id"])
+    approved = client.post(
+        f"/api/invoices/{first['id']}/decision", json={"decision": "approved"}
+    )
+    assert approved.json()["decision_state"] == "approved"
+
+    later = client.post(
+        "/api/invoices", files={"file": ("later.pdf", b"later bytes", "application/pdf")}
+    ).json()
+    later_doc = wait_done(client, later["id"])
+    assert later_doc["validation_state"] == "blocked"
+    pair = [p for p in client.get(f"/api/invoices/{later['id']}").json()["duplicate_pairs"] if p["status"] == "open"][0]
+
+    blocked = client.post(
+        f"/api/invoices/{later['id']}/decision",
+        json={"decision": "approved", "override": True, "reason": "looks same"},
+    )
+    assert blocked.status_code == 409
+    original = client.get(f"/api/invoices/{first['id']}").json()
+    assert original["decision_state"] == "approved"
+
+    resolved = client.post(
+        f"/api/duplicates/{pair['id']}/resolve",
+        json={"action": "keep_a", "reason": "original approved invoice is canonical"},
+    )
+    assert resolved.status_code == 200
+    assert client.get(f"/api/invoices/{first['id']}").json()["decision_state"] == "approved"
+
+
+def test_rejecting_both_duplicates_records_decisions(client):
+    body = post_batch(
+        client,
+        [
+            ("files", ("r1.pdf", b"reject one", "application/pdf")),
+            ("files", ("r2.pdf", b"reject two", "application/pdf")),
+        ],
+    ).json()
+    for doc in body["documents"]:
+        wait_done(client, doc["id"])
+    wait_batch(client, body["id"])
+    pair = [p for p in client.get(f"/api/invoices/{body['documents'][0]['id']}").json()["duplicate_pairs"] if p["status"] == "open"][0]
+    rejected = client.post(
+        f"/api/duplicates/{pair['id']}/resolve",
+        json={"action": "reject_both", "reason": "both are duplicates"},
+    )
+    assert rejected.status_code == 200
+    for doc in body["documents"]:
+        assert client.get(f"/api/invoices/{doc['id']}").json()["decision_state"] == "rejected"
+
+
+def test_approval_is_blocked_while_batch_has_active_jobs(client, monkeypatch):
+    body = post_batch(
+        client, [("files", ("active.pdf", b"active batch", "application/pdf"))]
+    ).json()
+    doc = wait_done(client, body["documents"][0]["id"])
+    monkeypatch.setattr(store, "batch_active_jobs", lambda _batch_id: 1)
+    blocked = client.post(
+        f"/api/invoices/{doc['id']}/decision", json={"decision": "approved"}
+    )
+    assert blocked.status_code == 409
+    assert "batch" in blocked.text.lower()
