@@ -211,6 +211,7 @@ function CompareView({ refreshKey, onOpen }) {
   const [leftId, setLeftId] = useState('')
   const [rightId, setRightId] = useState('')
   const [diff, setDiff] = useState(null)
+  const [changedOnly, setChangedOnly] = useState(false)
   const [err, setErr] = useState('')
   const load = useCallback(async () => {
     try {
@@ -234,6 +235,10 @@ function CompareView({ refreshKey, onOpen }) {
   }, [leftId, rightId])
   const left = rows.find((r) => String(r.id) === String(leftId))
   const right = rows.find((r) => String(r.id) === String(rightId))
+  const leftCurrency = left?.currency || 'GBP'
+  const rightCurrency = right?.currency || 'GBP'
+  const changedLines = diff ? diff.line_items.filter((row) => row.change !== 'same') : []
+  const visibleLines = diff ? (changedOnly ? changedLines : diff.line_items) : []
   const option = (r) => `#${r.id} · ${r.vendor || 'Unread'} · ${r.invoice_no || 'No number'} · ${fmtMoney(r.total, r.currency)}`
   const money = (value, currency) => fmtMoney(value, currency)
   const display = (field, side) => {
@@ -283,7 +288,7 @@ function CompareView({ refreshKey, onOpen }) {
           <div className="compare-summary">
             <Badge tone={diff.summary.likely_duplicate ? 'red' : 'grey'}>{diff.summary.likely_duplicate ? 'Same vendor and invoice number' : 'Different document identity'}</Badge>
             <Badge tone={diff.summary.same_vendor ? 'blue' : 'grey'}>{diff.summary.same_vendor ? 'Same vendor' : 'Different vendor'}</Badge>
-            <span className="small muted">Total change <strong className="num">{diff.summary.total_delta === null ? '—' : diff.summary.total_delta}</strong></span>
+            <span className="small muted">Total change <strong className="num">{diff.summary.total_delta === null ? '—' : fmtMoney(diff.summary.total_delta, rightCurrency)}</strong></span>
             <button type="button" className="btn btn-sm" onClick={() => onOpen?.(leftId)}>Open left</button>
             <button type="button" className="btn btn-sm" onClick={() => onOpen?.(rightId)}>Open right</button>
           </div>
@@ -291,49 +296,70 @@ function CompareView({ refreshKey, onOpen }) {
             <table className="tbl compare-fields">
               <thead><tr><th>Field</th><th>Left</th><th>Right</th><th className="right">Delta</th></tr></thead>
               <tbody>
-                {diff.fields.map((field) => (
-                  <tr key={field.field} className={field.same ? '' : 'diff-row'}>
-                    <td data-label="Field">{field.label}</td>
-                    <td data-label="Left">{display(field, 'left')}</td>
-                    <td data-label="Right">{display(field, 'right')}</td>
-                    <td data-label="Delta" className="right num">{field.delta === undefined || field.delta === null ? '—' : field.delta}</td>
-                  </tr>
-                ))}
+                {diff.fields.map((field) => {
+                  const moneyField = ['subtotal', 'vat_amount', 'total'].includes(field.field)
+                  return (
+                    <tr key={field.field}>
+                      <td data-label="Field" className="compare-field-name">{field.label}</td>
+                      <td data-label="Left" className={field.same ? '' : 'changed-value'}>{display(field, 'left')}</td>
+                      <td data-label="Right" className={field.same ? '' : 'changed-value'}>{display(field, 'right')}</td>
+                      <td data-label="Delta" className="right">
+                        {field.same ? <span className="faint">—</span>
+                          : moneyField && field.delta !== undefined && field.delta !== null
+                            ? <span className="num compare-delta">{fmtMoney(field.delta, rightCurrency)}</span>
+                            : <Badge tone="amber">Changed</Badge>}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </Card>
           <div className="compare-grid">
-            <Card title="Line-item comparison" action={<span className="small faint">{diff.line_items.filter((r) => r.change !== 'same').length} changed</span>}>
-              <div className="table-wrap">
-                <table className="tbl compare-lines">
-                  <thead><tr><th>Description</th><th className="right">Left qty</th><th className="right">Left unit</th><th className="right">Left amount</th><th className="right">Right qty</th><th className="right">Right unit</th><th className="right">Right amount</th><th>Change</th></tr></thead>
-                  <tbody>
-                    {diff.line_items.map((row, i) => (
-                      <tr key={i}>
-                        <td data-label="Description">{row.description || '—'}</td>
-                        <td data-label="Left qty" className="right num">{row.left?.qty ?? '—'}</td>
-                        <td data-label="Left unit" className="right num">{row.left ? money(row.left.unit_price, left?.currency) : '—'}</td>
-                        <td data-label="Left amount" className="right num">{row.left ? money(row.left.amount, left?.currency) : '—'}</td>
-                        <td data-label="Right qty" className="right num">{row.right?.qty ?? '—'}</td>
-                        <td data-label="Right unit" className="right num">{row.right ? money(row.right.unit_price, right?.currency) : '—'}</td>
-                        <td data-label="Right amount" className="right num">{row.right ? money(row.right.amount, right?.currency) : '—'}</td>
-                        <td data-label="Change">
-                          <Badge tone={changeTone[row.change] || 'grey'}>{row.change}</Badge>
-                          {row.changed?.length ? (
-                            <span className="change-deltas small faint">
-                              {row.changed.map((kind) => {
-                                if (kind === 'quantity') return `qty ${row.qty_delta > 0 ? '+' : ''}${row.qty_delta}`
-                                if (kind === 'price') return `unit ${fmtMoney(row.unit_delta, right?.currency || left?.currency)}`
-                                return `amount ${fmtMoney(row.amount_delta, right?.currency || left?.currency)}`
-                              }).join(' · ')}
-                            </span>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <Card title="Line-item comparison" action={
+              <div className="compare-line-tools">
+                <span className="small faint">{changedLines.length} changed</span>
+                <div className="segmented compare-filter" role="group" aria-label="Line item filter">
+                  <button type="button" className={`seg ${changedOnly ? '' : 'on'}`} onClick={() => setChangedOnly(false)}>All items</button>
+                  <button type="button" className={`seg ${changedOnly ? 'on' : ''}`} onClick={() => setChangedOnly(true)}>Changed only</button>
+                </div>
               </div>
+            }>
+              <table className="tbl compare-lines">
+                <colgroup><col /><col /><col /><col /></colgroup>
+                <thead><tr><th>Item</th><th>Left</th><th>Right</th><th>Change</th></tr></thead>
+                <tbody>
+                  {visibleLines.length ? visibleLines.map((row, i) => (
+                    <tr key={i}>
+                      <td data-label="Item"><span className="line-name">{row.description || '—'}</span></td>
+                      <td data-label="Left">
+                        {row.left ? (
+                          <><span className="line-amount num">{money(row.left.amount, leftCurrency)}</span><span className="line-sub num">{row.left.qty ?? '—'} × {money(row.left.unit_price, leftCurrency)}</span></>
+                        ) : <span className="faint">—</span>}
+                      </td>
+                      <td data-label="Right">
+                        {row.right ? (
+                          <><span className="line-amount num">{money(row.right.amount, rightCurrency)}</span><span className="line-sub num">{row.right.qty ?? '—'} × {money(row.right.unit_price, rightCurrency)}</span></>
+                        ) : <span className="faint">—</span>}
+                      </td>
+                      <td data-label="Change">
+                        <Badge tone={changeTone[row.change] || 'grey'}>{row.change}</Badge>
+                        {row.changed?.length ? (
+                          <span className="change-deltas small faint">
+                            {row.changed.map((kind) => {
+                              if (kind === 'quantity') return `qty ${row.qty_delta > 0 ? '+' : ''}${row.qty_delta}`
+                              if (kind === 'price') return `unit ${fmtMoney(row.unit_delta, rightCurrency)}`
+                              return `amount ${fmtMoney(row.amount_delta, rightCurrency)}`
+                            }).join(' · ')}
+                          </span>
+                        ) : null}
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr><td colSpan={4}><span className="muted small">No line items changed.</span></td></tr>
+                  )}
+                </tbody>
+              </table>
             </Card>
             <div className="stack">
               <Card title="Duplicate line items">
