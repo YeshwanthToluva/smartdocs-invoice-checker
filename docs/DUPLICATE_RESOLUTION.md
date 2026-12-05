@@ -50,20 +50,7 @@ canonical automatically. Processing order and invoice date never decide the winn
 
 ## State transitions
 
-```text
-open
-  -> resolved_keep_a / resolved_keep_b  (canonical selected, other is a marked duplicate)
-  -> rejected_both                     (pending sides rejected in the same transaction)
-  -> manually_superseded               (explicit audited removal)
-  -> closed                            (both already decided, legacy remediation)
-
-resolved_keep_a / resolved_keep_b
-  -> open                               (explicit reopen, canonical must be rejected)
-  -> manually_superseded                (explicit audited removal)
-
-superseded                              (automatic stale-pair removal)
-  -> open                               (reactivated if the pair matches again)
-```
+![Duplicate pair state transitions](/docs/diagrams/duplicate-state-transitions.png)
 
 `open` pairs block approval for both invoices. Marked duplicates cannot be approved.
 Already-recorded decisions are never rewritten automatically. Resolution refuses to
