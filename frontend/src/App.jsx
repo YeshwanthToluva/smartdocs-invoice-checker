@@ -75,6 +75,9 @@ function EnginePill({ engine, note }) {
 }
 
 /* ---------------------------------------------------------------- shell */
+function IconGrid() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+}
 function IconDoc() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M9 9h6M9 13h6M9 17h4" /></svg>
 }
@@ -123,6 +126,8 @@ function Sidebar({ view, setView, health }) {
         <span><span className="brand-name">SmartDocs</span><span className="brand-sub">Invoice checker</span></span>
       </div>
       <nav className="nav" aria-label="Main">
+        <div className="nav-group-label">Overview</div>
+        {item('dashboard', 'Dashboard', 'Volume and health', IconGrid())}
         <div className="nav-group-label">Invoices</div>
         {item('queue', 'My invoices', 'Queue and decisions', IconDoc())}
         {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
@@ -138,7 +143,7 @@ function Sidebar({ view, setView, health }) {
 }
 
 function Topbar({ view, onHome, theme, setTheme }) {
-  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : 'My invoices'
+  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : 'My invoices'
   return (
     <header className="topbar">
       <button type="button" className="home-btn" onClick={onHome} aria-label="Go to my invoices">{IconHome()}</button>
@@ -151,6 +156,122 @@ function Topbar({ view, onHome, theme, setTheme }) {
         </div>
       </div>
     </header>
+  )
+}
+
+/* ---------------------------------------------------------------- dashboard */
+function Kpi({ label, value, tone = '', hint }) {
+  return (
+    <div className={`kpi ${tone}`}>
+      <span className="kpi-label">{label}</span>
+      <span className="kpi-value num">{value}</span>
+      {hint ? <span className="kpi-hint">{hint}</span> : null}
+    </div>
+  )
+}
+
+function Bars({ rows, empty = 'Nothing yet.' }) {
+  const max = Math.max(1, ...rows.map((r) => r.value))
+  if (!rows.length) return <p className="muted small">{empty}</p>
+  return (
+    <div className="bars">
+      {rows.map((r) => (
+        <div className="bar-row" key={r.label}>
+          <span className="bar-label">{r.label}</span>
+          <span className="bar-track"><span className={`bar-fill ${r.tone || ''}`} style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} /></span>
+          <span className="bar-value num">{r.value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Dashboard({ onOpen, onNew, refreshKey }) {
+  const [rows, setRows] = useState([]); const [health, setHealth] = useState(null); const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
+  const load = useCallback(async () => {
+    try {
+      const [list, h] = await Promise.all([api.list(), api.health()])
+      setRows(list); setHealth(h); setErr('')
+    } catch (e) { setErr(String(e.message || e)) }
+    finally { setLoading(false) }
+  }, [])
+  useEffect(() => { load() }, [load, refreshKey])
+  useEffect(() => { const t = setInterval(load, 8000); return () => clearInterval(t) }, [load])
+  const byStatus = rows.reduce((acc, r) => { const k = r.decision?.decision || r.status; acc[k] = (acc[k] || 0) + 1; return acc }, {})
+  const byEngine = rows.reduce((acc, r) => { const k = (r.extraction || {}).engine || 'none'; acc[k] = (acc[k] || 0) + 1; return acc }, {})
+  const edits = rows.reduce((n, r) => n + (r.edits?.length || 0), 0)
+  const duplicates = rows.filter((r) => r.duplicate_of).length
+  const decisions = rows.filter((r) => r.decision).length
+  const queue = health?.queue || {}
+  if (loading) return <p className="muted">Loading dashboard…</p>
+  return (
+    <div>
+      <div className="page-head">
+        <div><span className="kicker">Overview</span><h1>Dashboard</h1><p className="sub">Queue health, reader mix and the human work done so far.</p></div>
+        <div className="page-actions"><button type="button" className="btn btn-primary" onClick={onNew}>New invoice</button></div>
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+      {rows.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-badge" aria-hidden="true">{IconGrid()}</div>
+          <span className="kicker">Nothing measured yet</span>
+          <h3>Upload an invoice to start the dashboard</h3>
+          <p>Volume, reader mix, blocked invoices and human corrections will appear here as soon as the first invoice is read.</p>
+          <div className="empty-actions"><button type="button" className="btn btn-primary" onClick={onNew}>Upload your first invoice</button></div>
+        </div>
+      ) : (
+        <>
+          <div className="kpi-grid">
+            <Kpi label="Invoices" value={rows.length} hint="all time" />
+            <Kpi label="In review" value={byStatus.needs_review || 0} tone="amber" hint="warnings, no block" />
+            <Kpi label="Blocked" value={byStatus.blocked || 0} tone="red" hint="needs a human" />
+            <Kpi label="Approved" value={byStatus.approved || 0} tone="green" hint={`${decisions} decisions`} />
+          </div>
+          <div className="dash-grid">
+            <Card title="Status breakdown">
+              <Bars rows={[
+                { label: 'Ready', value: byStatus.ready || 0, tone: 'green' },
+                { label: 'In review', value: byStatus.needs_review || 0, tone: 'amber' },
+                { label: 'Blocked', value: byStatus.blocked || 0, tone: 'red' },
+                { label: 'Approved', value: byStatus.approved || 0, tone: 'green' },
+                { label: 'Rejected', value: byStatus.rejected || 0, tone: 'red' },
+                { label: 'Processing', value: byStatus.processing || 0, tone: 'blue' },
+              ].filter((r) => r.value)} />
+            </Card>
+            <Card title="Reader and queue">
+              <Bars rows={[
+                { label: 'Gateway', value: byEngine.gateway || 0 },
+                { label: 'Gemini', value: byEngine.gemini || 0 },
+                { label: 'Local OCR', value: byEngine.local || 0, tone: 'amber' },
+                { label: 'Unreadable', value: byEngine.none || 0, tone: 'red' },
+              ].filter((r) => r.value)} />
+              <div className="queue-health">
+                <div><span>Workers</span><strong>{health?.workers ?? '—'}</strong></div>
+                <div><span>Queued</span><strong>{queue.queued || 0}</strong></div>
+                <div><span>Running</span><strong>{queue.running || 0}</strong></div>
+                <div><span>Dead letters</span><strong className={queue.dead ? 'danger-text' : ''}>{queue.dead || 0}</strong></div>
+              </div>
+            </Card>
+            <Card title="Human work">
+              <div className="human-stats">
+                <div><strong className="num">{edits}</strong><span>field corrections</span></div>
+                <div><strong className="num">{decisions}</strong><span>decisions recorded</span></div>
+                <div><strong className="num">{duplicates}</strong><span>duplicates caught</span></div>
+              </div>
+              <p className="muted small" style={{ marginTop: 10 }}>No auth yet, so this is one clerk. Per-user analytics comes with roles.</p>
+            </Card>
+            <Card title="Recent invoices">
+              {rows.slice(0, 5).map((r) => (
+                <button type="button" className="recent-row" key={r.id} onClick={() => onOpen(r.id)}>
+                  <span className="recent-main"><strong>{r.vendor || 'Unread invoice'}</strong><span className="small faint">{r.invoice_no || 'No number'} · {r.filename}</span></span>
+                  <span className="right"><StatusBadge status={r.decision?.decision || r.status} /><span className="small money">{fmtMoney(r.total, r.currency)}</span></span>
+                </button>
+              ))}
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -276,39 +397,45 @@ function Upload({ onDone, onBulk }) {
 function PipelineTracker({ stage = 'extracting' }) {
   const steps = [
     { title: 'Extracting line items & totals', detail: 'The vision model reads the page and returns fields, confidence and rows.' },
-    { title: 'Running math, VAT & duplicate checks', detail: 'Deterministic rules. No model opinion in this step.' },
+    { title: 'Running math, tax & duplicate checks', detail: 'Deterministic rules. No model opinion in this step.' },
     { title: 'Preparing human decision', detail: 'Checks are recorded and the review is assembled for you.' },
   ]
   const order = ['queued', 'extracting', 'checking', 'preparing']
   const index = stage === 'retrying' ? 0 : Math.max(0, order.indexOf(stage))
   const state = (i) => (index > i ? 'done' : index === i ? 'active' : 'pending')
   return (
-    <Card title="Reading the invoice" action={<span className="scope-pill"><span className="dot" />Live</span>}>
-      <p className="muted small" style={{ marginBottom: 12 }}>This page updates itself. You can leave it open.</p>
+    <Card title="Reading the invoice" action={<span className="live-pill"><span className="live-dot" />Live</span>}>
       <ol className="pipeline">
         {steps.map((s, i) => {
           const phase = state(i)
           return (
             <li className={`pipe-step ${phase}`} key={s.title}>
-              <span className="pipe-mark" aria-hidden="true">
-                {phase === 'done' ? '✓' : phase === 'active' ? <span className="pipe-spinner" /> : i + 1}
+              <span className="pipe-node" aria-hidden="true">
+                {phase === 'done' ? '✓' : phase === 'active' ? <span className="pipe-ring" /> : i + 1}
               </span>
-              <span className="pipe-copy"><strong>{s.title}</strong><span>{s.detail}</span></span>
-              <span className="pipe-status">{phase === 'done' ? 'Done' : phase === 'active' ? 'In progress' : 'Pending'}</span>
+              <span className="pipe-body">
+                <span className="pipe-head">
+                  <strong>{s.title}</strong>
+                  <span className="pipe-status">{phase === 'done' ? 'Done' : phase === 'active' ? 'In progress' : 'Pending'}</span>
+                </span>
+                <span className="pipe-detail">{s.detail}</span>
+              </span>
             </li>
           )
         })}
       </ol>
+      <div className="pipe-skeleton" aria-hidden="true"><span /><span /><span /></div>
+      <p className="pipe-note">Fields and checks appear here when the read finishes. You can leave this page open.</p>
     </Card>
   )
 }
 
-function DocViewer({ id, filename }) {
+function DocViewer({ id, filename, processing = false }) {
   const [zoom, setZoom] = useState(100)
   const isImg = /\.(png|jpe?g)$/i.test(filename || '')
   const url = `/api/invoices/${id}/file`
   return (
-    <div className="doc-pane">
+    <div className={`doc-pane ${processing ? 'is-processing' : ''}`}>
       <div className="doc-bar">
         <span className="doc-name" title={filename}>{filename || 'Invoice'}</span>
         <div className="doc-tools">
@@ -325,6 +452,12 @@ function DocViewer({ id, filename }) {
       {isImg
         ? <img src={url} alt="Invoice preview" />
         : <iframe title="Invoice preview" src={`${url}#toolbar=0&navpanes=0&zoom=${zoom}`} />}
+      {processing ? (
+        <div className="doc-scan" aria-hidden="true">
+          <span className="doc-scan-line" />
+          <span className="doc-scan-label">Reading page</span>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -352,7 +485,7 @@ function Review({ id, onBack }) {
           <div className="row"><StatusBadge status="processing" /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
         </div>
         <div className="review-split">
-          <DocViewer id={id} filename={inv.filename} />
+          <DocViewer id={id} filename={inv.filename} processing />
           <PipelineTracker stage={inv.job?.stage} />
         </div>
       </div>
@@ -604,6 +737,7 @@ export default function App() {
       <div className="main">
         <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
         <main className="page">
+          {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
