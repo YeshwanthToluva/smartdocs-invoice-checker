@@ -554,7 +554,7 @@ function DocViewer({ id, filename, processing = false }) {
   )
 }
 
-function Review({ id, onBack }) {
+function Review({ id, onBack, onOpen }) {
   const [inv, setInv] = useState(null); const [err, setErr] = useState('')
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
@@ -593,6 +593,12 @@ function Review({ id, onBack }) {
   const fails = checks.filter((c) => c.level === 'fail').length
   const rank = { fail: 0, warn: 1, pass: 2 }
   const orderedChecks = [...checks].sort((a, b) => rank[a.level] - rank[b.level])
+  const failedChecks = checks.filter((c) => c.level === 'fail')
+  const warnedChecks = checks.filter((c) => c.level === 'warn')
+  const decidingChecks = blocked ? failedChecks : warnedChecks
+  const decideReason = decidingChecks.slice(0, 2).map((c) => c.message).join(' ')
+  const moreReasons = decidingChecks.length > 2 ? ` +${decidingChecks.length - 2} more` : ''
+  const duplicateId = ex.duplicate_of || inv.duplicate_of
   const decided = inv.decision && inv.decision.decision
   const dirty = Object.keys(draft).length > 0
   const save = async () => {
@@ -625,11 +631,15 @@ function Review({ id, onBack }) {
         </div>
       </div>
       {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
-      <div className={`alert ${tone}`} style={{ marginBottom: 14 }}>
-        <div className="row" style={{ justifyContent: 'space-between', width: '100%' }}>
-          <span>{decided === 'approved' ? 'Approved and recorded.' : decided === 'rejected' ? 'Rejected and recorded.' : blocked ? 'Blocked — a duplicate or a failed check needs a human decision.' : warns ? 'Needs a human look — warnings only, nothing mathematically wrong.' : 'Ready to approve — every check passed.'}</span>
-          <EnginePill engine={ex.engine} note={ex.engine_note} />
+      <div className={`alert ${tone} banner`} style={{ marginBottom: 14 }}>
+        <div className="banner-copy">
+          <strong>{decided === 'approved' ? 'Approved and recorded.' : decided === 'rejected' ? 'Rejected and recorded.' : blocked ? 'Blocked. A human must resolve this before it can be paid.' : warns ? 'In review. No blocking failure, but these checks need a human look.' : 'Ready to approve. Every deterministic check passed.'}</strong>
+          {decided ? (inv.decision?.reason ? <p>{inv.decision.reason}</p> : null) : (decideReason ? <p>{decideReason}{moreReasons}</p> : null)}
+          {!decided && blocked && duplicateId ? (
+            <button type="button" className="btn btn-sm banner-action" onClick={() => onOpen?.(duplicateId)}>Open invoice #{duplicateId}</button>
+          ) : null}
         </div>
+        <EnginePill engine={ex.engine} note={ex.engine_note} />
       </div>
       <div className="review-split">
         <DocViewer id={id} filename={inv.filename} />
@@ -860,7 +870,7 @@ export default function App() {
           {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
-          {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
+          {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onOpen={(next) => setSelected(next)} />}
         </main>
       </div>
     </div>
