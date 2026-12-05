@@ -138,9 +138,10 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/templates/{id}` | - | template, invoices and suppliers sharing it |
 | `GET /api/invoices/{id}/organization` | - | supplier, template, confidence, method, confirmed and event history |
 | `GET /api/invoices/{id}/similar` | - | reference invoice and scored similar documents with signals and differences |
+| `POST /api/invoices/{id}/chat` | `{ "message": "…", "history": [{ "role": "user\|assistant", "content": "…" }] }` | `text/event-stream` with `{"delta": "…"}` frames and `[DONE]`. Scoped to one invoice and its stored context |
 | `POST /api/invoices/{id}/supplier` | `{ supplier_id?, vendor_name?, reason?, actor? }` | manual supplier confirmation or correction; never changes decisions |
 | `POST /api/organization/recompute` | - | recompute deterministic organization metadata for all completed invoices |
-| `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files }` |
+| `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files, chat }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
 
 ## Duplicate pairs

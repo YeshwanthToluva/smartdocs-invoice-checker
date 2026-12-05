@@ -400,6 +400,115 @@ function CompareView({ refreshKey, onOpen, initialPair }) {
   )
 }
 
+/* ---------------------------------------------------------------- invoice chat */
+function InvoiceChat({ invoiceId }) {
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const queue = useRef('')
+  const pumping = useRef(false)
+  const streamDone = useRef(false)
+  const timer = useRef(null)
+  const logRef = useRef(null)
+
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
+  }, [messages, busy])
+
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+
+  const pump = () => {
+    if (pumping.current) return
+    pumping.current = true
+    const step = () => {
+      if (!queue.current) {
+        pumping.current = false
+        if (streamDone.current) { streamDone.current = false; setBusy(false) }
+        return
+      }
+      const take = queue.current.slice(0, 2)
+      queue.current = queue.current.slice(2)
+      setMessages((prev) => {
+        if (!prev.length) return prev
+        const next = [...prev]
+        next[next.length - 1] = { ...next[next.length - 1], content: next[next.length - 1].content + take }
+        return next
+      })
+      timer.current = setTimeout(step, 12)
+    }
+    step()
+  }
+
+  const send = async (event) => {
+    event.preventDefault()
+    const text = input.trim()
+    if (!text || busy) return
+    const history = messages.map(({ role, content }) => ({ role, content })).filter((m) => m.content)
+    setMessages((prev) => [...prev, { role: 'user', content: text }, { role: 'assistant', content: '' }])
+    setInput(''); setErr(''); setBusy(true)
+    queue.current = ''; streamDone.current = false
+    try {
+      const res = await fetch(`/api/invoices/${invoiceId}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, history }),
+      })
+      if (!res.ok || !res.body) {
+        let message = `AI chat failed (${res.status}).`
+        try { const body = await res.json(); message = body.detail || message } catch { /* keep */ }
+        throw new Error(message)
+      }
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const events = buffer.split('\n\n')
+        buffer = events.pop() || ''
+        for (const item of events) {
+          const line = item.split('\n').find((row) => row.startsWith('data:'))
+          if (!line) continue
+          const payload = line.slice(5).trim()
+          if (payload === '[DONE]') continue
+          try {
+            const chunk = JSON.parse(payload)
+            if (chunk.error) { setErr(chunk.error); continue }
+            if (chunk.delta) { queue.current += chunk.delta; pump() }
+          } catch { /* ignore malformed keepalive */ }
+        }
+      }
+      streamDone.current = true
+      pump()
+      if (!queue.current && !pumping.current) setBusy(false)
+    } catch (e) {
+      setErr(String(e.message || e)); setBusy(false)
+    }
+  }
+
+  return (
+    <Card title="Ask about this invoice" action={<Badge tone="blue">Claude Haiku</Badge>}>
+      <div className="chat-log" ref={logRef}>
+        {messages.length === 0 ? (
+          <p className="muted small">Ask about fields, checks, duplicates, supplier identity or layout. Answers stay inside this invoice.</p>
+        ) : messages.map((message, index) => (
+          <div key={index} className={`chat-msg ${message.role} ${busy && index === messages.length - 1 ? 'typing' : ''}`}>
+            {message.content || (message.role === 'assistant' ? (busy ? '' : 'No answer returned.') : message.content)}
+          </div>
+        ))}
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginTop: 8 }}>{err}</div> : null}
+      <form className="chat-form" onSubmit={send}>
+        <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about this invoice…" disabled={busy} aria-label="Ask about this invoice" />
+        <button type="submit" className="btn btn-primary" disabled={busy || !input.trim()}>{busy ? 'Thinking…' : 'Send'}</button>
+      </form>
+      <p className="chat-note">Only this invoice and its stored context. It explains, it never approves or rejects.</p>
+    </Card>
+  )
+}
+
 /* ---------------------------------------------------------------- organization */
 function OrganizationOverview({ refreshKey, onOpenSupplier, onOpenTemplate, onOpenInvoice }) {
   const [data, setData] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
@@ -1517,6 +1626,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
             <input className="input select-sm" style={{ width: '100%', marginTop: 7 }} value={orgReason} onChange={(e) => setOrgReason(e.target.value)} placeholder="Reason for correction (optional)" aria-label="Organization correction reason" />
             {org?.events?.length ? <p className="small faint" style={{ marginTop: 7 }}>Last change: {org.events[0].event.replace(/_/g, ' ')}{org.events[0].reason ? ` · ${org.events[0].reason}` : ''}</p> : null}
           </Card>
+          <InvoiceChat invoiceId={id} />
           <Card title="Decision">
             {!openPairs.length && !markedPair && duplicateOtherId ? (
               <div className="duplicate-panel">

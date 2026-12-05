@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     GATEWAY_BASE_URL: str = ""
     GATEWAY_MODEL: str = ""
     GATEWAY_FALLBACK_MODEL: str = ""
+    CHAT_MODEL: str = "claude-haiku-5-5"
     GATEWAY_TIMEOUT: int = 90
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"

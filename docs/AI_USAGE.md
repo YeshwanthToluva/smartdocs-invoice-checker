@@ -12,6 +12,7 @@ decide anything.
 | Write the check rules | Me, with AI assistance on the code | The rules and thresholds are mine; the tests prove them |
 | Choose the model | Measured, not guessed | Nine samples, five fields, latency, in `docs/model_benchmark.json` |
 | Review the code | AI reviewer, plus my own read | Kept the findings I agreed with and fixed the ones that mattered |
+| Invoice chat | `claude-haiku-5-5` through the same gateway | Text only, streamed, scoped to one invoice, no decisions |
 | Write these docs | AI draft from my notes | Edited to say what actually happened, including misses |
 
 ## The extraction prompt

@@ -11,14 +11,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app import store, worker
 from app.accounting import normalize_accounting
 from app.compare import compare_invoices
-from app import duplicates, organization
+from app import chat, duplicates, organization
 from app.extract.document_count import invoice_count_from_pdf
 from app.config import settings
 from app.pipeline import run_checks, serialise
@@ -74,6 +74,16 @@ class SupplierAssignBody(BaseModel):
     vendor_name: str | None = None
     reason: str = ""
     actor: str | None = None
+
+
+class ChatHistoryItem(BaseModel):
+    role: str
+    content: str
+
+
+class ChatBody(BaseModel):
+    message: str
+    history: list[ChatHistoryItem] = []
 
 
 def _store_file(data: bytes, name: str) -> tuple[str, Path]:
@@ -276,6 +286,35 @@ def get_preview(invoice_id: int, page: int = 1):
     )
 
 
+@app.post("/api/invoices/{invoice_id}/chat")
+async def invoice_chat(invoice_id: int, body: ChatBody):
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Invoice not found")
+    if rec["processing_state"] in ("queued", "processing"):
+        raise HTTPException(409, "This invoice is still being read.")
+    message = body.message.strip()
+    if not message:
+        raise HTTPException(422, "Ask a question first.")
+    if not settings.GATEWAY_API_KEY or not settings.GATEWAY_BASE_URL or not settings.CHAT_MODEL:
+        raise HTTPException(503, "AI chat is not configured on this server.")
+
+    async def events():
+        async for payload in chat.stream_completion(
+            invoice_id,
+            message,
+            [item.model_dump() for item in body.history[-12:]],
+        ):
+            yield f"data: {payload}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.get("/api/organization/overview")
 def organization_overview():
     counts = store.organization_counts()
@@ -458,6 +497,7 @@ def health():
         "workers": settings.WORKER_COUNT,
         "max_batch_files": settings.MAX_BATCH_FILES,
         "model": settings.GATEWAY_MODEL if gateway.available() else "local-ocr",
+        "chat": bool(settings.GATEWAY_API_KEY and settings.GATEWAY_BASE_URL and settings.CHAT_MODEL),
     }
 
 

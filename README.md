@@ -32,6 +32,7 @@ after extraction is plain Python with unit tests.
 - Batch detail lists every document with processing, validation and decision state, and retries only the failed file.
 - Invoice comparison: pick two invoices and see field differences, line-item matches, quantity and price deltas, duplicate lines, and credit-note matching.
 - Smart Organization: recognized suppliers, deterministic invoice templates, reference-invoice discovery, and manual supplier confirmation without touching decisions.
+- Invoice chat: a streaming Claude Haiku assistant scoped to one invoice, its checks, duplicates and organization suggestions. It explains, it never decides.
 - Light, dark and system themes. The dark theme keeps the same forest rail and greens.
 
 ## Architecture
@@ -190,6 +191,14 @@ A clerk can confirm or correct supplier identity; confirmed assignments survive 
 editing. There are no model calls in this layer. The full design, confidence bands and
 limits are in [docs/SMART_ORGANIZATION.md](docs/SMART_ORGANIZATION.md).
 
+## Invoice chat
+
+Review includes an `Ask about this invoice` panel. It streams answers from `claude-haiku-5-5`
+over the same gateway key, with the extracted fields, checks, duplicate pairs, supplier and
+layout context, and similar-invoice suggestions. The prompt restricts it to this invoice's
+documents and forbids approval, rejection, invented values and unrelated topics. The client
+uses a typewriter reveal on the stream. See [docs/INVOICE_CHAT.md](docs/INVOICE_CHAT.md).
+
 ## Duplicate resolution
 
 Duplicate detection is deterministic and order-independent. Hard and fuzzy pairs are
@@ -250,6 +259,7 @@ Dockerfile          one container: build frontend, serve from FastAPI
 ## Docs
 
 - [Smart Organization](docs/SMART_ORGANIZATION.md)
+- [Invoice chat](docs/INVOICE_CHAT.md)
 - [Issues and hurdles log](docs/ISSUES_LOG.md)
 - [Evaluation data](docs/EVALUATION.md)
 - [Questions and assumptions](docs/QUESTIONS_AND_ASSUMPTIONS.md)

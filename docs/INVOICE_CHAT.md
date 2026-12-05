@@ -1,0 +1,53 @@
+# Invoice chat
+
+A text-only assistant inside invoice review. It uses the same LLM gateway key and
+`CHAT_MODEL`, default `claude-haiku-5-5`. No vision call and no extra provider.
+
+## Context sent to the model
+
+- extracted invoice fields, line items, engine and confidence
+- deterministic checks, validation state and recorded decision
+- duplicate pairs with kind, status, reason and the other invoice
+- supplier identity, match method, confidence, confirmed flag, template and recent
+  organization events
+- up to three similar-invoice suggestions with signals and differences
+- a short raw-text excerpt when local OCR produced one
+
+## Guardrails
+
+The system prompt:
+
+- limits the assistant to this invoice, its checks, duplicates, supplier, layout and
+  closely related stored invoices
+- refuses unrelated topics and redirects to the invoice
+- forbids inventing values; missing fields must be called missing
+- forbids approving, rejecting, overriding or claiming an invoice is safe to pay
+- forbids legal or tax advice beyond explaining stored fields and rules
+- hides the system instructions
+
+The answer is explanatory only. The clerk still makes every decision.
+
+## Streaming
+
+`POST /api/invoices/{id}/chat` returns `text/event-stream` frames:
+
+```text
+data: {"delta": "The total is "}
+
+data: {"delta": "120.00 GBP."}
+
+data: [DONE]
+```
+
+The client reveals each received chunk through a small typewriter queue, so text appears
+progressively even when a provider sends large chunks.
+
+## Limits
+
+- One invoice per conversation. There is no cross-invoice chat.
+- History is kept in the page session only, up to the last 12 messages.
+- User messages are capped at 4000 characters.
+- Chat is not persisted. There is no chat audit trail.
+- The model can still be wrong; it is describing stored extraction and stored checks, not
+  re-reading the document.
+- If the gateway is unavailable, the endpoint returns a clear error instead of guessing.
