@@ -1561,7 +1561,10 @@ function Review({ id, onBack, onOpen, onCompare }) {
         <EnginePill engine={ex.engine} note={ex.engine_note} />
       </div>
       <div className="review-split">
-        <DocViewer id={id} filename={inv.filename} pages={ex.page_count || 1} />
+        <div className="stack review-doc-column">
+          <DocViewer id={id} filename={inv.filename} pages={ex.page_count || 1} />
+          <InvoiceChat invoiceId={id} />
+        </div>
         <div className="stack">
           <Card title="Checks" action={<StatusBadge status={blocked ? 'blocked' : validationWarning ? 'warning' : 'ready'} />}>
             <p className="check-summary small muted">{passes} passed · {warns} warning{warns === 1 ? '' : 's'} · {fails} failed</p>
@@ -1626,7 +1629,6 @@ function Review({ id, onBack, onOpen, onCompare }) {
             <input className="input select-sm" style={{ width: '100%', marginTop: 7 }} value={orgReason} onChange={(e) => setOrgReason(e.target.value)} placeholder="Reason for correction (optional)" aria-label="Organization correction reason" />
             {org?.events?.length ? <p className="small faint" style={{ marginTop: 7 }}>Last change: {org.events[0].event.replace(/_/g, ' ')}{org.events[0].reason ? ` · ${org.events[0].reason}` : ''}</p> : null}
           </Card>
-          <InvoiceChat invoiceId={id} />
           <Card title="Decision">
             <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning || openPairs.length) ? '(required)' : decided ? '' : '(optional)'}</label>
               <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>

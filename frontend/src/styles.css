@@ -1996,3 +1996,4 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .chat-form .input { flex: 1; }
 .chat-note { color: var(--faint); font-size: 11px; margin-top: 7px; line-height: 1.45; }
 .duplicate-hint { color: var(--danger); font-size: 11.5px; line-height: 1.45; margin: 5px 0 2px; }
+.review-doc-column { min-width: 0; }
