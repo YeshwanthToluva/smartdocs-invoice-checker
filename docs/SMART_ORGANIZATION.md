@@ -7,7 +7,7 @@ icon: "folder-tree"
 Smart Organization is a deterministic layer over stored extractions. It never calls a
 model, never changes financial values and never approves, rejects or resolves duplicates.
 
-![Vendor matching and layout fingerprints](docs/diagrams/vendor-organization.png)
+![Vendor matching and layout fingerprints](/docs/diagrams/vendor-organization.png)
 
 ## Plan
 

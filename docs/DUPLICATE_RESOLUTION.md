@@ -6,7 +6,7 @@ icon: "copy"
 
 Duplicate detection is deterministic and order-independent. It never calls a model.
 
-![Duplicate pair lifecycle](docs/diagrams/duplicate-lifecycle.png)
+![Duplicate pair lifecycle](/docs/diagrams/duplicate-lifecycle.png)
 
 ## Schema
 
