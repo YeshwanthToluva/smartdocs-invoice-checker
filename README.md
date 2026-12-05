@@ -1,13 +1,3 @@
----
-title: SmartDocs Invoice Checker
-colorFrom: green
-colorTo: gray
-sdk: docker
-app_port: 8000
-suggested_hardware: cpu-basic
-short_description: Read vendor invoices, check duplicates, keep the decision human.
----
-
 # SmartDocs invoice checker
 
 A small council finance tool for one job: read a vendor invoice, show what is safe
@@ -179,6 +169,14 @@ the app still starts, but scanned pages show a clear "could not read" state.
 docker build -t smartdocs-invoice-check .
 docker run --rm -p 8000:8000 -v smartdocs-data:/data --env-file .env smartdocs-invoice-check
 ```
+
+### Render, free demo
+
+A root `render.yaml` defines one free Docker web service. Create a Render
+Blueprint from this repository, set `GATEWAY_API_KEY` when prompted and deploy.
+The free plan sleeps after idle time and has an ephemeral filesystem, so SQLite
+and uploads reset on redeploy or restart. That is acceptable for a short demo,
+not for live council use.
 
 ### Optional AI readers
 

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: smartdocs-invoice-checker
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: GATEWAY_BASE_URL
+        value: https://api.llmgateway.io/v1
+      - key: GATEWAY_MODEL
+        value: gemini-3.8-flash
+      - key: GATEWAY_FALLBACK_MODEL
+        value: qwen3-vl-plus
+      - key: CHAT_MODEL
+        value: claude-haiku-5-5
+      - key: GATEWAY_API_KEY
+        sync: false
