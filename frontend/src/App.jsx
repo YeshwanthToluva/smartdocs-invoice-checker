@@ -559,6 +559,7 @@ function Review({ id, onBack, onOpen }) {
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
   const keepScrollAt = useRef(null)
+  const scrollUpAfterDecision = useRef(false)
   const load = useCallback(async () => {
     try { const d = await api.get(id); setInv(d); setDraft({}) } catch (e) { setErr(String(e.message || e)) }
   }, [id])
@@ -573,7 +574,13 @@ function Review({ id, onBack, onOpen }) {
     const target = keepScrollAt.current
     keepScrollAt.current = null
     requestAnimationFrame(() => window.scrollTo(0, target))
-  }, [inv?.decision, inv?.edits])
+  }, [inv?.edits])
+  useEffect(() => {
+    if (!inv?.decision || !scrollUpAfterDecision.current) return
+    scrollUpAfterDecision.current = false
+    const smooth = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' }))
+  }, [inv?.decision])
   if (err) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
   if (!inv) return <p className="muted">Loading…</p>
   if (inv.status === 'processing') {
@@ -619,7 +626,7 @@ function Review({ id, onBack, onOpen }) {
     try { const d = await api.reRead(id); setInv(d) } catch (e) { setErr(String(e.message || e)) }
   }
   const decide = async (decision) => {
-    keepScrollAt.current = window.scrollY
+    scrollUpAfterDecision.current = true
     setDeciding(true); setErr('')
     try { const d = await api.decide(id, { decision, reason: reason || undefined, override }); setInv(d); setReason(''); setOverride(false) }
     catch (e) { setErr(String(e.message || e)) } finally { setDeciding(false) }
