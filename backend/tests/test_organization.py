@@ -188,6 +188,13 @@ def test_failed_processing_creates_no_organization(client):
     assert result["template_id"] is None
 
 
+def test_organization_overview_with_unassigned_invoice(client, monkeypatch):
+    upload(client, "unassigned.pdf", monkeypatch, vendor="")
+    overview = client.get("/api/organization/overview")
+    assert overview.status_code == 200
+    assert overview.json()["unassigned"]
+
+
 def test_organization_overview_and_explorers(client):
     upload(client, "a.pdf")
     overview = client.get("/api/organization/overview").json()

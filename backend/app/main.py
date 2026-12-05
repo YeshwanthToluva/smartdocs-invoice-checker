@@ -360,10 +360,10 @@ def organization_overview():
         {
             "id": r["id"],
             "filename": r["filename"],
-            "vendor": r["extraction"].get("vendor"),
-            "invoice_no": r["extraction"].get("invoice_no"),
-            "total": r["extraction"].get("total"),
-            "currency": r["extraction"].get("currency"),
+            "vendor": r.get("vendor"),
+            "invoice_no": r.get("invoice_no"),
+            "total": r.get("total"),
+            "currency": r.get("currency"),
         }
         for r in store.completed_invoices()
         if not r.get("supplier_id")
