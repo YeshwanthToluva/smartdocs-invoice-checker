@@ -1088,6 +1088,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
   )
   const duplicateCheck = checks.find((c) => c.id === 'duplicates' && c.matched_id)
   const duplicateOtherId = ex.duplicate_of || inv.duplicate_of || duplicateCheck?.matched_id
+  const compareTargetId = openPairs[0]?.other?.id || markedPair?.canonical_id || duplicateOtherId
   const reopenablePairs = (inv.duplicate_pairs || []).filter(
     (p) => ['resolved_keep_a', 'resolved_keep_b'].includes(p.status)
       && p.canonical_id === inv.id
@@ -1128,6 +1129,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
         </div>
         <div className="row">
           <StatusBadge status={decided || (invProcessing !== 'completed' ? invProcessing : invValidation)} />
+          {compareTargetId ? <button type="button" className="btn" onClick={() => onCompare?.(inv.id, compareTargetId)}>Compare with #{compareTargetId}</button> : null}
           {!decided ? <button type="button" className="btn" onClick={reRead}>Re-read document</button> : null}
           <button type="button" className="btn" onClick={onBack}>Back to queue</button>
         </div>
