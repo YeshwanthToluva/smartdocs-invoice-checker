@@ -1200,7 +1200,7 @@ function Upload({ onDone, onBulk, onBatch }) {
       <div className="batch-cta">
         <span className="batch-cta-icon">{IconPlusStack()}</span>
         <div className="batch-cta-copy"><strong>Uploading many invoices at once?</strong><p>Use batch upload to drop a stack, follow progress and retry only the files that fail.</p></div>
-        <button type="button" className="btn btn-sm" onClick={onBatch}>Open batch upload</button>
+        <button type="button" className="btn btn-primary" onClick={onBatch}>Open batch upload</button>
       </div>
       </div>
       <Card title="How an invoice is judged" action={<span className="scope-pill"><span className="dot" />Click a step</span>}>

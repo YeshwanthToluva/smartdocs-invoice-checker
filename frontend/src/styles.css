@@ -1966,3 +1966,20 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .batch-cta-copy p { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; }
 .batch-cta .btn { flex: none; }
 @media (max-width: 600px) { .batch-cta { flex-wrap: wrap; } .batch-cta-copy { flex-basis: calc(100% - 46px); } }
+
+/* make the batch callout use the remaining intake space */
+.upload-grid { align-items: stretch; }
+.upload-grid > .stack { height: 100%; }
+.batch-cta {
+  flex: 1;
+  min-height: 170px;
+  padding: 22px 24px;
+  gap: 16px;
+  background: linear-gradient(135deg, var(--brand-wash), var(--surface) 65%);
+  border-color: var(--brand-border);
+}
+.batch-cta-icon { width: 56px; height: 56px; border-radius: 14px; }
+.batch-cta-icon svg { width: 24px; height: 24px; }
+.batch-cta-copy strong { font-size: 15px; }
+.batch-cta-copy p { font-size: 13px; max-width: 380px; }
+.batch-cta .btn { padding: 9px 14px; }
