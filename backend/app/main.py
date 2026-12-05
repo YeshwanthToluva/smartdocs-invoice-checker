@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app import store, worker
+from app.extract.document_count import invoice_count_from_pdf
 from app.config import settings
 from app.pipeline import run_checks, serialise
 
@@ -284,6 +285,12 @@ def recheck_invoice(invoice_id: int):
     if rec["decision"]:
         raise HTTPException(409, "This invoice has already been decided.")
     ex = dict(rec["extraction"])
+    stored = sorted(Path(settings.DATA_DIR).glob(f"{rec['file_hash']}_*"))
+    if stored and stored[0].suffix.lower() == ".pdf":
+        count = invoice_count_from_pdf(stored[0])
+        if count:
+            ex["document_count"] = count
+            ex["multiple_invoices"] = count > 1
     with store.DUPLICATE_LOCK:
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
         return store.update(

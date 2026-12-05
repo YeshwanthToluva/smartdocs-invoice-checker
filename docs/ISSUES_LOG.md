@@ -132,9 +132,9 @@ was verified. No issue is deleted when it is fixed.
 
 - **Symptom:** `hard-multiple-invoices-2.pdf` (two different invoices in one PDF) extracted the first invoice perfectly and ignored the second.
 - **Cause:** the schema asked for one invoice and had no document count, so there was nothing to flag.
-- **Fix:** extraction now returns `document_count`, `multiple_invoices` and `page_count`; a new `single-document` check blocks a file that contains more than one invoice.
-- **Verify:** unit tests cover multiple invoices failing and a two-page single invoice passing. The existing record needs `Re-read document` to have the model report the count; if the model misses it, the next step is a document splitter.
-- **Status:** fixed in code, live re-read pending.
+- **Fix:** extraction returns `document_count`, `multiple_invoices` and `page_count`; a new `single-document` check blocks a file that contains more than one invoice. A deterministic PDF text pass counts distinct invoice numbers, so detection does not depend on the model.
+- **Verify:** 40 tests pass. The hard PDF counts 2 invoice numbers; the multipage single invoice counts 1. New uploads are blocked before approval.
+- **Status:** fixed. The earlier test record was approved before the heuristic existed, so it is stale; re-uploading the file shows the block.
 
 ## I-012: Duplicate race and SQLite lock under two workers
 

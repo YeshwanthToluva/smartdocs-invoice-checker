@@ -14,6 +14,7 @@ from pathlib import Path
 from app import store
 from app.config import settings
 from app.extract import read_invoice
+from app.extract.document_count import invoice_count_from_pdf
 from app.pipeline import run_checks, serialise
 
 log = logging.getLogger("smartdocs.worker")
@@ -80,6 +81,11 @@ def _process(job: dict) -> None:
             rec["filename"],
             MEDIA.get(suffix, "application/octet-stream"),
         )
+        if suffix == ".pdf":
+            count = invoice_count_from_pdf(path)
+            if count and (ex.document_count is None or count > ex.document_count):
+                ex.document_count = count
+                ex.multiple_invoices = count > 1
         store.set_job_stage(job["id"], "checking")
         exd = serialise(ex.model_dump())
         exd["file_hash"] = rec["file_hash"]
