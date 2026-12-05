@@ -81,12 +81,18 @@ it matched every field and was the fastest. `qwen3-vl-plus` is called only when 
 primary leaves a required field missing or a confidence below 0.75, so the second read
 costs nothing on a clean page.
 
-Nine generated invoices are a regression set, not proof of real-world accuracy. A second
-set is prepared from the public Invoice Extraction Benchmark (`drew-ipp`, CC BY 4.0):
-eleven documents covering clean digital, scan, phone photo, handwriting, credit, tax,
-multipage and hard layouts. `scripts/prepare_benchmark.py` fetches them without any model
-call. `scripts/eval_benchmark.py --confirm-spend` scores them when there is budget to
-spend on purpose. The public result is not claimed until that run is recorded.
+Nine generated invoices are a regression set, not proof of real-world accuracy. The public
+labelled slices were scored with the primary model:
+
+| Set | Documents | Field accuracy | Exact documents | Line F1 |
+|---|---:|---:|---:|---:|
+| drew-ipp | 11 | 96.8% | 10/11 | - |
+| Hyperbots | 6 | 100% | 6/6 | - |
+| Combined | 17 | 146/149 (98.0%) | 16/17 | 0.941 |
+
+Median latency was 11.37s. All three field misses are the same convention: the credit
+note answer key stores positive amounts, while the app extracts the printed negative
+signs. Details in `docs/public_benchmark.json`.
 
 The gateway is OpenAI-compatible. Changing the model is an environment variable, not a
 code change. Gemini direct and local OCR remain as fallbacks.

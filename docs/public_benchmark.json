@@ -1,0 +1,53 @@
+[
+  {
+    "model": "gemini-3.8-flash",
+    "hits": {
+      "vendor": 17,
+      "invoice_no": 17,
+      "invoice_date": 17,
+      "due_date": 13,
+      "currency": 17,
+      "subtotal": 16,
+      "vat_amount": 16,
+      "total": 16,
+      "is_credit_note": 17
+    },
+    "totals": {
+      "vendor": 17,
+      "invoice_no": 17,
+      "invoice_date": 17,
+      "due_date": 13,
+      "currency": 17,
+      "subtotal": 17,
+      "vat_amount": 17,
+      "total": 17,
+      "is_credit_note": 17
+    },
+    "score": 146,
+    "total": 149,
+    "field_accuracy": 0.9799,
+    "exact_documents": 16,
+    "documents": 17,
+    "line_f1": 0.941,
+    "median_seconds": 11.37,
+    "by_source": {
+      "drew_ipp": {
+        "docs": 11,
+        "field_hits": 92,
+        "field_total": 95,
+        "exact": 10
+      },
+      "hyperbots": {
+        "docs": 6,
+        "field_hits": 54,
+        "field_total": 54,
+        "exact": 6
+      }
+    },
+    "misses": [
+      "drew_ipp:credit-note-minus-za subtotal: want 7010.28 got -7010.28",
+      "drew_ipp:credit-note-minus-za vat_amount: want 1051.54 got -1051.54",
+      "drew_ipp:credit-note-minus-za total: want 8061.82 got -8061.82"
+    ]
+  }
+]

@@ -101,18 +101,25 @@ Headless Chromium, 1440 by 1000:
 
 Screenshots are in `docs/screenshots/`.
 
-## 7. Public benchmark set
+## 7. Public labelled benchmark, scored
 
-The nine generated invoices are a regression set, not evidence of real layout variety.
-I prepared a stratified slice of the public Invoice Extraction Benchmark
-(`drew-ipp/invoice-extraction-benchmark`, CC BY 4.0): eleven documents, one each from
-clean, currency, tax, credit, multipage, freight, scan, photo, handwritten and hard, plus
-a second clean UK layout.
+The nine generated invoices are a regression set. The public labelled slices were scored
+on the primary model only, one call per document.
 
-`scripts/prepare_benchmark.py` downloaded them and mapped the answer keys to our fields.
-No model call was made during preparation. `scripts/eval_benchmark.py --confirm-spend`
-scores the slice. That run is deliberately not recorded yet; synthetic scores are not a
-substitute for it, and I will not claim a public benchmark number before it runs.
+| Set | Documents | Field accuracy | Exact documents |
+|---|---:|---:|---:|
+| drew-ipp | 11 | 92/95 (96.8%) | 10/11 |
+| Hyperbots | 6 | 54/54 (100%) | 6/6 |
+| Combined | 17 | 146/149 (98.0%) | 16/17 |
+
+Line-item F1 0.941. Median latency 11.37s. All three field misses are the credit note
+`credit-note-minus-za`: the answer key stores positive amounts, the app extracts the
+printed negative signs. The totals themselves are right, the convention differs.
+
+The draw-ipp exact-document miss is the same credit note. FATURA is still not scored
+because it has token and bbox tags, not a vendor/number/tax/total answer key.
+
+Raw: `docs/public_benchmark.json`.
 
 ## 8. Still to record
 

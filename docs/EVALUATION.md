@@ -50,3 +50,20 @@ Both labelled sets are synthetic, from one generator each. They are better than
 our own nine because the layouts, currencies, damage and handwriting vary, but
 they are still not real council paper. A pilot would need real, anonymised
 invoices and a named reviewer for each.
+
+
+## Result, 2026-12-05
+
+Primary model `gemini-3.8-flash`, 17 labelled documents, one call each.
+
+| Set | Field accuracy | Exact documents |
+|---|---:|---:|
+| drew-ipp, 11 docs | 92/95 (96.8%) | 10/11 |
+| Hyperbots, 6 docs | 54/54 (100%) | 6/6 |
+| Combined, 17 docs | 146/149 (98.0%) | 16/17 |
+
+Line-item F1 0.941, median 11.37s. The three misses are a credit-note sign convention:
+the answer key stores positive amounts, the app reads the printed negative. Raw output
+is in `docs/public_benchmark.json`.
+
+FATURA remains unscored because it has token tags, not a header answer key.
