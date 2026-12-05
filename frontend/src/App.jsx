@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge, Card, CheckDot, Confidence, EmptyState, StatusBadge } from './ui.jsx'
 
 const api = {
@@ -558,6 +558,7 @@ function Review({ id, onBack, onOpen }) {
   const [inv, setInv] = useState(null); const [err, setErr] = useState('')
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
+  const keepScrollAt = useRef(null)
   const load = useCallback(async () => {
     try { const d = await api.get(id); setInv(d); setDraft({}) } catch (e) { setErr(String(e.message || e)) }
   }, [id])
@@ -567,6 +568,12 @@ function Review({ id, onBack, onOpen }) {
     const timer = setInterval(load, 1500)
     return () => clearInterval(timer)
   }, [inv?.status, load])
+  useEffect(() => {
+    if (keepScrollAt.current == null) return
+    const target = keepScrollAt.current
+    keepScrollAt.current = null
+    requestAnimationFrame(() => window.scrollTo(0, target))
+  }, [inv?.decision, inv?.edits])
   if (err) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
   if (!inv) return <p className="muted">Loading…</p>
   if (inv.status === 'processing') {
@@ -602,6 +609,7 @@ function Review({ id, onBack, onOpen }) {
   const decided = inv.decision && inv.decision.decision
   const dirty = Object.keys(draft).length > 0
   const save = async () => {
+    keepScrollAt.current = window.scrollY
     setSaving(true)
     try { const d = await api.patch(id, draft); setInv(d); setDraft({}) } catch (e) { setErr(String(e.message || e)) }
     finally { setSaving(false) }
@@ -611,6 +619,7 @@ function Review({ id, onBack, onOpen }) {
     try { const d = await api.reRead(id); setInv(d) } catch (e) { setErr(String(e.message || e)) }
   }
   const decide = async (decision) => {
+    keepScrollAt.current = window.scrollY
     setDeciding(true); setErr('')
     try { const d = await api.decide(id, { decision, reason: reason || undefined, override }); setInv(d); setReason(''); setOverride(false) }
     catch (e) { setErr(String(e.message || e)) } finally { setDeciding(false) }
@@ -691,8 +700,12 @@ function Review({ id, onBack, onOpen }) {
               <button type="button" className="btn btn-primary" disabled={deciding || !!decided || inv.status === 'processing' || (blocked && !(override && reason.trim()))} onClick={() => decide('approved')}>Approve</button>
               <button type="button" className="btn btn-danger" disabled={deciding || !!decided || inv.status === 'processing' || !reason.trim()} onClick={() => decide('rejected')}>Reject</button>
             </div>
-            {decided ? <p className="small faint mt-2">Already {decided}{inv.decision?.reason ? ` — ${inv.decision.reason}` : ''}.</p>
-              : blocked && !(override && reason.trim()) ? <p className="small faint mt-2">Approve is disabled while a check fails. Tick override and write a reason to proceed.</p>
+            {decided ? (
+              <div className={`decision-result ${decided === 'approved' ? 'ok' : 'bad'}`}>
+                <span className="decision-result-icon" aria-hidden="true">{decided === 'approved' ? '✓' : '×'}</span>
+                <span><strong>{decided === 'approved' ? 'Approved and recorded' : 'Rejected and recorded'}</strong><span>{inv.decision?.reason || (decided === 'approved' ? 'No reason was needed.' : '')}</span></span>
+              </div>
+            ) : blocked && !(override && reason.trim()) ? <p className="small faint mt-2">Approve is disabled while a check fails. Tick override and write a reason to proceed.</p>
               : <p className="small faint mt-2">Rejecting always needs a reason. Approving a clean invoice does not.</p>}
           </Card>
           {inv.edits?.length ? (
