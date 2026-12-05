@@ -4,15 +4,10 @@ title: "Architecture"
 description: "One process, a durable SQLite queue, bounded workers and plain-Python decisions."
 ---
 
-```text
-upload (202) -> invoice row (processing) -> job row (queued)
-                                      |
-                              worker threads (2)
-                                      |
-                         vision model -> checks -> invoice row
-                                      |
-                              GET /api/invoices/{id}
-```
+SmartDocs keeps the API, worker threads, SQLite queue and audit state in one process.
+The diagram shows the path from upload to human decision.
+
+![SmartDocs architecture](docs/screenshots/13-architecture.png)
 
 ## What runs where
 
