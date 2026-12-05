@@ -32,6 +32,17 @@ const FIELDS = [
 ]
 
 const ENGINE_TONE = { gateway: 'green', gemini: 'green', local: 'amber', none: 'red' }
+
+const decisionOf = (r) =>
+  r.decision_state || (r.decision ? (r.decision.override ? 'overridden' : r.decision.decision) : 'pending')
+const processingOf = (r) =>
+  r.processing_state || (r.status === 'processing' ? 'processing' : 'completed')
+const validationOf = (r) =>
+  r.validation_state || (r.status === 'needs_review' ? 'warning' : r.status)
+const displayStateOf = (r) => {
+  const decision = decisionOf(r)
+  return decision !== 'pending' ? decision : processingOf(r) !== 'completed' ? processingOf(r) : validationOf(r)
+}
 const THEME_KEY = 'smartdocs-theme'
 
 const CURRENCY_SYMBOL = {
@@ -308,14 +319,13 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
   }, [])
   useEffect(() => { load() }, [load, refreshKey])
   useEffect(() => { const t = setInterval(load, 8000); return () => clearInterval(t) }, [load])
-  const byStatus = rows.reduce((acc, r) => { const k = r.decision?.decision || r.status; acc[k] = (acc[k] || 0) + 1; return acc }, {})
   const edits = rows.reduce((n, r) => n + (r.edits?.length || 0), 0)
   const duplicates = rows.filter((r) => r.duplicate_of).length
-  const decisions = rows.filter((r) => r.decision).length
-  const approved = byStatus.approved || 0
-  const rejected = byStatus.rejected || 0
-  const inReview = byStatus.needs_review || 0
-  const blocked = byStatus.blocked || 0
+  const approved = rows.filter((r) => ['approved', 'overridden'].includes(decisionOf(r))).length
+  const rejected = rows.filter((r) => decisionOf(r) === 'rejected').length
+  const decisions = approved + rejected
+  const inReview = rows.filter((r) => decisionOf(r) === 'pending' && validationOf(r) === 'warning').length
+  const blocked = rows.filter((r) => decisionOf(r) === 'pending' && (validationOf(r) === 'blocked' || processingOf(r) === 'failed')).length
   const queue = health?.queue || {}
   if (loading) return <p className="muted">Loading dashboard…</p>
   return (
@@ -356,7 +366,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
                   <tr key={r.id} onClick={() => onOpen(r.id)}>
                     <td data-label="Invoice"><span className="act-code num">{r.invoice_no || 'No number'}</span><span className="act-file small faint">{r.filename}</span></td>
                     <td data-label="Vendor"><span className="act-vendor">{r.vendor || 'Unread invoice'}</span><span className="act-meta small faint">{[r.extraction?.country, r.extraction?.invoice_date].filter(Boolean).join(' · ') || 'No date read'}</span></td>
-                    <td data-label="Decision / audit"><StatusBadge status={r.decision?.decision || r.status} /><span className="act-audit small faint">{`${r.edits?.length || 0} edits${r.decision?.override ? ' · override' : ''}`}</span></td>
+                    <td data-label="Decision / audit"><StatusBadge status={displayStateOf(r)} /><span className="act-audit small faint">{`${r.edits?.length || 0} edits${decisionOf(r) === 'overridden' ? ' · override' : ''}`}</span></td>
                     <td data-label="Amount" className="right act-amount num">{fmtMoney(r.total, r.currency)}</td>
                   </tr>
                 ))}
@@ -565,10 +575,10 @@ function Review({ id, onBack, onOpen }) {
   }, [id])
   useEffect(() => { load() }, [load])
   useEffect(() => {
-    if (!inv || inv.status !== 'processing') return undefined
+    if (!inv || !['queued', 'processing'].includes(processingOf(inv))) return undefined
     const timer = setInterval(load, 1500)
     return () => clearInterval(timer)
-  }, [inv?.status, load])
+  }, [inv?.processing_state, inv?.status, load])
   useEffect(() => {
     if (keepScrollAt.current == null) return
     const target = keepScrollAt.current
@@ -583,12 +593,15 @@ function Review({ id, onBack, onOpen }) {
   }, [inv?.decision])
   if (err) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
   if (!inv) return <p className="muted">Loading…</p>
-  if (inv.status === 'processing') {
+  const invProcessing = processingOf(inv)
+  const invValidation = validationOf(inv)
+  const invDecision = decisionOf(inv)
+  if (['queued', 'processing'].includes(invProcessing) && invDecision === 'pending') {
     return (
       <div>
         <div className="page-head">
           <div><span className="kicker">Review</span><h1>{inv.filename}</h1><p className="sub">Queued for reading. This page updates itself.</p></div>
-          <div className="row"><StatusBadge status="processing" /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
+          <div className="row"><StatusBadge status={invProcessing} /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
         </div>
         <div className="review-split">
           <DocViewer id={id} filename={inv.filename} processing />
@@ -601,7 +614,8 @@ function Review({ id, onBack, onOpen }) {
   const conf = ex.field_confidences || {}
   const editedKeys = new Set((inv.edits || []).flatMap((e) => Object.keys(e.fields || {})))
   const checks = inv.checks || []
-  const blocked = checks.some((c) => c.level === 'fail')
+  const blocked = invValidation === 'blocked' || checks.some((c) => c.level === 'fail')
+  const validationWarning = invValidation === 'warning'
   const warns = checks.filter((c) => c.level === 'warn').length
   const passes = checks.filter((c) => c.level === 'pass').length
   const fails = checks.filter((c) => c.level === 'fail').length
@@ -614,7 +628,7 @@ function Review({ id, onBack, onOpen }) {
   const decideReason = decidingChecks.slice(0, 2).map((c) => c.message).join(' ')
   const moreReasons = decidingChecks.length > 2 ? ` +${decidingChecks.length - 2} more` : ''
   const duplicateId = ex.duplicate_of || inv.duplicate_of
-  const decided = inv.decision && inv.decision.decision
+  const decided = invDecision === 'pending' ? null : invDecision
   const dirty = Object.keys(draft).length > 0
   const save = async () => {
     keepScrollAt.current = window.scrollY
@@ -642,7 +656,7 @@ function Review({ id, onBack, onOpen }) {
           <p className="sub">{ex.invoice_no || 'No number'} · <span className="money">{fmtMoney(ex.total, ex.currency)}</span> · uploaded {inv.created_at}</p>
         </div>
         <div className="row">
-          <StatusBadge status={decided || inv.status} />
+          <StatusBadge status={decided || (invProcessing !== 'completed' ? invProcessing : invValidation)} />
           {!decided ? <button type="button" className="btn" onClick={reRead}>Re-read document</button> : null}
           <button type="button" className="btn" onClick={onBack}>Back to queue</button>
         </div>
@@ -650,7 +664,7 @@ function Review({ id, onBack, onOpen }) {
       {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
       <div className={`alert ${tone} banner`} style={{ marginBottom: 14 }}>
         <div className="banner-copy">
-          <strong>{decided === 'approved' ? 'Approved and recorded.' : decided === 'rejected' ? 'Rejected and recorded.' : blocked ? 'Blocked. A human must resolve this before it can be paid.' : warns ? 'In review. No blocking failure, but these checks need a human look.' : 'Ready to approve. Every deterministic check passed.'}</strong>
+          <strong>{decided === 'approved' ? 'Approved and recorded.' : decided === 'overridden' ? 'Overridden and recorded.' : decided === 'rejected' ? 'Rejected and recorded.' : blocked ? 'Blocked. A human must resolve this before it can be paid.' : warns ? 'In review. No blocking failure, but these checks need a human look.' : 'Ready to approve. Every deterministic check passed.'}</strong>
           {decided ? (inv.decision?.reason ? <p>{inv.decision.reason}</p> : null) : (decideReason ? <p>{decideReason}{moreReasons}</p> : null)}
           {!decided && blocked && duplicateId ? (
             <button type="button" className="btn btn-sm banner-action" onClick={() => onOpen?.(duplicateId)}>Open invoice #{duplicateId}</button>
@@ -661,7 +675,7 @@ function Review({ id, onBack, onOpen }) {
       <div className="review-split">
         <DocViewer id={id} filename={inv.filename} />
         <div className="stack">
-          <Card title="Checks" action={<StatusBadge status={blocked ? 'blocked' : warns ? 'needs_review' : 'ready'} />}>
+          <Card title="Checks" action={<StatusBadge status={blocked ? 'blocked' : validationWarning ? 'warning' : 'ready'} />}>
             <p className="check-summary small muted">{passes} passed · {warns} warning{warns === 1 ? '' : 's'} · {fails} failed</p>
             {checks.length ? orderedChecks.map((c) => (
               <div className="check-row" key={c.id}><CheckDot level={c.level} /><span><strong className="check-label">{c.id.replace(/-/g, ' ')}</strong>{c.message}</span></div>
@@ -705,17 +719,17 @@ function Review({ id, onBack, onOpen }) {
             ) : <p className="muted small">No line items extracted. The subtotal check still runs.</p>}
           </Card>
           <Card title="Decision">
-            <div className="field"><label htmlFor="decision-reason">Reason {blocked || decided ? '' : '(optional)'}</label>
+            <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning) ? '(required)' : decided ? '' : '(optional)'}</label>
               <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
             {blocked ? <label className="row small" style={{ marginBottom: 10 }}><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> Override the blocking checks — this is logged</label> : null}
             <div className="row">
-              <button type="button" className="btn btn-primary" disabled={deciding || !!decided || inv.status === 'processing' || (blocked && !(override && reason.trim()))} onClick={() => decide('approved')}>Approve</button>
-              <button type="button" className="btn btn-danger" disabled={deciding || !!decided || inv.status === 'processing' || !reason.trim()} onClick={() => decide('rejected')}>Reject</button>
+              <button type="button" className="btn btn-primary" disabled={deciding || !!decided || invProcessing !== 'completed' || (blocked && !(override && reason.trim())) || (validationWarning && !reason.trim())} onClick={() => decide('approved')}>Approve</button>
+              <button type="button" className="btn btn-danger" disabled={deciding || !!decided || invProcessing !== 'completed' || !reason.trim()} onClick={() => decide('rejected')}>Reject</button>
             </div>
             {decided ? (
-              <div className={`decision-result ${decided === 'approved' ? 'ok' : 'bad'}`}>
-                <span className="decision-result-icon" aria-hidden="true">{decided === 'approved' ? '✓' : '×'}</span>
-                <span><strong>{decided === 'approved' ? 'Approved and recorded' : 'Rejected and recorded'}</strong><span>{inv.decision?.reason || (decided === 'approved' ? 'No reason was needed.' : '')}</span></span>
+              <div className={`decision-result ${decided === 'rejected' ? 'bad' : 'ok'}`}>
+                <span className="decision-result-icon" aria-hidden="true">{decided === 'rejected' ? '×' : '✓'}</span>
+                <span><strong>{decided === 'rejected' ? 'Rejected and recorded' : decided === 'overridden' ? 'Overridden and recorded' : 'Approved and recorded'}</strong><span>{inv.decision?.reason || (decided === 'approved' ? 'No reason was needed.' : '')}</span></span>
               </div>
             ) : blocked && !(override && reason.trim()) ? <p className="small faint mt-2">Approve is disabled while a check fails. Tick override and write a reason to proceed.</p>
               : <p className="small faint mt-2">Rejecting always needs a reason. Approving a clean invoice does not.</p>}
@@ -738,7 +752,7 @@ function Review({ id, onBack, onOpen }) {
 }
 
 /* ---------------------------------------------------------------- queue */
-const FILTERS = [['all', 'All'], ['ready', 'Ready'], ['needs_review', 'In review'], ['blocked', 'Blocked'], ['approved', 'Approved'], ['rejected', 'Rejected']]
+const FILTERS = [['all', 'All'], ['ready', 'Ready'], ['warning', 'In review'], ['blocked', 'Blocked'], ['failed', 'Failed'], ['approved', 'Approved'], ['overridden', 'Overridden'], ['rejected', 'Rejected']]
 
 function EmptyQueue({ onNew, onSample }) {
   return (
@@ -773,20 +787,20 @@ function Queue({ onOpen, onNew, refreshKey }) {
     api.list().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false))
   }, [refreshKey])
   useEffect(() => {
-    if (!rows.some((r) => r.status === 'processing')) return undefined
+    if (!rows.some((r) => ['queued', 'processing'].includes(processingOf(r)) && decisionOf(r) === 'pending')) return undefined
     const timer = setInterval(() => {
       api.list().then(setRows).catch(() => {})
     }, 2000)
     return () => clearInterval(timer)
   }, [rows])
   const shown = rows.filter((r) => {
-    const status = r.decision?.decision || r.status
+    const status = displayStateOf(r)
     if (filter !== 'all' && status !== filter) return false
     if (!q.trim()) return true
     const hay = `${r.vendor || ''} ${r.invoice_no || ''} ${r.filename || ''}`.toLowerCase()
     return hay.includes(q.trim().toLowerCase())
   })
-  const counts = rows.reduce((acc, r) => { const s = r.decision?.decision || r.status; acc[s] = (acc[s] || 0) + 1; return acc }, {})
+  const counts = rows.reduce((acc, r) => { const s = displayStateOf(r); acc[s] = (acc[s] || 0) + 1; return acc }, {})
   const totalPages = Math.max(1, Math.ceil(shown.length / size))
   const currentPage = Math.min(page, totalPages)
   const start = (currentPage - 1) * size
@@ -856,7 +870,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
                         </span>
                       </td>
                       <td data-label="Amount" className="right money req-amount">{fmtMoney(r.total, r.currency)}</td>
-                      <td data-label="Status"><StatusBadge status={r.decision?.decision || r.status} /></td>
+                      <td data-label="Status"><StatusBadge status={displayStateOf(r)} /></td>
                       <td className="req-chev" aria-hidden="true">→</td>
                     </tr>
                   )) : (

@@ -236,9 +236,9 @@ def patch_invoice(invoice_id: int, body: PatchBody):
     rec = store.get(invoice_id)
     if not rec:
         raise HTTPException(404, "Not found")
-    if rec["status"] == "processing":
+    if rec["processing_state"] in ("queued", "processing"):
         raise HTTPException(409, "This invoice is still being read.")
-    if rec["decision"]:
+    if rec["decision_state"] != "pending":
         raise HTTPException(409, "This invoice has already been decided.")
     ex = dict(rec["extraction"])
     edits = list(rec["edits"])
@@ -265,9 +265,9 @@ def re_read_invoice(invoice_id: int):
     rec = store.get(invoice_id)
     if not rec:
         raise HTTPException(404, "Not found")
-    if rec["status"] == "processing":
+    if rec["processing_state"] in ("queued", "processing"):
         raise HTTPException(409, "This invoice is already being read.")
-    if rec["decision"]:
+    if rec["decision_state"] != "pending":
         raise HTTPException(409, "This invoice has already been decided.")
     store.enqueue_existing(invoice_id)
     worker.wake()
@@ -280,9 +280,9 @@ def recheck_invoice(invoice_id: int):
     rec = store.get(invoice_id)
     if not rec:
         raise HTTPException(404, "Not found")
-    if rec["status"] == "processing":
+    if rec["processing_state"] in ("queued", "processing"):
         raise HTTPException(409, "This invoice is still being read.")
-    if rec["decision"]:
+    if rec["decision_state"] != "pending":
         raise HTTPException(409, "This invoice has already been decided.")
     ex = dict(rec["extraction"])
     stored = sorted(Path(settings.DATA_DIR).glob(f"{rec['file_hash']}_*"))
@@ -307,16 +307,19 @@ def decide(invoice_id: int, body: DecisionBody):
     rec = store.get(invoice_id)
     if not rec:
         raise HTTPException(404, "Not found")
-    if rec["status"] == "processing":
+    if rec["processing_state"] in ("queued", "processing"):
         raise HTTPException(409, "This invoice is still being read.")
-    if rec["decision"]:
+    if rec["decision_state"] != "pending":
         raise HTTPException(409, "This invoice has already been decided.")
+    if body.decision == "approved" and rec["validation_state"] == "blocked":
+        if not (body.override and body.reason.strip()):
+            raise HTTPException(422, "Blocked invoice needs override=true with a reason.")
     if (
         body.decision == "approved"
-        and rec["status"] == "blocked"
-        and not (body.override and body.reason)
+        and rec["validation_state"] == "warning"
+        and not body.reason.strip()
     ):
-        raise HTTPException(422, "Blocked invoice needs override=true with a reason.")
+        raise HTTPException(422, "Approving an invoice with warnings needs a reason.")
     decision = {
         "decision": body.decision,
         "reason": body.reason,

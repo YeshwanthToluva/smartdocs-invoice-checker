@@ -100,4 +100,30 @@ def test_queue_idempotency_duplicates_and_decisions(client):
         f"/api/invoices/{two['id']}/decision",
         json={"decision": "approved", "override": True, "reason": "checked by hand"},
     )
-    assert override.json()["decision"]["override"] is True
+    body = override.json()
+    assert body["decision"]["override"] is True
+    assert body["validation_state"] == "blocked"
+    assert body["decision_state"] == "overridden"
+
+
+def test_warning_approval_requires_a_reason(tmp_path, monkeypatch):
+    old = FAKE.model_copy(update={"invoice_date": TODAY - timedelta(days=500)})
+    monkeypatch.setattr(settings, "DATA_DIR", str(tmp_path))
+    store._initialized = False
+    monkeypatch.setattr(worker_mod, "read_invoice", lambda *a, **k: old)
+    with TestClient(app) as client:
+        created = upload(client, b"warning invoice bytes", "warning.pdf")
+        rec = wait_done(client, created.json()["id"])
+        assert rec["validation_state"] == "warning"
+
+        without = client.post(
+            f"/api/invoices/{rec['id']}/decision", json={"decision": "approved"}
+        )
+        assert without.status_code == 422
+
+        with_reason = client.post(
+            f"/api/invoices/{rec['id']}/decision",
+            json={"decision": "approved", "reason": "Old invoice, checked"},
+        )
+        assert with_reason.status_code == 200
+        assert with_reason.json()["decision_state"] == "approved"

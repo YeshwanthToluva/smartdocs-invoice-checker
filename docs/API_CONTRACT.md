@@ -8,8 +8,17 @@ Base path `/api`. All JSON. Money is GBP, 2dp. Dates are `YYYY-MM-DD` or null.
 A durable job row is queued. A worker reads the file, runs the checks and updates the
 invoice. Clients poll `GET /api/invoices/{id}` until the status is not `processing`.
 
-Statuses: `processing | ready | needs_review | blocked`. The three final statuses are
-derived from the checks: any fail is blocked, else any warn is needs review, else ready.
+State is split into three dimensions, never one field:
+
+| Dimension | Values |
+|---|---|
+| `processing_state` | `queued`, `processing`, `completed`, `failed` |
+| `validation_state` | `pending`, `ready`, `warning`, `blocked` |
+| `decision_state` | `pending`, `approved`, `rejected`, `overridden` |
+
+The derived `status` field is kept as a legacy alias of validation. New clients should
+use the three dimensions. A file can be `processing_state: completed`,
+`validation_state: blocked`, `decision_state: overridden`.
 
 ## Invoice object
 
@@ -18,7 +27,10 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
   "id": 12,
   "filename": "clean.pdf",
   "file_hash": "sha256-hex",
-  "status": "processing | ready | needs_review | blocked",
+  "status": "legacy alias of validation",
+  "processing_state": "queued | processing | completed | failed",
+  "validation_state": "pending | ready | warning | blocked",
+  "decision_state": "pending | approved | rejected | overridden",
   "created_at": "2026-12-05 10:15:00",
   "vendor": "Acme Facilities Ltd",
   "invoice_no": "INV-1043",
@@ -93,7 +105,7 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `POST /api/invoices/{id}/re-read` | - | `202`, queues a fresh extraction of the stored file without creating a duplicate row. `409` if processing or decided |
 | `POST /api/invoices/{id}/recheck` | - | re-runs deterministic checks on the stored extraction, no model call |
 | `PATCH /api/invoices/{id}` | `{ "fields": { partial fields }, "note": "" }` | Invoice, checks re-run, each changed field logged. `409` while processing or after a decision |
-| `POST /api/invoices/{id}/decision` | `{ "decision": "approved"\|"rejected", "reason": "", "override": false }` | Invoice. Approving a blocked invoice needs `override:true` and a reason. Rejecting always needs a reason. `409` while processing or after a decision |
+| `POST /api/invoices/{id}/decision` | `{ "decision": "approved"\|"rejected", "reason": "", "override": false }` | Invoice. Approving a blocked invoice needs `override:true` and a reason. Approving a warning needs a reason. Rejecting always needs a reason. `409` while processing or after a decision |
 | `GET /api/samples` | - | `[{ "name": "clean.pdf", "bytes": 2529 }]` |
 | `POST /api/invoices/sample` | `{ "name": "clean.pdf" }` | Invoice, `202` |
 | `GET /api/health` | - | `{ ok, engines, queue, workers }` |

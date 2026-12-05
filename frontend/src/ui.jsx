@@ -4,6 +4,10 @@ export function Badge({ tone = 'grey', children }) {
 
 const STATUS_TONE = {
   ready: 'green',
+  warning: 'amber',
+  queued: 'blue',
+  failed: 'red',
+  overridden: 'blue',
   pass: 'green',
   processing: 'blue',
   needs_review: 'amber',
@@ -16,6 +20,10 @@ const STATUS_TONE = {
 
 const STATUS_LABEL = {
   ready: 'Ready',
+  warning: 'In review',
+  queued: 'Queued',
+  failed: 'Failed',
+  overridden: 'Overridden',
   processing: 'Processing',
   needs_review: 'In review',
   blocked: 'Blocked',

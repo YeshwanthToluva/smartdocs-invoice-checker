@@ -12,6 +12,7 @@ was verified. No issue is deleted when it is fixed.
 | Deterministic checks | 5 | 0 |
 | UI and interaction | 6 | 0 |
 | Queue and runtime | 3 | 0 |
+| State and audit | 2 | 0 |
 
 ## How to add an entry
 
@@ -135,6 +136,22 @@ was verified. No issue is deleted when it is fixed.
 - **Fix:** extraction returns `document_count`, `multiple_invoices` and `page_count`; a new `single-document` check blocks a file that contains more than one invoice. A deterministic PDF text pass counts distinct invoice numbers, so detection does not depend on the model.
 - **Verify:** 40 tests pass. The hard PDF counts 2 invoice numbers; the multipage single invoice counts 1. New uploads are blocked before approval.
 - **Status:** fixed. The earlier test record was approved before the heuristic existed, so it is stale; re-uploading the file shows the block.
+
+## I-016: One status field represented processing, validation and decision
+
+- **Symptom:** an overridden, approved invoice still reported `status: blocked` internally.
+- **Cause:** `status` was asked to mean both the validation result and the final business outcome.
+- **Fix:** API and UI now read `processing_state`, `validation_state` and `decision_state`. Legacy `status` stays as a compatibility alias.
+- **Verify:** Flipkart reads `processing completed`, `validation blocked`, `decision overridden`; queue and dashboard show Overridden / Approved consistently.
+- **Status:** fixed.
+
+## I-017: Warning approvals needed no reason
+
+- **Symptom:** an invoice with warnings could be approved without a note, weakening the audit trail.
+- **Cause:** only blocked approvals required an override plus reason.
+- **Fix:** backend rejects warning approvals without a reason; the UI marks the reason required and disables Approve until it is filled.
+- **Verify:** integration test gets `422` without a reason and `200` with one.
+- **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers
 

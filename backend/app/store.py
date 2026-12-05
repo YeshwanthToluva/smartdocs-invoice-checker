@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS invoices (
     checks_json TEXT NOT NULL DEFAULT '[]',
     edits TEXT NOT NULL DEFAULT '[]',
     decision TEXT,
+    processing_state TEXT NOT NULL DEFAULT 'completed',
+    decision_state TEXT NOT NULL DEFAULT 'pending',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS jobs (
@@ -67,17 +69,63 @@ def _db() -> sqlite3.Connection:
                     conn.execute(
                         "ALTER TABLE jobs ADD COLUMN stage TEXT NOT NULL DEFAULT 'queued'"
                     )
+                invoice_columns = [
+                    c[1] for c in conn.execute("PRAGMA table_info(invoices)")
+                ]
+                if "processing_state" not in invoice_columns:
+                    conn.execute(
+                        "ALTER TABLE invoices ADD COLUMN processing_state"
+                        " TEXT NOT NULL DEFAULT 'completed'"
+                    )
+                if "decision_state" not in invoice_columns:
+                    conn.execute(
+                        "ALTER TABLE invoices ADD COLUMN decision_state"
+                        " TEXT NOT NULL DEFAULT 'pending'"
+                    )
+                conn.execute(
+                    "UPDATE invoices SET processing_state='processing'"
+                    " WHERE status='processing' AND processing_state='completed'"
+                )
+                for row in conn.execute(
+                    "SELECT id, decision, decision_state FROM invoices"
+                ).fetchall():
+                    if not row["decision"] or row["decision_state"] != "pending":
+                        continue
+                    try:
+                        decision = json.loads(row["decision"])
+                    except ValueError:
+                        continue
+                    state = (
+                        "overridden"
+                        if decision.get("override")
+                        else decision.get("decision", "pending")
+                    )
+                    conn.execute(
+                        "UPDATE invoices SET decision_state=? WHERE id=?",
+                        (state, row["id"]),
+                    )
                 _initialized = True
     return conn
 
 
 def _row(r: sqlite3.Row) -> dict:
     ex = json.loads(r["extraction"])
+    raw_status = r["status"]
+    validation = {"needs_review": "warning"}.get(raw_status, raw_status)
+    if raw_status == "processing":
+        validation = "pending"
+    processing = r["processing_state"] or (
+        "processing" if raw_status == "processing" else "completed"
+    )
+    decision_state = r["decision_state"] or "pending"
     return {
         "id": r["id"],
         "filename": r["filename"],
         "file_hash": r["file_hash"],
         "status": r["status"],
+        "processing_state": processing,
+        "validation_state": validation,
+        "decision_state": decision_state,
         "extraction": ex,
         "vendor": ex.get("vendor"),
         "invoice_no": ex.get("invoice_no"),
@@ -110,7 +158,8 @@ def create_pending(filename: str, file_hash: str, idempotency_key: str | None = 
     """Create an invoice and its queued job in one transaction."""
     with _db() as conn:
         cur = conn.execute(
-            "INSERT INTO invoices (filename, file_hash, status) VALUES (?,?,'processing')",
+            "INSERT INTO invoices (filename, file_hash, status, processing_state)"
+            " VALUES (?,?,'processing','queued')",
             (filename, file_hash),
         )
         invoice_id = cur.lastrowid
@@ -128,7 +177,8 @@ def create_pending(filename: str, file_hash: str, idempotency_key: str | None = 
 def enqueue_existing(invoice_id: int):
     with _db() as conn:
         conn.execute(
-            "UPDATE invoices SET status='processing', checks_json='[]' WHERE id=?",
+            "UPDATE invoices SET status='processing', processing_state='queued',"
+            " checks_json='[]' WHERE id=?",
             (invoice_id,),
         )
         cur = conn.execute(
@@ -196,13 +246,25 @@ def requeue_job(job_id: int, error: str, delay_seconds: int = 2) -> None:
         )
 
 
+def set_processing_state(invoice_id: int, state: str) -> None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE invoices SET processing_state=? WHERE id=?", (state, invoice_id)
+        )
+
+
 def set_invoice_result(
-    invoice_id: int, status: str, extraction: dict, checks: list[dict]
+    invoice_id: int,
+    status: str,
+    extraction: dict,
+    checks: list[dict],
+    processing_state: str = "completed",
 ) -> None:
     with _db() as conn:
         conn.execute(
-            "UPDATE invoices SET status=?, extraction=?, checks_json=? WHERE id=?",
-            (status, json.dumps(extraction), json.dumps(checks), invoice_id),
+            "UPDATE invoices SET status=?, extraction=?, checks_json=?,"
+            " processing_state=? WHERE id=?",
+            (status, json.dumps(extraction), json.dumps(checks), processing_state, invoice_id),
         )
 
 
@@ -260,16 +322,22 @@ def update(
     edits: list[dict],
     decision: dict | None = None,
 ) -> dict | None:
+    decision_state = "pending"
+    if decision:
+        decision_state = (
+            "overridden" if decision.get("override") else decision.get("decision", "pending")
+        )
     with _db() as conn:
         conn.execute(
-            "UPDATE invoices SET status=?, extraction=?, checks_json=?, edits=?, decision=?"
-            " WHERE id=?",
+            "UPDATE invoices SET status=?, extraction=?, checks_json=?, edits=?, decision=?,"
+            " decision_state=? WHERE id=?",
             (
                 status,
                 json.dumps(extraction),
                 json.dumps(checks),
                 json.dumps(edits),
                 json.dumps(decision) if decision else None,
+                decision_state,
                 invoice_id,
             ),
         )

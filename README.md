@@ -27,7 +27,7 @@ after extraction is plain Python with unit tests.
 - Run eight checks and show a traffic light: ready, needs review, blocked.
 - Let the clerk correct any field. Checks re-run on every save and each change is logged
   from the AI value to the human value.
-- Approve or reject. A blocked invoice needs an explicit override and a written reason.
+- Approve or reject. A blocked invoice needs an explicit override and a reason, and a warning approval also needs a reason. Rejecting always needs a reason.
 - Link a duplicate to the earlier invoice so the clerk can compare before paying.
 - Light, dark and system themes. The dark theme keeps the same forest rail and greens.
 

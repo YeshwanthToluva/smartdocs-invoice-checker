@@ -72,6 +72,7 @@ def _process(job: dict) -> None:
         store.finish_job(job["id"], "dead", "Invoice row disappeared.")
         return
     try:
+        store.set_processing_state(invoice_id, "processing")
         path = _file_for(rec["file_hash"])
         if path is None:
             raise FileNotFoundError("Stored invoice file is missing.")
@@ -107,7 +108,8 @@ def _process(job: dict) -> None:
                 "field_confidences": {},
                 "line_items": [],
             }
-            store.set_invoice_result(invoice_id, "blocked", empty, [])
+            store.set_invoice_result(invoice_id, "blocked", empty, [], processing_state="failed")
             store.finish_job(job["id"], "dead", message)
         else:
+            store.set_processing_state(invoice_id, "queued")
             store.requeue_job(job["id"], message, delay_seconds=2 ** job["attempts"])
