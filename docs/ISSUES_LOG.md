@@ -190,7 +190,7 @@ was verified. No issue is deleted when it is fixed.
 - **Symptom:** the layout fingerprint can only use extracted structure because no page dimensions, field coordinates, header text or OCR boxes are stored today.
 - **Cause:** extraction stores fields and line items, not the source layout.
 - **Fix:** use deterministic structural tokens and keep confidence bands explicit. Supplier identity is separate from template identity.
-- **Verify:** 84 tests cover supplier variations, conflicting tax ids, multiple layouts, shared layouts, manual confirmation, re-read, failed processing and reference discovery.
+- **Verify:** tests cover supplier variations, conflicting tax ids, multiple layouts, shared layouts, manual confirmation, re-read and failed processing.
 - **Status:** accepted limitation. Advanced visual fingerprints would require storing box coordinates and a measured benefit first.
 
 ## I-012: Duplicate race and SQLite lock under two workers

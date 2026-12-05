@@ -188,20 +188,6 @@ def test_failed_processing_creates_no_organization(client):
     assert result["template_id"] is None
 
 
-def test_reference_discovery_explains_and_does_not_touch_decisions(client, monkeypatch):
-    first = upload(client, "a.pdf", monkeypatch, vendor="Acme Ltd", invoice_no="A-1", total=120.0)
-    second = upload(client, "b.pdf", monkeypatch, vendor="Acme Ltd", invoice_no="B-1", total=130.0)
-    result = client.get(f"/api/invoices/{first['id']}/similar").json()
-    assert result["insufficient_evidence"] is False
-    assert result["results"]
-    top = result["results"][0]
-    assert top["invoice"]["id"] == second["id"]
-    assert top["invoice"]["vendor"] == "Acme Ltd"
-    assert any("supplier" in s.lower() for s in top["signals"])
-    assert any("layout" in s.lower() or "structure" in s.lower() for s in top["signals"])
-    assert client.get(f"/api/invoices/{second['id']}").json()["decision_state"] == "pending"
-
-
 def test_organization_overview_and_explorers(client):
     upload(client, "a.pdf")
     overview = client.get("/api/organization/overview").json()

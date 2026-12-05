@@ -430,13 +430,6 @@ def invoice_organization(invoice_id: int):
     }
 
 
-@app.get("/api/invoices/{invoice_id}/similar")
-def similar_invoices(invoice_id: int):
-    if not store.get(invoice_id):
-        raise HTTPException(404, "Invoice not found")
-    return organization.similar_invoices(invoice_id)
-
-
 @app.post("/api/invoices/{invoice_id}/supplier")
 def assign_supplier(invoice_id: int, body: SupplierAssignBody):
     rec = store.get(invoice_id)

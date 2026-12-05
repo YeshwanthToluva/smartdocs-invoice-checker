@@ -137,7 +137,6 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/templates` | - | templates with invoice and supplier counts |
 | `GET /api/templates/{id}` | - | template, invoices and suppliers sharing it |
 | `GET /api/invoices/{id}/organization` | - | supplier, template, confidence, method, confirmed and event history |
-| `GET /api/invoices/{id}/similar` | - | reference invoice and scored similar documents with signals and differences |
 | `GET /api/invoices/{id}/chat` | - | persisted transcript, last 50 messages |
 | `DELETE /api/invoices/{id}/chat` | - | clear the saved transcript for that invoice |
 | `POST /api/invoices/{id}/chat` | `{ "message": "…", "history": [] }` | `text/event-stream` with `{"delta": "…"}` frames and `[DONE]`. The user message and completed assistant answer are saved. Scoped to one invoice and its stored context |

@@ -1919,14 +1919,6 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .org-currency-row strong { color: var(--ink); }
 .org-detail-head { display: flex; flex-wrap: wrap; gap: 7px; }
 .org-features { display: flex; flex-wrap: wrap; gap: 6px; }
-.org-reference { font-size: 13px; color: var(--ink-2); min-height: 34px; display: flex; align-items: center; }
-.similar-list { display: flex; flex-direction: column; gap: 9px; }
-.similar-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-.similar-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.signal-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.signal-row.differences { color: var(--faint); }
-.similar-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex: none; }
-@media (max-width: 700px) { .similar-item { flex-direction: column; } .similar-actions { justify-content: flex-start; } }
 .org-review { display: flex; flex-direction: column; gap: 5px; }
 .org-review-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
 .org-review-row strong { color: var(--ink); text-align: right; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1934,16 +1926,26 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 .org-review-controls .select { flex: 1; min-width: 150px; }
 
 /* organization spacing */
-.org-page .page-head { margin-bottom: 16px; }
-.org-page .metric-strip { margin-bottom: 10px; }
-.org-page .org-grid { gap: 10px; }
-.org-page .org-grid .card .card-body { padding: 12px 14px; }
-.org-page .org-list .org-row { padding: 6px 0; }
-.org-page .card + .card { margin-top: 10px; }
-.org-page .table-wrap { margin-top: 10px !important; }
-.org-page .similar-list { gap: 7px; }
-.org-page .similar-item { padding: 10px 12px; }
+.org-page .page-head { margin-bottom: 12px; align-items: flex-start; }
+.org-page .page-head h1 { font-size: 28px; }
+.org-page .page-head .sub { margin-top: 2px; font-size: 13px; }
+.org-page .metric-strip { margin-bottom: 8px; }
+.org-page .metric-cell { padding: 9px 13px; }
+.org-page .metric-value { font-size: 23px; }
+.org-page .org-grid { gap: 8px; }
+.org-page .org-grid .card-head { padding: 9px 13px; }
+.org-page .org-grid .card .card-body { padding: 10px 13px; }
+.org-page .org-list .org-row { padding: 5px 0; }
+.org-page .card + .card { margin-top: 8px; }
+.org-page .card-head { padding: 10px 13px; }
+.org-page .card-body { padding: 10px 13px; }
+.org-page .table-wrap { margin-top: 8px !important; border-radius: 12px; }
+.org-page table.tbl thead th { padding: 6px 12px; }
+.org-page table.tbl tbody td { padding: 6px 12px; }
+.org-page table.tbl.dense thead th { padding: 5px 12px; }
+.org-page table.tbl.dense tbody td { padding: 4px 12px; }
 .org-page .org-features { gap: 5px; }
+.org-page .org-detail-head { gap: 5px; }
 
 /* keep the rail scrollable but make the scrollbar invisible */
 .sidebar,

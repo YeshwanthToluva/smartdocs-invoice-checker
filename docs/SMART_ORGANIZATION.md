@@ -14,9 +14,7 @@ model, never changes financial values and never approves, rejects or resolves du
    document type are not part of the fingerprint.
 4. Organization lifecycle: compute after extraction, re-read or edit. Manual supplier
    confirmation survives reprocessing.
-5. Reference discovery: separate supplier, layout and overall similarity scores with
-   explicit signals and differences.
-6. API and a first-class Organize section in the UI.
+5. API and a first-class Organize section in the UI.
 
 ## Data model
 
@@ -49,7 +47,10 @@ sorted, hashed and stored. Template features are kept for explanation.
 The fingerprint does not include financial values, currency, supplier or document type.
 Two suppliers can share a template. One supplier can have many templates.
 
-## Similarity used by reference discovery
+## Similarity used by invoice chat
+
+The invoice assistant can mention closely related stored invoices. There is no
+separate reference-discovery screen.
 
 - Supplier score: same supplier id, or same tax id, or normalized name, or suggestion.
 - Layout score: exact fingerprint 1.0, otherwise token Jaccard.

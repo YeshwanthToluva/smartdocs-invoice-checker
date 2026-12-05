@@ -31,7 +31,7 @@ after extraction is plain Python with unit tests.
 - Link a duplicate to the earlier invoice so the clerk can compare before paying.
 - Batch detail lists every document with processing, validation and decision state, and retries only the failed file.
 - Invoice comparison: pick two invoices and see field differences, line-item matches, quantity and price deltas, duplicate lines, and credit-note matching.
-- Smart Organization: recognized suppliers, deterministic invoice templates, reference-invoice discovery, and manual supplier confirmation without touching decisions.
+- Smart Organization: recognized suppliers, deterministic invoice templates, and manual supplier confirmation without touching decisions.
 - Invoice chat: a streaming Claude Haiku assistant scoped to one invoice, with safe Markdown rendering and a saved transcript. It explains, it never decides.
 - Light, dark and system themes. The dark theme keeps the same forest rail and greens.
 
@@ -185,9 +185,8 @@ UI says which engine read the page.
 The Organize section groups invoices by supplier and by a deterministic structural layout
 fingerprint. Suppliers match on tax id first, then normalized name, then a conservative
 fuzzy suggestion. Templates exclude values, currency and supplier, so one supplier can have
-several layouts and different suppliers can share one layout. Reference discovery shows
-separate supplier, layout, currency and document-type signals instead of one opaque score.
-A clerk can confirm or correct supplier identity; confirmed assignments survive re-read and
+several layouts and different suppliers can share one layout. A clerk can confirm or
+correct supplier identity; confirmed assignments survive re-read and
 editing. There are no model calls in this layer. The full design, confidence bands and
 limits are in [docs/SMART_ORGANIZATION.md](docs/SMART_ORGANIZATION.md).
 
