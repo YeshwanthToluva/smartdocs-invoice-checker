@@ -16,3 +16,7 @@ layout failures, not to claim field accuracy.
 
 The app keeps using `samples/` for the one-click sample button. This folder is
 for evaluation, not for serving uploads.
+
+## Private test documents
+
+Put real invoices in `testing-datasets/private/`. It is gitignored, so they stay out of the repository and screenshots. Uploading through the UI also keeps the file in `data/`, which is gitignored.

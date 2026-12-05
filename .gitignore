@@ -8,3 +8,5 @@ frontend/dist/
 .env.*
 *.log
 .DS_Store
+
+testing-datasets/private/
