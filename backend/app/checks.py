@@ -65,29 +65,56 @@ def check_arithmetic(inv: dict) -> dict:
     return _check("arithmetic", "pass", "Line items, subtotal and VAT agree.")
 
 
+TAX_RULES = {
+    "GBP": {"name": "UK VAT", "rates": (0.0, 5.0, 20.0), "vat_id": True},
+    "EUR": {"name": "EU VAT", "rates": (0.0, 5.0, 10.0, 17.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 27.0), "vat_id": False},
+    "ZAR": {"name": "South African VAT", "rates": (0.0, 15.0), "vat_id": False},
+    "NAD": {"name": "Namibian VAT", "rates": (0.0, 15.0), "vat_id": False},
+    "ZMW": {"name": "Zambian VAT", "rates": (0.0, 16.0), "vat_id": False},
+    "AUD": {"name": "Australian GST", "rates": (0.0, 10.0), "vat_id": False},
+    "CAD": {"name": "Canadian GST/HST", "rates": (0.0, 5.0, 13.0, 15.0), "vat_id": False},
+    "INR": {"name": "Indian GST", "rates": (0.0, 5.0, 12.0, 18.0, 28.0), "vat_id": False},
+}
+TAX_NAMES = {"USD": "US sales tax", "GBP": "UK VAT"}
+
+
 def check_vat(inv: dict) -> dict:
     currency = str(inv.get("currency") or "GBP").upper()
-    if currency != "GBP":
+    rule = TAX_RULES.get(currency)
+    vat_no = (inv.get("supplier_vat_no") or "").strip().upper().replace(" ", "")
+
+    if rule is None:
+        name = TAX_NAMES.get(currency, f"{currency} tax")
+        if currency == "USD":
+            return _check(
+                "vat-rate",
+                "warn",
+                "US sales tax varies by state, so the rate was not checked. Confirm it before approving.",
+            )
         return _check(
             "vat-rate",
             "warn",
-            f"{currency} invoice: UK VAT rate and VAT number rules were not applied.",
+            f"No tax rules are configured for {name}. Confirm the rate before approving.",
         )
-    vat_no = (inv.get("supplier_vat_no") or "").strip().upper().replace(" ", "")
-    if vat_no and not VAT_NO_RE.match(vat_no):
+
+    if rule.get("vat_id") and vat_no and not VAT_NO_RE.match(vat_no):
         return _check(
             "vat-rate", "fail", f"Supplier VAT number looks invalid: {vat_no}."
         )
+
     sub, vat = inv.get("subtotal"), inv.get("vat_amount")
     if sub is None or vat is None:
-        return _check("vat-rate", "warn", "Cannot verify VAT rate: figures missing.")
+        return _check("vat-rate", "warn", f"Cannot verify {rule['name']}: figures missing.")
     if not sub:
         level = "pass" if vat == 0 else "fail"
-        return _check("vat-rate", level, "Zero-subtotal VAT check.")
+        return _check("vat-rate", level, "Zero-subtotal tax check.")
     rate = round(vat / sub * 100, 1)
-    if any(abs(rate - a) <= 0.5 for a in ALLOWED_VAT_RATES):
-        return _check("vat-rate", "pass", f"VAT rate {rate}% is allowed.")
-    return _check("vat-rate", "fail", f"VAT rate {rate}% is not 0/5/20%.")
+    if any(abs(rate - a) <= 0.5 for a in rule["rates"]):
+        return _check("vat-rate", "pass", f"{rule['name']} rate {rate}% is allowed.")
+    allowed = ", ".join(f"{x:g}" for x in rule["rates"])
+    return _check(
+        "vat-rate", "fail", f"{rule['name']} rate {rate}% is not one of {allowed}%."
+    )
 
 
 def _parse(d: str | None) -> date | None:

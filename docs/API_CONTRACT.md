@@ -63,7 +63,7 @@ derived from the checks: any fail is blocked, else any warn is needs review, els
 |---|---|
 | `required-fields` | vendor, invoice no, invoice date and total are present |
 | `arithmetic` | qty x unit = line amount, lines sum to subtotal, subtotal + VAT = total, within 0.02 |
-| `vat-rate` | rate is 0, 5 or 20 percent and the supplier VAT number is well formed |
+| `vat-rate` | GBP: rate 0, 5 or 20 percent and UK VAT number well formed. EUR/ZAR/NAD/ZMW/AUD/CAD/INR: common rate bands. USD: warning because state sales tax varies |
 | `dates` | real date, not future, due date not before invoice date, not over 12 months old |
 | `duplicates` | same file hash or same vendor + number fails; same vendor + total within 30 days warns |
 | `low-confidence` | a present field below 0.75, or the local OCR engine |

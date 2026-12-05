@@ -154,8 +154,22 @@ def test_missing_optional_field_is_not_low_confidence():
     assert r["level"] == "pass"
 
 
-def test_non_gbp_vat_is_warn_not_fail():
-    r = check_vat(
-        inv(currency="USD", supplier_vat_no="31-1234567", vat_amount=25.99)
-    )
+def test_usd_tax_is_warn_not_fail():
+    r = check_vat(inv(currency="USD", supplier_vat_no="31-1234567", vat_amount=25.99))
     assert r["level"] == "warn"
+    assert "state" in r["message"]
+
+
+def test_zar_vat_15_passes():
+    r = check_vat(inv(currency="ZAR", subtotal=100.0, vat_amount=15.0, total=115.0))
+    assert r["level"] == "pass"
+
+
+def test_aud_gst_10_passes():
+    r = check_vat(inv(currency="AUD", subtotal=100.0, vat_amount=10.0, total=110.0))
+    assert r["level"] == "pass"
+
+
+def test_gbp_vat_number_still_strict():
+    r = check_vat(inv(supplier_vat_no="31-1234567"))
+    assert r["level"] == "fail"

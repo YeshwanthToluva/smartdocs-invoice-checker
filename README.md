@@ -97,7 +97,7 @@ code change. Gemini direct and local OCR remain as fallbacks.
 |---|---|---|
 | Required fields | vendor, invoice number, invoice date, total all present | any is missing |
 | Arithmetic | line maths, lines to subtotal, subtotal + VAT to total, all within 0.02 | any total is off |
-| VAT | rate is 0, 5 or 20 percent, supplier VAT number is well formed | rate is outside those bands |
+| Tax | GBP uses UK VAT 0/5/20 and validates the VAT number. EUR, ZAR, NAD, ZMW, AUD, CAD and INR use their common rate bands. USD cannot be checked because sales tax varies by state, so it warns | rate is outside the configured band, or a UK VAT number is malformed |
 | Dates | real date, not future, due date not before invoice date, under 12 months old | impossible or stale dates |
 | Duplicates | no earlier match | same file hash, or same vendor + same invoice number (block); same vendor + same total within 30 days with a different number (warn) |
 | Confidence | present fields at least 0.75 and engine is not local | low confidence, or local OCR |
@@ -186,7 +186,7 @@ Hundreds a week is about 100 a day, or one every five minutes. That is small.
 
 - Local OCR reads up to five pages of a scanned PDF. Digital PDFs read every page.
 - The gateway path sends at most five pages.
-- Currency is assumed to be GBP and VAT rules are UK (0, 5, 20 percent).
+- Tax rules are selected by currency. GBP is strict UK VAT, EUR and the other configured currencies use their common bands, USD is a warning because state sales tax varies. A country field would be better than a currency proxy.
 - No supplier master, so vendor matching is normalised text, not a foreign key.
 - No auth, no roles, no payment export. These are questions, not hidden features.
 - Uploaded files and the database live on the local volume. No retention policy is
