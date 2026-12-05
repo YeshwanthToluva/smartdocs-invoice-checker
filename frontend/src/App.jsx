@@ -811,7 +811,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
     catch (e) { setErr(String(e.message || e)) }
   }
   return (
-    <div>
+    <div className="queue-view">
       <div className="page-head">
         <div>
           <span className="kicker">Invoice queue</span>
@@ -836,21 +836,6 @@ function Queue({ onOpen, onNew, refreshKey }) {
             </div>
           </div>
           <div className="queue-card">
-            <div className="pagination queue-pagination">
-              <div className="pagination-inner">
-                <span className="showing">Showing {shown.length ? start + 1 : 0}–{Math.min(start + size, shown.length)} of {shown.length}</span>
-                <div className="controls">
-                  <label className="page-size">Rows
-                    <select className="select select-sm" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }} aria-label="Rows per page">
-                      {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
-                    </select>
-                  </label>
-                  <button type="button" className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
-                  <span className="page-count num">{currentPage} / {totalPages}</span>
-                  <button type="button" className="btn btn-sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
-                </div>
-              </div>
-            </div>
             <div className="queue-body">
             <table className="tbl req-table">
               <thead><tr><th>Invoice</th><th>Vendor / document</th><th className="right">Amount</th><th>Status</th><th aria-label="Open"></th></tr></thead>
@@ -884,6 +869,21 @@ function Queue({ onOpen, onNew, refreshKey }) {
                   )}
               </tbody>
             </table>
+            </div>
+            <div className="pagination queue-pagination">
+              <div className="pagination-inner">
+                <span className="showing">Showing {shown.length ? start + 1 : 0}–{Math.min(start + size, shown.length)} of {shown.length}</span>
+                <div className="controls">
+                  <label className="page-size">Rows
+                    <select className="select select-sm" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }} aria-label="Rows per page">
+                      {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className="btn btn-sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  <span className="page-count num">{currentPage} / {totalPages}</span>
+                  <button type="button" className="btn btn-sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+                </div>
+              </div>
             </div>
           </div>
         </>
