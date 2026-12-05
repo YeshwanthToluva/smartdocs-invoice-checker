@@ -186,17 +186,17 @@ def _supplier_score(reference: dict, other: dict) -> tuple[float, list[str], lis
         differences.append("Different tax ids")
         return 0.0, [], differences
     if reference.get("supplier_id") and reference.get("supplier_id") == other.get("supplier_id"):
-        return 0.95, ["Same recognized supplier"], []
+        return 0.95, ["Same recognized vendor"], []
     rname = _norm_name(rex.get("vendor"))
     oname = _norm_name(oex.get("vendor"))
     if rname and rname == oname:
-        return 0.9, ["Normalized supplier name match"], []
+        return 0.9, ["Normalized vendor name match"], []
     if rname and oname:
         ratio = SequenceMatcher(None, rname, oname).ratio()
         if ratio >= 0.85:
-            differences.append("Supplier names differ")
-            return round(ratio * 0.8, 2), [f"Similar supplier name ({round(ratio * 100)}%)"], differences
-        differences.append(f"Supplier differs: {rex.get('vendor')} vs {oex.get('vendor')}")
+            differences.append("Vendor names differ")
+            return round(ratio * 0.8, 2), [f"Similar vendor name ({round(ratio * 100)}%)"], differences
+        differences.append(f"Vendor differs: {rex.get('vendor')} vs {oex.get('vendor')}")
     return 0.0, signals, differences
 
 

@@ -1,6 +1,6 @@
 # SmartDocs invoice checker
 
-A small council finance tool for one job: read a supplier invoice, show what is safe
+A small council finance tool for one job: read a vendor invoice, show what is safe
 to pay, and stop the invoice that was already paid.
 
 ![Invoice queue](docs/screenshots/01-landing.png)
@@ -22,7 +22,7 @@ after extraction is plain Python with unit tests.
 ## What it does
 
 - Upload one PDF, PNG or JPG, or drop a batch. Files are queued and read by workers.
-- Read vendor, invoice number, dates, PO, subtotal, VAT, total, currency, supplier VAT
+- Read vendor, invoice number, dates, PO, subtotal, VAT, total, currency, vendor VAT
   number and line items, each with a confidence score.
 - Run eight checks and show a traffic light: ready, needs review, blocked.
 - Let the clerk correct any field. Checks re-run on every save and each change is logged
@@ -31,7 +31,7 @@ after extraction is plain Python with unit tests.
 - Link a duplicate to the earlier invoice so the clerk can compare before paying.
 - Batch detail lists every document with processing, validation and decision state, and retries only the failed file.
 - Invoice comparison: pick two invoices and see field differences, line-item matches, quantity and price deltas, duplicate lines, and credit-note matching.
-- Smart Organization: recognized suppliers, deterministic invoice templates, and manual supplier confirmation without touching decisions.
+- Smart Organization: recognized vendors, deterministic invoice templates, and manual vendor confirmation without touching decisions.
 - Invoice chat: a streaming Claude Haiku assistant scoped to one invoice, with safe Markdown rendering and a saved transcript. It explains, it never decides.
 - Light, dark and system themes. The dark theme keeps the same forest rail and greens.
 
@@ -182,18 +182,18 @@ UI says which engine read the page.
 
 ## Smart Organization
 
-The Organize section groups invoices by supplier and by a deterministic structural layout
-fingerprint. Suppliers match on tax id first, then normalized name, then a conservative
-fuzzy suggestion. Templates exclude values, currency and supplier, so one supplier can have
-several layouts and different suppliers can share one layout. A clerk can confirm or
-correct supplier identity; confirmed assignments survive re-read and
+The Organize section groups invoices by vendor and by a deterministic structural layout
+fingerprint. Vendors match on tax id first, then normalized name, then a conservative
+fuzzy suggestion. Templates exclude values, currency and vendor, so one vendor can have
+several layouts and different vendors can share one layout. A clerk can confirm or
+correct vendor identity; confirmed assignments survive re-read and
 editing. There are no model calls in this layer. The full design, confidence bands and
 limits are in [docs/SMART_ORGANIZATION.md](docs/SMART_ORGANIZATION.md).
 
 ## Invoice chat
 
 Review includes an `Ask about this invoice` panel. It streams answers from `claude-haiku-5-5`
-over the same gateway key, with the extracted fields, checks, duplicate pairs, supplier and
+over the same gateway key, with the extracted fields, checks, duplicate pairs, vendor and
 layout context, and similar-invoice suggestions. The prompt restricts it to this invoice's
 documents and forbids approval, rejection, invented values and unrelated topics. The client
 uses a typewriter reveal on the stream. See [docs/INVOICE_CHAT.md](docs/INVOICE_CHAT.md).
@@ -236,7 +236,7 @@ Hundreds a week is about 100 a day, or one every five minutes. That is small.
 - Local OCR reads up to five pages of a scanned PDF. Digital PDFs read every page.
 - The gateway path sends at most five pages.
 - Tax support is prioritised for India, the US and the UK. The reader extracts a country code, then rules are chosen by country and fall back to currency. US state sales tax varies, so 0-12 percent is accepted and the note says state rules apply. A real US deployment needs the state.
-- No supplier master, so vendor matching is normalised text, not a foreign key.
+- No vendor master, so vendor matching is normalised text, not a foreign key.
 - No auth, no roles, no payment export. These are questions, not hidden features.
 - Uploaded files and the database live on the local volume. No retention policy is
   enforced in code.

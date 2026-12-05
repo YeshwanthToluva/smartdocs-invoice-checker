@@ -186,14 +186,14 @@ function Sidebar({ view, setView, health }) {
         <div className="nav-group-label">Batches</div>
         {item('batches', 'Batches', 'Progress and retries', IconStack())}
         <div className="nav-group-label">Organize</div>
-        {item('organization', 'Organization', 'Suppliers and templates', IconOrg())}
+        {item('organization', 'Organization', 'Vendors and templates', IconOrg())}
       </nav>
     </aside>
   )
 }
 
 function Topbar({ view, onHome, theme, setTheme }) {
-  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : view === 'organization' ? 'Organization' : view === 'suppliers' ? 'Suppliers' : view === 'supplier-detail' ? 'Supplier' : view === 'templates' ? 'Templates' : view === 'template-detail' ? 'Template' : 'My invoices'
+  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : view === 'organization' ? 'Organization' : view === 'suppliers' ? 'Vendors' : view === 'supplier-detail' ? 'Vendor' : view === 'templates' ? 'Templates' : view === 'template-detail' ? 'Template' : 'My invoices'
   return (
     <header className="topbar">
       <button type="button" className="home-btn" onClick={onHome} aria-label="Go to dashboard" title="Dashboard">{IconHome()}</button>
@@ -563,7 +563,7 @@ function InvoiceChat({ invoiceId }) {
         {loadingHistory ? (
           <p className="muted small">Loading conversation…</p>
         ) : messages.length === 0 ? (
-          <p className="muted small">Ask about fields, checks, duplicates, supplier identity or layout. Answers stay inside this invoice.</p>
+          <p className="muted small">Ask about fields, checks, duplicates, vendor identity or layout. Answers stay inside this invoice.</p>
         ) : messages.map((message, index) => (
           <div key={index} className={`chat-msg ${message.role} ${busy && index === messages.length - 1 ? 'typing' : ''}`}>
             {message.role === 'assistant'
@@ -600,12 +600,12 @@ function OrganizationOverview({ refreshKey, onOpenSupplier, onOpenTemplate, onOp
   if (!counts.total) {
     return (
       <div>
-        <div className="page-head"><div><span className="kicker">Organize</span><h1>Organization</h1><p className="sub">Suppliers, layouts and the invoices that still need attention.</p></div></div>
+        <div className="page-head"><div><span className="kicker">Organize</span><h1>Organization</h1><p className="sub">Vendors, layouts and the invoices that still need attention.</p></div></div>
         <div className="empty-state">
           <div className="empty-badge" aria-hidden="true">{IconOrg()}</div>
           <span className="kicker">Nothing to organize</span>
           <h3>Upload an invoice to start</h3>
-          <p>Supplier and layout suggestions appear after an invoice has been read and validated.</p>
+          <p>Vendor and layout suggestions appear after an invoice has been read and validated.</p>
         </div>
       </div>
     )
@@ -613,28 +613,28 @@ function OrganizationOverview({ refreshKey, onOpenSupplier, onOpenTemplate, onOp
   return (
     <div className="org-page">
       <div className="page-head">
-        <div><span className="kicker">Organize</span><h1>Organization</h1><p className="sub">Supplier identity, layout fingerprints and the invoices that still need a human.</p></div>
+        <div><span className="kicker">Organize</span><h1>Organization</h1><p className="sub">Vendor identity, layout fingerprints and the invoices that still need a human.</p></div>
         <div className="page-actions"><button type="button" className="btn" disabled={busy} onClick={recompute}>{busy ? 'Recomputing…' : 'Recompute organization'}</button></div>
       </div>
       <div className="metric-strip">
         <div className="metric-cell"><span className="metric-label">Invoices</span><span className="metric-value num">{counts.total}</span></div>
-        <div className="metric-cell"><span className="metric-label">Suppliers</span><span className="metric-value num">{counts.suppliers}</span></div>
+        <div className="metric-cell"><span className="metric-label">Vendors</span><span className="metric-value num">{counts.suppliers}</span></div>
         <div className="metric-cell"><span className="metric-label">Templates</span><span className="metric-value num">{counts.templates}</span></div>
         <div className="metric-cell"><span className="metric-label">Needs attention</span><span className={`metric-value num ${attention ? '' : 'zero'}`}>{attention}</span></div>
       </div>
       <div className="org-grid">
-        <Card title="Top suppliers" action={<button type="button" className="btn btn-sm" onClick={onOpenSuppliers}>All suppliers</button>}>
+        <Card title="Top vendors" action={<button type="button" className="btn btn-sm" onClick={onOpenSuppliers}>All vendors</button>}>
           {suppliers.length ? <div className="org-list">{suppliers.map((s) => (
             <button type="button" className="org-row" key={s.id} onClick={() => onOpenSupplier(s.id)}>
               <span className="org-main"><strong>{s.display_name}</strong><span className="small faint">{s.tax_id || 'No tax id'} · {s.template_count || 0} layout(s)</span></span>
               <span className="org-count num">{s.invoice_count}</span>
             </button>
-          ))}</div> : <p className="muted small">No suppliers recognized yet.</p>}
+          ))}</div> : <p className="muted small">No vendors recognized yet.</p>}
         </Card>
         <Card title="Top templates" action={<button type="button" className="btn btn-sm" onClick={onOpenTemplates}>All templates</button>}>
           {templates.length ? <div className="org-list">{templates.map((t) => (
             <button type="button" className="org-row" key={t.id} onClick={() => onOpenTemplate(t.id)}>
-              <span className="org-main"><strong>{t.label}</strong><span className="small faint">{t.fingerprint} · {t.supplier_count || 0} supplier(s)</span></span>
+              <span className="org-main"><strong>{t.label}</strong><span className="small faint">{t.fingerprint} · {t.supplier_count || 0} vendor(s)</span></span>
               <span className="org-count num">{t.invoice_count}</span>
             </button>
           ))}</div> : <p className="muted small">No templates recognized yet.</p>}
@@ -662,15 +662,15 @@ function SuppliersPage({ refreshKey, onOpen, onBack }) {
   useEffect(() => { api.listSuppliers().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false)) }, [refreshKey])
   return (
     <div className="org-page">
-      <div className="page-head"><div><span className="kicker">Organize</span><h1>Suppliers</h1><p className="sub">Recognized supplier identities. Name variations are normalized for matching, originals are preserved.</p></div><div className="page-actions"><button type="button" className="btn btn-sm" onClick={onBack}>Organization</button></div></div>
+      <div className="page-head"><div><span className="kicker">Organize</span><h1>Vendors</h1><p className="sub">Recognized vendor identities. Name variations are normalized for matching, originals are preserved.</p></div><div className="page-actions"><button type="button" className="btn btn-sm" onClick={onBack}>Organization</button></div></div>
       {err ? <div className="alert alert-danger">{err}</div> : null}
-      {loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">No suppliers recognized yet.</p> : (
+      {loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">No vendors recognized yet.</p> : (
         <div className="table-wrap">
           <table className="tbl dense">
-            <thead><tr><th>Supplier</th><th>Tax ID</th><th className="right">Invoices</th><th className="right">Templates</th><th>Status</th></tr></thead>
+            <thead><tr><th>Vendor</th><th>Tax ID</th><th className="right">Invoices</th><th className="right">Templates</th><th>Status</th></tr></thead>
             <tbody>{rows.map((s) => (
               <tr key={s.id} onClick={() => onOpen(s.id)} style={{ cursor: 'pointer' }}>
-                <td data-label="Supplier"><strong>{s.display_name}</strong></td>
+                <td data-label="Vendor"><strong>{s.display_name}</strong></td>
                 <td data-label="Tax ID" className="num">{s.tax_id || '—'}</td>
                 <td data-label="Invoices" className="right num">{s.invoice_count}</td>
                 <td data-label="Templates" className="right num">{s.template_count}</td>
@@ -693,8 +693,8 @@ function SupplierDetailPage({ id, onBack, onOpenInvoice, refreshKey }) {
   return (
     <div className="org-page">
       <div className="page-head">
-        <div><span className="kicker">Supplier</span><h1>{supplier.display_name}</h1><p className="sub">{supplier.tax_id || 'No tax id'} · {invoices.length} invoice(s)</p></div>
-        <div className="row"><button type="button" className="btn" onClick={onBack}>All suppliers</button></div>
+        <div><span className="kicker">Vendor</span><h1>{supplier.display_name}</h1><p className="sub">{supplier.tax_id || 'No tax id'} · {invoices.length} invoice(s)</p></div>
+        <div className="row"><button type="button" className="btn" onClick={onBack}>All vendors</button></div>
       </div>
       <div className="org-detail-head">
         <Badge tone="blue">{supplier.normalized_name}</Badge>
@@ -724,18 +724,18 @@ function TemplatesPage({ refreshKey, onOpen, onBack }) {
   useEffect(() => { api.listTemplates().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false)) }, [refreshKey])
   return (
     <div className="org-page">
-      <div className="page-head"><div><span className="kicker">Organize</span><h1>Templates</h1><p className="sub">Deterministic structural fingerprints. Values, currency and supplier are not part of the layout.</p></div><div className="page-actions"><button type="button" className="btn btn-sm" onClick={onBack}>Organization</button></div></div>
+      <div className="page-head"><div><span className="kicker">Organize</span><h1>Templates</h1><p className="sub">Deterministic structural fingerprints. Values, currency and vendor are not part of the layout.</p></div><div className="page-actions"><button type="button" className="btn btn-sm" onClick={onBack}>Organization</button></div></div>
       {err ? <div className="alert alert-danger">{err}</div> : null}
       {loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">No templates recognized yet.</p> : (
         <div className="table-wrap">
           <table className="tbl dense">
-            <thead><tr><th>Template</th><th>Fingerprint</th><th className="right">Invoices</th><th className="right">Suppliers</th><th>Created</th></tr></thead>
+            <thead><tr><th>Template</th><th>Fingerprint</th><th className="right">Invoices</th><th className="right">Vendors</th><th>Created</th></tr></thead>
             <tbody>{rows.map((t) => (
               <tr key={t.id} onClick={() => onOpen(t.id)} style={{ cursor: 'pointer' }}>
                 <td data-label="Template"><strong>{t.label}</strong></td>
                 <td data-label="Fingerprint" className="num">{t.fingerprint}</td>
                 <td data-label="Invoices" className="right num">{t.invoice_count}</td>
-                <td data-label="Suppliers" className="right num">{t.supplier_count}</td>
+                <td data-label="Vendors" className="right num">{t.supplier_count}</td>
                 <td data-label="Created" className="small faint">{t.created_at}</td>
               </tr>
             ))}</tbody>
@@ -757,16 +757,16 @@ function TemplateDetailPage({ id, onBack, onOpenInvoice, refreshKey }) {
   return (
     <div className="org-page">
       <div className="page-head">
-        <div><span className="kicker">Template</span><h1>{template.label}</h1><p className="sub">{template.fingerprint} · {invoices.length} invoice(s) · {suppliers.length} supplier(s)</p></div>
+        <div><span className="kicker">Template</span><h1>{template.label}</h1><p className="sub">{template.fingerprint} · {invoices.length} invoice(s) · {suppliers.length} vendor(s)</p></div>
         <div className="row"><button type="button" className="btn" onClick={onBack}>All templates</button></div>
       </div>
       <Card title="Structural features">
         <div className="org-features">{features.map((f) => <Badge key={f} tone="grey">{f}</Badge>)}</div>
       </Card>
-      <Card title="Suppliers sharing this layout">
+      <Card title="Vendors sharing this layout">
         {suppliers.length ? <div className="org-list">{suppliers.map((s) => (
           <div className="org-row static" key={s.id}><span className="org-main"><strong>{s.display_name}</strong></span><span className="org-count num">{s.invoice_count}</span></div>
-        ))}</div> : <p className="muted small">No supplier data.</p>}
+        ))}</div> : <p className="muted small">No vendor data.</p>}
       </Card>
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table className="tbl dense">
@@ -1272,7 +1272,7 @@ function Upload({ onDone, onBulk, onBatch }) {
           <ul className="rule-list">
             <li><strong>Required fields</strong><span>Vendor, invoice number, invoice date and total must be present, or the invoice is blocked.</span></li>
             <li><strong>Arithmetic</strong><span>qty x unit = line amount, lines sum to subtotal, subtotal + VAT = total. Tolerance is 0.02.</span></li>
-            <li><strong>VAT</strong><span>Rate must be 0, 5 or 20 percent. Supplier VAT number must be well formed.</span></li>
+            <li><strong>VAT</strong><span>Rate must be 0, 5 or 20 percent. Vendor VAT number must be well formed.</span></li>
             <li><strong>Dates</strong><span>Not in the future, due date not before the invoice date, not older than 12 months.</span></li>
             <li><strong>Duplicates</strong><span>Same file hash or same vendor + number blocks. Same vendor + total within 30 days warns.</span></li>
             <li><strong>Threshold and credit notes</strong><span>Over GBP 10,000 gets a warning. Credit notes are flagged for refund handling.</span></li>
@@ -1651,20 +1651,20 @@ function Review({ id, onBack, onOpen, onCompare }) {
           </Card>
           <Card title="Organization" action={org?.confirmed ? <Badge tone="green">Confirmed</Badge> : org?.supplier ? <Badge tone="amber">Suggestion</Badge> : <Badge tone="grey">Unassigned</Badge>}>
             <div className="org-review">
-              <div className="org-review-row"><span>Supplier</span><strong>{org?.supplier?.display_name || 'Unassigned'}</strong></div>
+              <div className="org-review-row"><span>Vendor</span><strong>{org?.supplier?.display_name || 'Unassigned'}</strong></div>
               <div className="org-review-row"><span>Template</span><strong>{org?.template?.label || 'No layout evidence'}</strong></div>
               <div className="small faint">
-                {org?.match_method ? `${org.match_method.replace(/_/g, ' ')} · ${Math.round((org.confidence || 0) * 100)}% confidence` : 'No supplier evidence'}
+                {org?.match_method ? `${org.match_method.replace(/_/g, ' ')} · ${Math.round((org.confidence || 0) * 100)}% confidence` : 'No vendor evidence'}
               </div>
             </div>
             <div className="org-review-controls">
-              <select className="select select-sm" value={orgSupplierId} onChange={(e) => setOrgSupplierId(e.target.value)} aria-label="Supplier">
-                <option value="">Choose supplier</option>
+              <select className="select select-sm" value={orgSupplierId} onChange={(e) => setOrgSupplierId(e.target.value)} aria-label="Vendor">
+                <option value="">Choose vendor</option>
                 {supplierOptions.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.display_name}{supplier.tax_id ? ` · ${supplier.tax_id}` : ''}</option>)}
               </select>
-              <button type="button" className="btn btn-sm" disabled={orgBusy || !orgSupplierId || String(org?.supplier?.id || '') === String(orgSupplierId)} onClick={() => assignSupplier({ supplier_id: Number(orgSupplierId), reason: orgReason || 'Supplier corrected in review' })}>Assign</button>
-              {org?.supplier && !org.confirmed ? <button type="button" className="btn btn-sm" disabled={orgBusy} onClick={() => assignSupplier({ supplier_id: org.supplier.id, reason: orgReason || 'Supplier confirmed in review' })}>Confirm</button> : null}
-              {ex.vendor ? <button type="button" className="btn btn-sm" disabled={orgBusy} onClick={() => assignSupplier({ vendor_name: ex.vendor, reason: orgReason || 'Supplier created from extracted vendor' })}>Create from vendor</button> : null}
+              <button type="button" className="btn btn-sm" disabled={orgBusy || !orgSupplierId || String(org?.supplier?.id || '') === String(orgSupplierId)} onClick={() => assignSupplier({ supplier_id: Number(orgSupplierId), reason: orgReason || 'Vendor corrected in review' })}>Assign</button>
+              {org?.supplier && !org.confirmed ? <button type="button" className="btn btn-sm" disabled={orgBusy} onClick={() => assignSupplier({ supplier_id: org.supplier.id, reason: orgReason || 'Vendor confirmed in review' })}>Confirm</button> : null}
+              {ex.vendor ? <button type="button" className="btn btn-sm" disabled={orgBusy} onClick={() => assignSupplier({ vendor_name: ex.vendor, reason: orgReason || 'Vendor created from extracted vendor' })}>Create from vendor</button> : null}
             </div>
             <input className="input select-sm" style={{ width: '100%', marginTop: 7 }} value={orgReason} onChange={(e) => setOrgReason(e.target.value)} placeholder="Reason for correction (optional)" aria-label="Organization correction reason" />
             {org?.events?.length ? <p className="small faint" style={{ marginTop: 7 }}>Last change: {org.events[0].event.replace(/_/g, ' ')}{org.events[0].reason ? ` · ${org.events[0].reason}` : ''}</p> : null}
@@ -1785,7 +1785,7 @@ function EmptyQueue({ onNew, onSample }) {
       </div>
       <span className="kicker">Start here</span>
       <h3>No invoices in the queue yet</h3>
-      <p>Upload your first supplier invoice. SmartDocs reads it, runs the checks and tells you what is safe to approve.</p>
+      <p>Upload your first vendor invoice. SmartDocs reads it, runs the checks and tells you what is safe to approve.</p>
       <div className="empty-actions">
         <button type="button" className="btn btn-primary" onClick={onNew}>Upload your first invoice</button>
         <button type="button" className="btn" onClick={onSample}>Try a sample</button>
@@ -1915,7 +1915,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
 const ROUTE_PATHS = {
   dashboard: 'dashboard', queue: 'invoices', upload: 'upload', compare: 'compare',
   batches: 'batches', 'batch-upload': 'batches/new', organization: 'organization',
-  suppliers: 'suppliers', templates: 'templates',
+  suppliers: 'vendors', templates: 'templates',
 }
 
 function parseRoute() {
@@ -1929,7 +1929,7 @@ function parseRoute() {
     if (rawId === 'new') return { ...fallback, view: 'batch-upload' }
     return { ...fallback, view: id ? 'batch-detail' : 'batches', selectedBatch: id }
   }
-  if (section === 'suppliers') return { ...fallback, view: id ? 'supplier-detail' : 'suppliers', selectedSupplier: id }
+  if (section === 'vendors' || section === 'suppliers') return { ...fallback, view: id ? 'supplier-detail' : 'suppliers', selectedSupplier: id }
   if (section === 'templates') return { ...fallback, view: id ? 'template-detail' : 'templates', selectedTemplate: id }
   const view = Object.entries(ROUTE_PATHS).find(([, path]) => path === section)?.[0]
   return view ? { ...fallback, view } : fallback
@@ -1938,7 +1938,7 @@ function parseRoute() {
 function pathForRoute(route) {
   if (route.view === 'review') return route.selected ? `#/invoices/${route.selected}` : '#/invoices'
   if (route.view === 'batch-detail') return route.selectedBatch ? `#/batches/${route.selectedBatch}` : '#/batches'
-  if (route.view === 'supplier-detail') return route.selectedSupplier ? `#/suppliers/${route.selectedSupplier}` : '#/suppliers'
+  if (route.view === 'supplier-detail') return route.selectedSupplier ? `#/vendors/${route.selectedSupplier}` : '#/vendors'
   if (route.view === 'template-detail') return route.selectedTemplate ? `#/templates/${route.selectedTemplate}` : '#/templates'
   return `#/${ROUTE_PATHS[route.view] || 'dashboard'}`
 }
