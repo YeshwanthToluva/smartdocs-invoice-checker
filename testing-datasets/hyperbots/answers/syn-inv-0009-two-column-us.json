@@ -1,0 +1,65 @@
+{
+  "id": "syn-inv-0009",
+  "layout": "two-column",
+  "country": "US",
+  "date_format": "us",
+  "num_line_items": 6,
+  "ocr_text": "Quarry Hardware LLC                           INVOICE\n9595 Industrial Pkwy, Denver, CO 73827, US    Bill No.: BILL-09636\n                                              Date of Issue: 08/22/2025\n                                              Due Date: 10/21/2025\nPO Number: PO-003609\nTerms: Net 60\n\nSold To:\nValemont Textiles GmbH\nAttn: Priya Chen\n845 Bridge St, Hamburg 59020, DE\n\nDescription                                Qty    Unit Price        Amount\nPrinter toner cartridge                      3         99.22        297.66\nA4 copy paper, 5-ream case                  42         23.53        988.26\nOn-site maintenance, per hour                5        106.51        532.55\nNitrile gloves, box of 100                 105          8.25        866.25\nSteel hex bolt M8x40 (pack of 50)          110          8.28        910.80\nLED panel light 600x600                     20         52.22      1,044.40\n\n                                                    Subtotal     $4,639.92\n                                           Sales Tax (6.25%)       $290.00\n                                                 Balance Due     $4,929.92\n\nThank you for your business.",
+  "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Verdana,sans-serif;color:#1f2937;max-width:780px;margin:32px auto;padding:24px\"><table style=\"width:100%\"><tr><td><h2>Quarry Hardware LLC</h2><p>9595 Industrial Pkwy, Denver, CO 73827, US</p></td><td style=\"text-align:right\"><h1>INVOICE</h1><p>Bill No.: <b>BILL-09636</b><br>Date of Issue: 08/22/2025<br>Due Date: 10/21/2025<br>PO Number: PO-003609<br>Terms: Net 60</p></td></tr></table><h3>Sold To</h3><p>Valemont Textiles GmbH<br>Attn: Priya Chen<br>845 Bridge St, Hamburg 59020, DE</p><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody><tr><td>Printer toner cartridge</td><td style=\"text-align:right\">3</td><td style=\"text-align:right\">99.22</td><td style=\"text-align:right\">297.66</td></tr><tr><td>A4 copy paper, 5-ream case</td><td style=\"text-align:right\">42</td><td style=\"text-align:right\">23.53</td><td style=\"text-align:right\">988.26</td></tr><tr><td>On-site maintenance, per hour</td><td style=\"text-align:right\">5</td><td style=\"text-align:right\">106.51</td><td style=\"text-align:right\">532.55</td></tr><tr><td>Nitrile gloves, box of 100</td><td style=\"text-align:right\">105</td><td style=\"text-align:right\">8.25</td><td style=\"text-align:right\">866.25</td></tr><tr><td>Steel hex bolt M8x40 (pack of 50)</td><td style=\"text-align:right\">110</td><td style=\"text-align:right\">8.28</td><td style=\"text-align:right\">910.80</td></tr><tr><td>LED panel light 600x600</td><td style=\"text-align:right\">20</td><td style=\"text-align:right\">52.22</td><td style=\"text-align:right\">1,044.40</td></tr></tbody></table><p style=\"text-align:right\">Subtotal: $4,639.92<br>Sales Tax (6.25%): $290.00<br><b>Balance Due: $4,929.92</b></p><p>Thank you for your business.</p></body></html>",
+  "labels": {
+    "entities": {
+      "invoice_number": "BILL-09636",
+      "date": "2025-08-22",
+      "due_date": "2025-10-21",
+      "vendor_name": "Quarry Hardware LLC",
+      "vendor_address": "9595 Industrial Pkwy, Denver, CO 73827, US",
+      "bill_to_name": "Valemont Textiles GmbH",
+      "bill_to_address": "845 Bridge St, Hamburg 59020, DE",
+      "po_number": "PO-003609",
+      "payment_terms": "Net 60",
+      "currency": "USD",
+      "subtotal": "4,639.92",
+      "tax_rate": 6.25,
+      "tax_amount": "290.00",
+      "total_amount": "4,929.92"
+    },
+    "line_items": [
+      {
+        "description": "Printer toner cartridge",
+        "quantity": 3,
+        "unit_price": "99.22",
+        "total": "297.66"
+      },
+      {
+        "description": "A4 copy paper, 5-ream case",
+        "quantity": 42,
+        "unit_price": "23.53",
+        "total": "988.26"
+      },
+      {
+        "description": "On-site maintenance, per hour",
+        "quantity": 5,
+        "unit_price": "106.51",
+        "total": "532.55"
+      },
+      {
+        "description": "Nitrile gloves, box of 100",
+        "quantity": 105,
+        "unit_price": "8.25",
+        "total": "866.25"
+      },
+      {
+        "description": "Steel hex bolt M8x40 (pack of 50)",
+        "quantity": 110,
+        "unit_price": "8.28",
+        "total": "910.80"
+      },
+      {
+        "description": "LED panel light 600x600",
+        "quantity": 20,
+        "unit_price": "52.22",
+        "total": "1,044.40"
+      }
+    ]
+  }
+}

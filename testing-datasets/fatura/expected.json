@@ -1,0 +1,34 @@
+{
+  "fatura-191": {
+    "file": "documents/fatura-191.jpg",
+    "category": "fatura-layout",
+    "description": "Layout robustness only; no header answer key in FATURA2",
+    "header_fields": null,
+    "tokens": 69,
+    "source": "mathieu1256/FATURA2-invoices"
+  },
+  "fatura-508": {
+    "file": "documents/fatura-508.jpg",
+    "category": "fatura-layout",
+    "description": "Layout robustness only; no header answer key in FATURA2",
+    "header_fields": null,
+    "tokens": 70,
+    "source": "mathieu1256/FATURA2-invoices"
+  },
+  "fatura-824": {
+    "file": "documents/fatura-824.jpg",
+    "category": "fatura-layout",
+    "description": "Layout robustness only; no header answer key in FATURA2",
+    "header_fields": null,
+    "tokens": 58,
+    "source": "mathieu1256/FATURA2-invoices"
+  },
+  "fatura-1169": {
+    "file": "documents/fatura-1169.jpg",
+    "category": "fatura-layout",
+    "description": "Layout robustness only; no header answer key in FATURA2",
+    "header_fields": null,
+    "tokens": 75,
+    "source": "mathieu1256/FATURA2-invoices"
+  }
+}

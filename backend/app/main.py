@@ -1,0 +1,290 @@
+"""SmartDocs invoice checker API."""
+
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from app import store, worker
+from app.config import settings
+from app.pipeline import run_checks, serialise
+
+MAX_BYTES = 10 * 1024 * 1024
+ALLOWED_TYPES = {
+    "application/pdf": ".pdf",
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+}
+SAFE_MEDIA = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg"}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    worker.start()
+    try:
+        yield
+    finally:
+        worker.stop()
+
+
+app = FastAPI(title="SmartDocs Invoice Checker", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+)
+
+
+class PatchBody(BaseModel):
+    fields: dict = {}
+    note: str = ""
+
+
+class DecisionBody(BaseModel):
+    decision: str
+    reason: str = ""
+    override: bool = False
+
+
+def _store_file(data: bytes, name: str) -> tuple[str, Path]:
+    file_hash = hashlib.sha256(data).hexdigest()
+    data_dir = Path(settings.DATA_DIR)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    path = data_dir / f"{file_hash}_{name}"
+    path.write_bytes(data)
+    return file_hash, path
+
+
+def _queue(name: str, data: bytes, idempotency_key: str | None):
+    if idempotency_key:
+        existing = store.job_for_key(idempotency_key)
+        if existing:
+            return store.get(existing["invoice_id"])
+    file_hash, _ = _store_file(data, name)
+    try:
+        rec, _job_id = store.create_pending(name, file_hash, idempotency_key)
+    except sqlite3.IntegrityError:
+        # Another request won the same idempotency key between the read above
+        # and the insert. Return the winner instead of failing the upload.
+        existing = store.job_for_key(idempotency_key or "")
+        if not existing:
+            raise
+        return store.get(existing["invoice_id"])
+    worker.wake()
+    return rec
+
+
+@app.post("/api/invoices", status_code=202)
+async def upload(request: Request, file: UploadFile = File(...)):
+    name = Path(file.filename or "upload").name
+    ctype = (file.content_type or "").lower()
+    suffix = Path(name).suffix.lower()
+    if ctype not in ALLOWED_TYPES and suffix not in SAFE_MEDIA:
+        raise HTTPException(415, "Only PDF, PNG and JPG files are accepted.")
+    data = await file.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "That file is larger than 10 MB.")
+    if not data:
+        raise HTTPException(400, "That file is empty.")
+    key = request.headers.get("Idempotency-Key")
+    return _queue(name, data, key)
+
+
+@app.get("/api/invoices")
+def list_invoices():
+    return store.list_all()
+
+
+@app.get("/api/invoices/{invoice_id}")
+def get_invoice(invoice_id: int):
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    return rec
+
+
+@app.get("/api/invoices/{invoice_id}/file")
+def get_file(invoice_id: int):
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    data_dir = Path(settings.DATA_DIR)
+    matches = sorted(data_dir.glob(f"{rec['file_hash']}_*"))
+    if not matches:
+        raise HTTPException(404, "File not stored")
+    media = SAFE_MEDIA.get(matches[0].suffix.lower(), "application/octet-stream")
+    return FileResponse(str(matches[0]), media_type=media)
+
+
+@app.get("/api/health")
+def health():
+    from app.extract import gateway, gemini
+
+    return {
+        "ok": True,
+        "engines": {
+            "gateway": gateway.available(),
+            "gemini": gemini.available(),
+            "local": True,
+        },
+        "queue": store.queue_counts(),
+        "workers": settings.WORKER_COUNT,
+        "model": settings.GATEWAY_MODEL if gateway.available() else "local-ocr",
+    }
+
+
+@app.get("/api/metrics")
+def metrics():
+    rows = store.list_all()
+    by_status: dict[str, int] = {}
+    by_engine: dict[str, int] = {}
+    for r in rows:
+        by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+        engine = (r.get("extraction") or {}).get("engine") or "none"
+        by_engine[engine] = by_engine.get(engine, 0) + 1
+    decided = sum(1 for r in rows if r.get("decision"))
+    return {
+        "invoices": len(rows),
+        "by_status": by_status,
+        "by_engine": by_engine,
+        "decided": decided,
+        "queue": store.queue_counts(),
+    }
+
+
+@app.get("/api/samples")
+def list_samples():
+    here = Path(__file__).resolve()
+    cands = [r / "samples" for r in (here.parents[2], Path("/srv"))]
+    folder = next((p for p in cands if p.is_dir()), None)
+    if folder is None:
+        return []
+    return [
+        {"name": p.name, "bytes": p.stat().st_size}
+        for p in sorted(folder.iterdir())
+        if p.suffix.lower() in (".pdf", ".png", ".jpg", ".jpeg")
+    ]
+
+
+@app.post("/api/invoices/sample", status_code=202)
+def upload_sample(body: dict | None = None):
+    name = str((body or {}).get("name", "clean.pdf"))
+    if "/" in name or ".." in name:
+        raise HTTPException(400, "bad sample name")
+    here = Path(__file__).resolve()
+    roots = (here.parents[2], Path("/srv"))
+    cand = next(
+        (r / "samples" / name for r in roots if (r / "samples" / name).is_file()), None
+    )
+    if cand is None:
+        raise HTTPException(404, f"Sample {name} not found")
+    return _queue(name, cand.read_bytes(), None)
+
+
+@app.patch("/api/invoices/{invoice_id}")
+def patch_invoice(invoice_id: int, body: PatchBody):
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    if rec["status"] == "processing":
+        raise HTTPException(409, "This invoice is still being read.")
+    if rec["decision"]:
+        raise HTTPException(409, "This invoice has already been decided.")
+    ex = dict(rec["extraction"])
+    edits = list(rec["edits"])
+    numeric = {"subtotal", "vat_amount", "total"}
+    for k, v in body.fields.items():
+        if k not in ex or k == "duplicate_of":
+            continue
+        if k in numeric and v not in (None, ""):
+            try:
+                v = float(str(v).replace("£", "").replace(",", "").strip())
+            except ValueError:
+                pass
+        if ex.get(k) != v:
+            edits.append({"field": k, "from": ex.get(k), "to": v, "note": body.note})
+        ex[k] = v
+    with store.DUPLICATE_LOCK:
+        results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
+        return store.update(invoice_id, status, ex, results, edits, rec["decision"])
+
+
+@app.post("/api/invoices/{invoice_id}/recheck")
+def recheck_invoice(invoice_id: int):
+    """Re-run deterministic checks on the stored extraction, no model call."""
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    if rec["status"] == "processing":
+        raise HTTPException(409, "This invoice is still being read.")
+    if rec["decision"]:
+        raise HTTPException(409, "This invoice has already been decided.")
+    ex = dict(rec["extraction"])
+    with store.DUPLICATE_LOCK:
+        results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
+        return store.update(
+            invoice_id, status, ex, results, rec["edits"], rec["decision"]
+        )
+
+
+@app.post("/api/invoices/{invoice_id}/decision")
+def decide(invoice_id: int, body: DecisionBody):
+    if body.decision not in ("approved", "rejected"):
+        raise HTTPException(400, "decision must be approved or rejected")
+    if body.decision == "rejected" and not body.reason.strip():
+        raise HTTPException(422, "Rejecting needs a reason.")
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    if rec["status"] == "processing":
+        raise HTTPException(409, "This invoice is still being read.")
+    if rec["decision"]:
+        raise HTTPException(409, "This invoice has already been decided.")
+    if (
+        body.decision == "approved"
+        and rec["status"] == "blocked"
+        and not (body.override and body.reason)
+    ):
+        raise HTTPException(422, "Blocked invoice needs override=true with a reason.")
+    decision = {
+        "decision": body.decision,
+        "reason": body.reason,
+        "override": body.override,
+    }
+    return store.update(
+        invoice_id,
+        rec["status"],
+        rec["extraction"],
+        rec["checks"],
+        rec["edits"],
+        decision,
+    )
+
+
+_here = Path(__file__).resolve()
+dist = next(
+    (
+        p
+        for p in (
+            _here.parent.parent.parent / "frontend" / "dist",
+            Path("/srv/frontend/dist"),
+        )
+        if p.is_dir()
+    ),
+    None,
+)
+if dist is not None:
+    app.mount("/", StaticFiles(directory=str(dist), html=True), name="frontend")
+    # ponytail: /api 404s could be swallowed by SPA fallback; APIs are defined above so only unknown paths fall through
+else:
+
+    @app.get("/")
+    def root():
+        return {"service": "smartdocs-invoice-checker", "status": "ok"}

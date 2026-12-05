@@ -1,0 +1,60 @@
+[
+  {
+    "model": "gemini-3.8-flash",
+    "hits": {
+      "vendor": 9,
+      "invoice_no": 9,
+      "invoice_date": 9,
+      "total": 9,
+      "vat_amount": 9
+    },
+    "field_score": 45,
+    "field_total": 45,
+    "median_seconds": 9.31,
+    "errors": []
+  },
+  {
+    "model": "qwen3-vl-plus",
+    "hits": {
+      "vendor": 9,
+      "invoice_no": 9,
+      "invoice_date": 9,
+      "total": 9,
+      "vat_amount": 9
+    },
+    "field_score": 45,
+    "field_total": 45,
+    "median_seconds": 15.79,
+    "errors": []
+  },
+  {
+    "model": "gemini-4-argon",
+    "hits": {
+      "vendor": 8,
+      "invoice_no": 8,
+      "invoice_date": 7,
+      "total": 8,
+      "vat_amount": 8
+    },
+    "field_score": 39,
+    "field_total": 45,
+    "median_seconds": 14.54,
+    "errors": [
+      "duplicate_same_number.pdf: Could not reach the invoice-reading service."
+    ]
+  },
+  {
+    "model": "local",
+    "hits": {
+      "vendor": 8,
+      "invoice_no": 8,
+      "invoice_date": 8,
+      "total": 8,
+      "vat_amount": 8
+    },
+    "field_score": 40,
+    "field_total": 45,
+    "median_seconds": 0.01,
+    "errors": []
+  }
+]

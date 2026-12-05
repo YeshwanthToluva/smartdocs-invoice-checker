@@ -1,0 +1,161 @@
+"""Checks: pure functions over an invoice dict + sibling invoices."""
+
+from app.checks import (
+    check_arithmetic,
+    check_amount_threshold,
+    check_credit_note,
+    check_dates,
+    check_duplicates,
+    check_low_confidence,
+    check_required_fields,
+    check_vat,
+    normalise_vendor,
+    overall_status,
+)
+
+
+def inv(**kw):
+    base = {
+        "vendor": "Acme Ltd",
+        "invoice_no": "INV-001",
+        "invoice_date": "2026-01-15",
+        "due_date": "2026-02-15",
+        "subtotal": 100.0,
+        "vat_amount": 20.0,
+        "total": 120.0,
+        "currency": "GBP",
+        "supplier_vat_no": "GB123456789",
+        "line_items": [],
+        "is_credit_note": False,
+        "field_confidences": {"vendor": 0.9, "total": 0.9},
+        "engine": "gateway",
+    }
+    base.update(kw)
+    return base
+
+
+def test_normalise_vendor():
+    assert normalise_vendor("Acme Ltd.") == "acme"
+    assert normalise_vendor("ACME Limited") == "acme"
+    assert normalise_vendor("Foo PLC!") == "foo"
+
+
+def test_arithmetic_pass():
+    assert check_arithmetic(inv())["level"] == "pass"
+
+
+def test_arithmetic_fail():
+    r = check_arithmetic(inv(total=130.0))
+    assert r["level"] == "fail" and r["id"] == "arithmetic"
+
+
+def test_arithmetic_tolerance():
+    assert check_arithmetic(inv(total=120.02))["level"] == "pass"
+
+
+def test_required_fields_missing():
+    r = check_required_fields(inv(vendor="", total=None))
+    assert r["level"] == "fail"
+
+
+def test_required_fields_pass():
+    assert check_required_fields(inv())["level"] == "pass"
+
+
+def test_vat_rate_invalid():
+    r = check_vat(inv(vat_amount=15.0))
+    assert r["level"] == "fail"
+
+
+def test_vat_valid_rates():
+    for sub, vat in [(100.0, 0.0), (100.0, 5.0), (100.0, 20.0)]:
+        total = round(sub + vat, 2)
+        assert (
+            check_vat(inv(subtotal=sub, vat_amount=vat, total=total))["level"] == "pass"
+        )
+
+
+def test_vat_no_format():
+    r = check_vat(inv(supplier_vat_no="bogus"))
+    assert r["level"] == "fail"
+
+
+def test_future_date():
+    assert check_dates(inv(invoice_date="2999-01-01"))["level"] == "fail"
+
+
+def test_due_before_invoice():
+    r = check_dates(inv(invoice_date="2026-02-15", due_date="2026-01-15"))
+    assert r["level"] == "fail"
+
+
+def test_old_invoice():
+    assert check_dates(inv(invoice_date="2020-01-01"))["level"] == "warn"
+
+
+def test_duplicate_hard_block_same_number():
+    me = inv()
+    sibs = [dict(me, file_hash="abc")]
+    r = check_duplicates(dict(me, file_hash="xyz"), sibs)
+    assert r["level"] == "fail"
+
+
+def test_duplicate_hard_block_same_hash():
+    me = dict(inv(invoice_no="DIFFERENT"), file_hash="abc")
+    sibs = [dict(inv(invoice_no="OTHER"), file_hash="abc")]
+    assert check_duplicates(me, sibs)["level"] == "fail"
+
+
+def test_duplicate_fuzzy_warn():
+    me = dict(inv(invoice_no="INV-002"), file_hash="h1")
+    sibs = [dict(inv(invoice_no="INV-001", invoice_date="2026-01-20"), file_hash="h2")]
+    assert check_duplicates(me, sibs)["level"] == "warn"
+
+
+def test_duplicate_no_false_positive():
+    me = dict(inv(invoice_no="INV-009", total=999.0), file_hash="h1")
+    sibs = [dict(inv(), file_hash="h2")]
+    assert check_duplicates(me, sibs)["level"] == "pass"
+
+
+def test_low_confidence():
+    assert (
+        check_low_confidence(inv(field_confidences={"total": 0.5}))["level"] == "warn"
+    )
+    assert check_low_confidence(inv(engine="local"))["level"] == "warn"
+    assert check_low_confidence(inv())["level"] == "pass"
+
+
+def test_credit_note():
+    r = check_credit_note(inv(is_credit_note=True, total=-120.0))
+    assert r["level"] == "warn"
+    r2 = check_credit_note(inv(is_credit_note=True, total=120.0))
+    assert r2["level"] == "fail"
+
+
+def test_overall_status():
+    ok = {"id": "x", "level": "pass", "message": "ok"}
+    warn = {"id": "y", "level": "warn", "message": "hmm"}
+    fail = {"id": "z", "level": "fail", "message": "bad"}
+    assert overall_status([ok, ok]) == "ready"
+    assert overall_status([ok, warn]) == "needs_review"
+    assert overall_status([warn, fail]) == "blocked"
+
+
+def test_amount_threshold():
+    assert check_amount_threshold(inv())["level"] == "pass"
+    assert check_amount_threshold(inv(total=12000.0))["level"] == "warn"
+
+
+def test_missing_optional_field_is_not_low_confidence():
+    r = check_low_confidence(
+        inv(due_date=None, field_confidences={"total": 0.9, "due_date": 0.0})
+    )
+    assert r["level"] == "pass"
+
+
+def test_non_gbp_vat_is_warn_not_fail():
+    r = check_vat(
+        inv(currency="USD", supplier_vat_no="31-1234567", vat_amount=25.99)
+    )
+    assert r["level"] == "warn"

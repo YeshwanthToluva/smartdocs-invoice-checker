@@ -1,0 +1,106 @@
+[
+  {
+    "sample": "bad_maths.pdf",
+    "engine": "gateway",
+    "status": "blocked",
+    "expected": "blocked",
+    "vendor": "BrightSpark Electrical Ltd",
+    "total": 1140.0,
+    "fired": [
+      "arithmetic"
+    ],
+    "problems": []
+  },
+  {
+    "sample": "clean.pdf",
+    "engine": "gateway",
+    "status": "ready",
+    "expected": "ready",
+    "vendor": "Acme Facilities Ltd",
+    "total": 1440.0,
+    "fired": [],
+    "problems": []
+  },
+  {
+    "sample": "credit_note.pdf",
+    "engine": "gateway",
+    "status": "needs_review",
+    "expected": "needs_review",
+    "vendor": "Dales Cleaning Services Ltd",
+    "total": -180.0,
+    "fired": [
+      "credit-note"
+    ],
+    "problems": []
+  },
+  {
+    "sample": "duplicate_same_number.pdf",
+    "engine": "gateway",
+    "status": "blocked",
+    "expected": "blocked",
+    "vendor": "Acme Facilities Ltd",
+    "total": 1476.0,
+    "fired": [
+      "duplicates"
+    ],
+    "problems": []
+  },
+  {
+    "sample": "missing_number.pdf",
+    "engine": "gateway",
+    "status": "blocked",
+    "expected": "blocked",
+    "vendor": "Calder Catering Co",
+    "total": 840.0,
+    "fired": [
+      "required-fields"
+    ],
+    "problems": []
+  },
+  {
+    "sample": "multipage.pdf",
+    "engine": "gateway",
+    "status": "ready",
+    "expected": "ready",
+    "vendor": "Northern Office Supplies Ltd",
+    "total": 1718.3,
+    "fired": [],
+    "problems": []
+  },
+  {
+    "sample": "photo.png",
+    "engine": "gateway",
+    "status": "needs_review",
+    "expected": "ready_or_needs_review",
+    "vendor": "WOLDS WINDOW CLEANING LTD",
+    "total": 600.0,
+    "fired": [
+      "low-confidence"
+    ],
+    "problems": []
+  },
+  {
+    "sample": "retyped_number.pdf",
+    "engine": "gateway",
+    "status": "needs_review",
+    "expected": "needs_review",
+    "vendor": "Acme Facilities Ltd",
+    "total": 1440.0,
+    "fired": [
+      "duplicates"
+    ],
+    "problems": []
+  },
+  {
+    "sample": "vat_mismatch.pdf",
+    "engine": "gateway",
+    "status": "blocked",
+    "expected": "blocked",
+    "vendor": "Pennine Plumbing Supplies Ltd",
+    "total": 2300.0,
+    "fired": [
+      "vat-rate"
+    ],
+    "problems": []
+  }
+]

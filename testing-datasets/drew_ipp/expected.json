@@ -1,0 +1,236 @@
+{
+  "clean-us-clean-simple": {
+    "file": "documents/clean-us-clean-simple.pdf",
+    "category": "clean",
+    "description": "US invoice 'us_clean_simple': Three items, sales tax, no shipping or discount.",
+    "vendor": "Acme Industrial Supply Co",
+    "invoice_no": "ACM-100145",
+    "invoice_date": "2024-03-12",
+    "due_date": null,
+    "currency": "USD",
+    "subtotal": 346.5,
+    "vat_amount": 25.99,
+    "total": 372.49,
+    "is_credit_note": false,
+    "line_amounts": [
+      194.0,
+      64.0,
+      88.5
+    ]
+  },
+  "clean-gb-mono-plain": {
+    "file": "documents/clean-gb-mono-plain.pdf",
+    "category": "clean",
+    "description": "UK supplier, typewriter font, no table lines.",
+    "vendor": "Mersey Office Supplies Ltd",
+    "invoice_no": "IN0003904",
+    "invoice_date": "2025-08-08",
+    "due_date": "2025-09-07",
+    "currency": "GBP",
+    "subtotal": 12491.95,
+    "vat_amount": 2498.39,
+    "total": 14990.34,
+    "is_credit_note": false,
+    "line_amounts": [
+      1618.11,
+      3134.32,
+      1545.9,
+      6193.62
+    ]
+  },
+  "currency-usd-1": {
+    "file": "documents/currency-usd-1.pdf",
+    "category": "currency",
+    "description": "USD invoice, amounts printed with '$'.",
+    "vendor": "Ironbridge Tyre & Parts Co",
+    "invoice_no": "F-26-6054",
+    "invoice_date": "2025-11-11",
+    "due_date": null,
+    "currency": "USD",
+    "subtotal": 30850.98,
+    "vat_amount": 1928.19,
+    "total": 32779.17,
+    "is_credit_note": false,
+    "line_amounts": [
+      1787.06,
+      5392.01,
+      759.66,
+      22912.25
+    ]
+  },
+  "tax-exclusive-vat-column-za": {
+    "file": "documents/tax-exclusive-vat-column-za.pdf",
+    "category": "tax",
+    "description": "VAT-exclusive prices with a VAT % column per line.",
+    "vendor": "Vaalrand Packaging (Pty) Ltd",
+    "invoice_no": "TN-6058",
+    "invoice_date": "2025-12-17",
+    "due_date": "2026-02-15",
+    "currency": "ZAR",
+    "subtotal": 13838.26,
+    "vat_amount": 2075.74,
+    "total": 15914.0,
+    "is_credit_note": false,
+    "line_amounts": [
+      8466.39,
+      189.77,
+      1950.48,
+      992.24,
+      2239.38
+    ]
+  },
+  "credit-note-minus-za": {
+    "file": "documents/credit-note-minus-za.pdf",
+    "category": "credit",
+    "description": "CREDIT NOTE, negatives printed as 'minus'.",
+    "vendor": "Suidkus Packaging (Pty) Ltd",
+    "invoice_no": "CN-2026-0933",
+    "invoice_date": "2026-02-28",
+    "due_date": null,
+    "currency": "ZAR",
+    "subtotal": 7010.28,
+    "vat_amount": 1051.54,
+    "total": 8061.82,
+    "is_credit_note": true,
+    "line_amounts": [
+      5209.6,
+      1800.68
+    ]
+  },
+  "multipage-2p-za-1": {
+    "file": "documents/multipage-2p-za-1.pdf",
+    "category": "multipage",
+    "description": "2 pages, 20 lines continuing across pages, totals on the last page.",
+    "vendor": "Highveld Engineering Supplies (Pty) Ltd",
+    "invoice_no": "IN0021022",
+    "invoice_date": "2026-05-04",
+    "due_date": "2026-07-03",
+    "currency": "ZAR",
+    "subtotal": 25083.76,
+    "vat_amount": 3762.56,
+    "total": 28846.32,
+    "is_credit_note": false,
+    "line_amounts": [
+      1370.53,
+      1813.11,
+      1394.5,
+      397.36,
+      956.04,
+      754.18,
+      261.88,
+      3172.32,
+      729.0,
+      336.27,
+      335.04,
+      170.88,
+      2131.2,
+      694.16,
+      310.03,
+      441.3,
+      509.34,
+      5186.5,
+      2306.28,
+      1813.84
+    ]
+  },
+  "freight-carrier-us-1": {
+    "file": "documents/freight-carrier-us-1.pdf",
+    "category": "freight",
+    "description": "Carrier invoice Felixstowe - Leeds: linehaul, fuel surcharge %, accessorials.",
+    "vendor": "Redwood Line Haul Co",
+    "invoice_no": "2026/4214",
+    "invoice_date": "2026-05-01",
+    "due_date": "2026-05-31",
+    "currency": "USD",
+    "subtotal": 1376.99,
+    "vat_amount": 122.21,
+    "total": 1499.2,
+    "is_credit_note": false,
+    "line_amounts": [
+      940.08,
+      169.21,
+      28.65,
+      118.07,
+      120.98
+    ]
+  },
+  "scan-grayscale-scan-mild": {
+    "file": "documents/scan-grayscale-scan-mild.png",
+    "category": "scan",
+    "description": "UK invoice -> grayscale scan (mild).",
+    "vendor": "Wolds Workshop Supplies plc",
+    "invoice_no": "050179",
+    "invoice_date": "2025-08-02",
+    "due_date": "2025-09-01",
+    "currency": "GBP",
+    "subtotal": 14953.29,
+    "vat_amount": 2990.66,
+    "total": 17943.95,
+    "is_credit_note": false,
+    "line_amounts": [
+      3737.0,
+      4002.84,
+      3536.0,
+      3677.45
+    ]
+  },
+  "photo-perspective-mild": {
+    "file": "documents/photo-perspective-mild.jpg",
+    "category": "photo",
+    "description": "SA tax invoice -> perspective (mild).",
+    "vendor": "Suidkus Workshop Supplies (Pty) Ltd",
+    "invoice_no": "IN0084778",
+    "invoice_date": "2025-08-02",
+    "due_date": "2025-08-16",
+    "currency": "ZAR",
+    "subtotal": 11332.71,
+    "vat_amount": 1699.91,
+    "total": 13032.62,
+    "is_credit_note": false,
+    "line_amounts": [
+      2539.08,
+      3835.25,
+      2167.62,
+      2790.76
+    ]
+  },
+  "handwritten-invoice-book-neat-1": {
+    "file": "documents/handwritten-invoice-book-neat-1.jpg",
+    "category": "handwritten",
+    "description": "Pre-printed cash invoice book filled in by hand (neat handwriting).",
+    "vendor": "Etosha Gate Office Supplies (Pty) Ltd",
+    "invoice_no": "2431",
+    "invoice_date": "2025-07-24",
+    "due_date": "2025-09-22",
+    "currency": "NAD",
+    "subtotal": 24476.08,
+    "vat_amount": 3671.41,
+    "total": 28147.49,
+    "is_credit_note": false,
+    "line_amounts": [
+      1006.58,
+      3239.39,
+      20230.11
+    ]
+  },
+  "hard-multiple-invoices-2": {
+    "file": "documents/hard-multiple-invoices-2.pdf",
+    "category": "hard",
+    "description": "2 different invoices scanned into one PDF.",
+    "vendor": "Klipspruit Industrial Supply CC",
+    "invoice_no": "IN0096554",
+    "invoice_date": "2025-06-12",
+    "due_date": null,
+    "currency": "ZAR",
+    "subtotal": 27650.77,
+    "vat_amount": 4147.62,
+    "total": 31798.39,
+    "is_credit_note": false,
+    "line_amounts": [
+      22170.15,
+      939.96,
+      2324.98,
+      2215.68
+    ]
+  }
+}

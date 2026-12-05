@@ -1,0 +1,284 @@
+"""SQLite store: invoices, a durable job queue, and one duplicate lock."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from pathlib import Path
+
+from app.config import settings
+
+# Duplicate detection reads siblings then writes a verdict. Two workers can race
+# on the same vendor/number, so the whole check-and-save is serialised. It is a
+# single process, so a lock is the honest boundary; a multi-process deployment
+# would move this to a unique key in the database.
+DUPLICATE_LOCK = threading.Lock()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename TEXT NOT NULL,
+    file_hash TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'needs_review',
+    extraction TEXT NOT NULL DEFAULT '{}',
+    checks_json TEXT NOT NULL DEFAULT '[]',
+    edits TEXT NOT NULL DEFAULT '[]',
+    decision TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    invoice_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    error TEXT,
+    stage TEXT NOT NULL DEFAULT 'queued',
+    idempotency_key TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    started_at TEXT,
+    finished_at TEXT,
+    next_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_queue ON jobs(status, next_at, id);
+CREATE INDEX IF NOT EXISTS idx_invoices_hash ON invoices(file_hash);
+CREATE INDEX IF NOT EXISTS idx_invoices_created ON invoices(created_at);
+"""
+
+
+_initialized = False
+_init_lock = threading.Lock()
+
+
+def _db() -> sqlite3.Connection:
+    global _initialized
+    Path(settings.DATA_DIR).mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(Path(settings.DATA_DIR) / "invoices.db"), timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=5000")
+    if not _initialized:
+        with _init_lock:
+            if not _initialized:
+                conn.execute("PRAGMA journal_mode=WAL")
+                conn.executescript(SCHEMA)
+                columns = [c[1] for c in conn.execute("PRAGMA table_info(jobs)")]
+                if "stage" not in columns:
+                    conn.execute(
+                        "ALTER TABLE jobs ADD COLUMN stage TEXT NOT NULL DEFAULT 'queued'"
+                    )
+                _initialized = True
+    return conn
+
+
+def _row(r: sqlite3.Row) -> dict:
+    ex = json.loads(r["extraction"])
+    return {
+        "id": r["id"],
+        "filename": r["filename"],
+        "file_hash": r["file_hash"],
+        "status": r["status"],
+        "extraction": ex,
+        "vendor": ex.get("vendor"),
+        "invoice_no": ex.get("invoice_no"),
+        "total": ex.get("total"),
+        "currency": ex.get("currency"),
+        "duplicate_of": ex.get("duplicate_of"),
+        "checks": json.loads(r["checks_json"]),
+        "edits": json.loads(r["edits"]),
+        "decision": json.loads(r["decision"]) if r["decision"] else None,
+        "created_at": r["created_at"],
+    }
+
+
+def insert(
+    filename: str, file_hash: str, status: str, extraction: dict, checks: list[dict]
+) -> dict:
+    with _db() as conn:
+        cur = conn.execute(
+            "INSERT INTO invoices (filename, file_hash, status, extraction, checks_json)"
+            " VALUES (?,?,?,?,?)",
+            (filename, file_hash, status, json.dumps(extraction), json.dumps(checks)),
+        )
+        row = conn.execute(
+            "SELECT * FROM invoices WHERE id=?", (cur.lastrowid,)
+        ).fetchone()
+    return _row(row)
+
+
+def create_pending(filename: str, file_hash: str, idempotency_key: str | None = None):
+    """Create an invoice and its queued job in one transaction."""
+    with _db() as conn:
+        cur = conn.execute(
+            "INSERT INTO invoices (filename, file_hash, status) VALUES (?,?,'processing')",
+            (filename, file_hash),
+        )
+        invoice_id = cur.lastrowid
+        jcur = conn.execute(
+            "INSERT INTO jobs (invoice_id, idempotency_key) VALUES (?,?)",
+            (invoice_id, idempotency_key),
+        )
+        job_id = jcur.lastrowid
+        row = conn.execute(
+            "SELECT * FROM invoices WHERE id=?", (invoice_id,)
+        ).fetchone()
+    return _row(row), job_id
+
+
+def job_for_key(key: str) -> dict | None:
+    if not key:
+        return None
+    with _db() as conn:
+        r = conn.execute(
+            "SELECT * FROM jobs WHERE idempotency_key=?", (key,)
+        ).fetchone()
+    return dict(r) if r else None
+
+
+def claim_next_job() -> dict | None:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE status='queued'"
+            " AND (next_at IS NULL OR next_at <= datetime('now'))"
+            " ORDER BY id LIMIT 1"
+        ).fetchone()
+        if not row:
+            conn.rollback()
+            return None
+        conn.execute(
+            "UPDATE jobs SET status='running', stage='extracting', attempts=attempts+1,"
+            " started_at=datetime('now') WHERE id=?",
+            (row["id"],),
+        )
+        conn.commit()
+        job = dict(row)
+        job["attempts"] = row["attempts"] + 1
+        return job
+    finally:
+        conn.close()
+
+
+def set_job_stage(job_id: int, stage: str) -> None:
+    with _db() as conn:
+        conn.execute("UPDATE jobs SET stage=? WHERE id=?", (stage, job_id))
+
+
+def finish_job(job_id: int, status: str, error: str | None = None) -> None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE jobs SET status=?, stage=?, error=?, finished_at=datetime('now')"
+            " WHERE id=?",
+            (status, "done" if status == "done" else "dead", error, job_id),
+        )
+
+
+def requeue_job(job_id: int, error: str, delay_seconds: int = 2) -> None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE jobs SET status='queued', stage='retrying', error=?,"
+            " next_at=datetime('now', ?) WHERE id=?",
+            (error, f"+{delay_seconds} seconds", job_id),
+        )
+
+
+def set_invoice_result(
+    invoice_id: int, status: str, extraction: dict, checks: list[dict]
+) -> None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE invoices SET status=?, extraction=?, checks_json=? WHERE id=?",
+            (status, json.dumps(extraction), json.dumps(checks), invoice_id),
+        )
+
+
+def job_for_invoice(invoice_id: int) -> dict | None:
+    with _db() as conn:
+        r = conn.execute(
+            "SELECT id, status, stage, attempts, max_attempts, error, created_at"
+            " FROM jobs WHERE invoice_id=? ORDER BY id DESC LIMIT 1",
+            (invoice_id,),
+        ).fetchone()
+    return dict(r) if r else None
+
+
+def list_all() -> list[dict]:
+    with _db() as conn:
+        return [
+            _row(r) for r in conn.execute("SELECT * FROM invoices ORDER BY id DESC")
+        ]
+
+
+def get(invoice_id: int) -> dict | None:
+    with _db() as conn:
+        r = conn.execute("SELECT * FROM invoices WHERE id=?", (invoice_id,)).fetchone()
+    if not r:
+        return None
+    rec = _row(r)
+    rec["job"] = job_for_invoice(invoice_id)
+    return rec
+
+
+def siblings(exclude_id: int) -> list[dict]:
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT id, file_hash, extraction FROM invoices"
+            " WHERE id != ? AND status != 'processing'",
+            (exclude_id,),
+        ).fetchall()
+    out = []
+    for r in rows:
+        try:
+            ex = json.loads(r["extraction"])
+        except ValueError:
+            continue
+        ex["file_hash"] = r["file_hash"]
+        ex["id"] = r["id"]
+        out.append(ex)
+    return out
+
+
+def update(
+    invoice_id: int,
+    status: str,
+    extraction: dict,
+    checks: list[dict],
+    edits: list[dict],
+    decision: dict | None = None,
+) -> dict | None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE invoices SET status=?, extraction=?, checks_json=?, edits=?, decision=?"
+            " WHERE id=?",
+            (
+                status,
+                json.dumps(extraction),
+                json.dumps(checks),
+                json.dumps(edits),
+                json.dumps(decision) if decision else None,
+                invoice_id,
+            ),
+        )
+        r = conn.execute("SELECT * FROM invoices WHERE id=?", (invoice_id,)).fetchone()
+    return _row(r) if r else None
+
+
+def requeue_stale(minutes: int = 10) -> int:
+    with _db() as conn:
+        cur = conn.execute(
+            "UPDATE jobs SET status='queued', stage='retrying', error='Worker restarted during processing'"
+            " WHERE status='running' AND started_at < datetime('now', ?)",
+            (f"-{minutes} minutes",),
+        )
+        return cur.rowcount
+
+
+def queue_counts() -> dict:
+    with _db() as conn:
+        rows = conn.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status")
+        counts = {r["status"]: r["n"] for r in rows}
+    counts["queued"] = counts.get("queued", 0)
+    counts["running"] = counts.get("running", 0)
+    counts["dead"] = counts.get("dead", 0)
+    return counts

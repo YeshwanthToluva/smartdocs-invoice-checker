@@ -1,0 +1,53 @@
+{
+  "id": "syn-inv-0001",
+  "layout": "classic",
+  "country": "AU",
+  "date_format": "long",
+  "num_line_items": 4,
+  "ocr_text": "TAX INVOICE\nFoxglove Print & Media Ltd\n1400 Industrial Pkwy, Melbourne, VIC 3537, AU\n\nInvoice Number: INV-58877\nDate: 24 November 2025\nDue: 24 December 2025\nTerms: Net 30\n\nBill To:\nNorthgate Electrical Pvt. Ltd.\nAttn: Elena Iyer\n3193 Mill Road, Leeds BS1 7XN, UK\n\nDescription                                Qty    Unit Price        Amount\nPallet wrap film 500mm                      21         10.60        222.60\nCalibration service                          2        127.23        254.46\nFreight charge, LTL                          5        339.79      1,698.95\nForklift rental, per day                     6        231.95      1,391.70\n\n                                                    Subtotal    A$3,567.71\n                                                   GST (10%)      A$356.77\n                                                 Balance Due    A$3,924.48\n\nThank you for your business.",
+  "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Georgia,serif;color:#222;max-width:780px;margin:32px auto;padding:24px\"><h1>TAX INVOICE</h1><h2>Foxglove Print &amp; Media Ltd</h2><p>1400 Industrial Pkwy, Melbourne, VIC 3537, AU</p><p>Invoice Number: <b>INV-58877</b><br>Date: 24 November 2025<br>Due: 24 December 2025<br>Terms: Net 30</p><h3>Bill To</h3><p>Northgate Electrical Pvt. Ltd.<br>Attn: Elena Iyer<br>3193 Mill Road, Leeds BS1 7XN, UK</p><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody><tr><td>Pallet wrap film 500mm</td><td style=\"text-align:right\">21</td><td style=\"text-align:right\">10.60</td><td style=\"text-align:right\">222.60</td></tr><tr><td>Calibration service</td><td style=\"text-align:right\">2</td><td style=\"text-align:right\">127.23</td><td style=\"text-align:right\">254.46</td></tr><tr><td>Freight charge, LTL</td><td style=\"text-align:right\">5</td><td style=\"text-align:right\">339.79</td><td style=\"text-align:right\">1,698.95</td></tr><tr><td>Forklift rental, per day</td><td style=\"text-align:right\">6</td><td style=\"text-align:right\">231.95</td><td style=\"text-align:right\">1,391.70</td></tr></tbody></table><p style=\"text-align:right\">Subtotal: A$3,567.71<br>GST (10%): A$356.77<br><b>Balance Due: A$3,924.48</b></p><p>Thank you for your business.</p></body></html>",
+  "labels": {
+    "entities": {
+      "invoice_number": "INV-58877",
+      "date": "2025-11-24",
+      "due_date": "2025-12-24",
+      "vendor_name": "Foxglove Print & Media Ltd",
+      "vendor_address": "1400 Industrial Pkwy, Melbourne, VIC 3537, AU",
+      "bill_to_name": "Northgate Electrical Pvt. Ltd.",
+      "bill_to_address": "3193 Mill Road, Leeds BS1 7XN, UK",
+      "po_number": null,
+      "payment_terms": "Net 30",
+      "currency": "AUD",
+      "subtotal": "3,567.71",
+      "tax_rate": 10,
+      "tax_amount": "356.77",
+      "total_amount": "3,924.48"
+    },
+    "line_items": [
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 21,
+        "unit_price": "10.60",
+        "total": "222.60"
+      },
+      {
+        "description": "Calibration service",
+        "quantity": 2,
+        "unit_price": "127.23",
+        "total": "254.46"
+      },
+      {
+        "description": "Freight charge, LTL",
+        "quantity": 5,
+        "unit_price": "339.79",
+        "total": "1,698.95"
+      },
+      {
+        "description": "Forklift rental, per day",
+        "quantity": 6,
+        "unit_price": "231.95",
+        "total": "1,391.70"
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from datetime import date
+
+from pydantic import BaseModel, Field
+
+
+class LineItem(BaseModel):
+    description: str = ""
+    qty: float = 1
+    unit_price: float | None = None
+    amount: float | None = None
+
+
+class InvoiceExtraction(BaseModel):
+    vendor: str | None = None
+    invoice_no: str | None = None
+    invoice_date: date | None = None
+    due_date: date | None = None
+    po_number: str | None = None
+    subtotal: float | None = None
+    vat_amount: float | None = None
+    total: float | None = None
+    currency: str = "GBP"
+    supplier_vat_no: str = ""
+    line_items: list[LineItem] = Field(default_factory=list)
+    is_credit_note: bool = False
+    field_confidences: dict[str, float] = Field(default_factory=dict)
+    engine: str = "none"
+    engine_note: str = ""
+    raw_text: str = ""
+
+    @property
+    def needs_review(self) -> bool:
+        scores = [v for v in self.field_confidences.values() if v is not None]
+        avg = sum(scores) / len(scores) if scores else 0.0
+        return avg < 0.75 or self.total is None or self.engine == "local"
+
+
+class ExtractionError(Exception):
+    def __init__(self, message: str, *, cause: Exception | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.cause = cause

@@ -1,0 +1,92 @@
+{
+  "clean.pdf": {
+    "description": "Clean single-page invoice, 20% VAT, all fields present",
+    "vendor": "Acme Facilities Ltd",
+    "invoice_no": "INV-1043",
+    "invoice_date": "2026-11-03",
+    "total": 1440.0,
+    "vat_amount": 240.0,
+    "expect_status": "ready",
+    "expect_checks": []
+  },
+  "duplicate_same_number.pdf": {
+    "description": "Same vendor and invoice number as clean.pdf (the double-payment case)",
+    "vendor": "Acme Facilities Ltd",
+    "invoice_no": "INV-1043",
+    "invoice_date": "2026-11-10",
+    "total": 1476.0,
+    "vat_amount": 246.0,
+    "expect_status": "blocked",
+    "expect_checks": ["duplicates"]
+  },
+  "retyped_number.pdf": {
+    "description": "Retyped number INV-1043B, same vendor and total within 30 days",
+    "vendor": "Acme Facilities Ltd",
+    "invoice_no": "INV-1043B",
+    "invoice_date": "2026-11-20",
+    "total": 1440.0,
+    "vat_amount": 240.0,
+    "expect_status": "needs_review",
+    "expect_checks": ["duplicates"]
+  },
+  "bad_maths.pdf": {
+    "description": "Line items sum to 900 but subtotal says 950",
+    "vendor": "BrightSpark Electrical Ltd",
+    "invoice_no": "INV-2201",
+    "invoice_date": "2026-11-06",
+    "total": 1140.0,
+    "vat_amount": 190.0,
+    "expect_status": "blocked",
+    "expect_checks": ["arithmetic"]
+  },
+  "vat_mismatch.pdf": {
+    "description": "VAT is 15% of the net amount, not an allowed UK rate",
+    "vendor": "Pennine Plumbing Supplies Ltd",
+    "invoice_no": "INV-5510",
+    "invoice_date": "2026-11-09",
+    "total": 2300.0,
+    "vat_amount": 300.0,
+    "expect_status": "blocked",
+    "expect_checks": ["vat-rate"]
+  },
+  "missing_number.pdf": {
+    "description": "No invoice number on the document",
+    "vendor": "Calder Catering Co",
+    "invoice_no": null,
+    "invoice_date": "2026-11-15",
+    "total": 840.0,
+    "vat_amount": 140.0,
+    "expect_status": "blocked",
+    "expect_checks": ["required-fields"]
+  },
+  "photo.png": {
+    "description": "Rotated/noisy phone photo; readable but low confidence",
+    "vendor": "Wolds Window Cleaning Ltd",
+    "invoice_no": "INV-0712",
+    "invoice_date": "2026-11-18",
+    "total": 600.0,
+    "vat_amount": 100.0,
+    "expect_status": "ready_or_needs_review",
+    "expect_checks": []
+  },
+  "multipage.pdf": {
+    "description": "Two-page invoice; totals appear on page 2",
+    "vendor": "Northern Office Supplies Ltd",
+    "invoice_no": "INV-9090",
+    "invoice_date": "2026-11-12",
+    "total": 1718.3,
+    "vat_amount": 286.38,
+    "expect_status": "ready",
+    "expect_checks": []
+  },
+  "credit_note.pdf": {
+    "description": "Credit note with a negative total",
+    "vendor": "Dales Cleaning Services Ltd",
+    "invoice_no": "CN-0301",
+    "invoice_date": "2026-11-22",
+    "total": -180.0,
+    "vat_amount": -30.0,
+    "expect_status": "needs_review",
+    "expect_checks": ["credit-note"]
+  }
+}

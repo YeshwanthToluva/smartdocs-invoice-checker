@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SmartDocs">
+  <rect width="64" height="64" rx="14" fill="#15803d"/>
+  <g fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 13h16l10 10v28H20z"/>
+    <path d="M36 13v10h10"/>
+    <path d="M27 32h14M27 39h8"/>
+    <path d="M33 47l4 4 7-8"/>
+  </g>
+</svg>

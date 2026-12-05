@@ -1,0 +1,614 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Badge, Card, CheckDot, Confidence, EmptyState, StatusBadge } from './ui.jsx'
+
+const api = {
+  async list() { const r = await fetch('/api/invoices'); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async upload(file) {
+    const fd = new FormData(); fd.append('file', file)
+    const r = await fetch('/api/invoices', { method: 'POST', body: fd })
+    if (!r.ok) throw new Error(await r.text()); return r.json()
+  },
+  async sample(name = 'clean.pdf') {
+    const r = await fetch('/api/invoices/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
+    if (!r.ok) throw new Error(await r.text()); return r.json()
+  },
+  async health() { try { const r = await fetch('/api/health'); return r.ok ? await r.json() : null } catch { return null } },
+  async get(id) { const r = await fetch(`/api/invoices/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async patch(id, fields) {
+    const r = await fetch(`/api/invoices/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })
+    if (!r.ok) throw new Error(await r.text()); return r.json()
+  },
+  async decide(id, body) {
+    const r = await fetch(`/api/invoices/${id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!r.ok) throw new Error(await r.text()); return r.json()
+  },
+}
+
+const FIELDS = [
+  ['vendor', 'Vendor'], ['invoice_no', 'Invoice no.'], ['invoice_date', 'Invoice date'],
+  ['due_date', 'Due date'], ['po_number', 'PO number'], ['subtotal', 'Subtotal'],
+  ['vat_amount', 'VAT'], ['total', 'Total'], ['currency', 'Currency'], ['supplier_vat_no', 'Supplier VAT no.'],
+]
+
+const ENGINE_TONE = { gateway: 'green', gemini: 'green', local: 'amber', none: 'red' }
+const THEME_KEY = 'smartdocs-theme'
+
+const fmtMoney = (value, currency = 'GBP') => {
+  if (value === null || value === undefined || value === '') return '—'
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '—'
+  try {
+    return new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: (currency || 'GBP').toUpperCase(),
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(n)
+  } catch {
+    return `${n.toFixed(2)} ${currency || ''}`.trim()
+  }
+}
+
+function applyTheme(mode) {
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  document.documentElement.dataset.theme = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
+}
+
+function useTheme() {
+  const [mode, setMode] = useState(() => localStorage.getItem(THEME_KEY) || 'system')
+  useEffect(() => {
+    localStorage.setItem(THEME_KEY, mode)
+    applyTheme(mode)
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!media) return undefined
+    const onChange = () => { if (mode === 'system') applyTheme('system') }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [mode])
+  return [mode, setMode]
+}
+
+function EnginePill({ engine, note }) {
+  if (!engine) return null
+  const label = engine === 'local' ? 'Read by local OCR — check carefully' : engine === 'none' ? 'Could not read — enter by hand' : `Read by ${engine}`
+  return <span title={note || ''}><Badge tone={ENGINE_TONE[engine] || 'grey'}>{label}</Badge></span>
+}
+
+/* ---------------------------------------------------------------- shell */
+function IconDoc() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M9 9h6M9 13h6M9 17h4" /></svg>
+}
+function IconPlusDoc() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M12 9v6M9 12h6" /></svg>
+}
+function IconMonitor() {
+  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+}
+function IconSun() {
+  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
+}
+function IconMoon() {
+  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z" /></svg>
+}
+function IconHome() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></svg>
+}
+function IconBrand() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 3.5h6.5L19 9v11.5H7z" />
+      <path d="M13.5 3.5V9H19" />
+      <path d="M10 13h6M10 16h3.5" />
+      <path d="M12.5 19.5l1.8 1.8 3-3.2" />
+    </svg>
+  )
+}
+
+function Sidebar({ view, setView, health }) {
+  const engines = health?.engines || {}
+  const modelLabel = health?.model && health.model !== 'local-ocr'
+    ? health.model
+    : engines.gateway ? 'Gateway' : engines.gemini ? 'Gemini' : 'Local OCR'
+  const busy = (health?.queue?.queued || 0) + (health?.queue?.running || 0)
+  const item = (id, title, sub, icon) => (
+    <button type="button" className={`nav-item ${view === id ? 'active' : ''}`} onClick={() => setView(id)}>
+      <span className="nav-icon-box">{icon}</span>
+      <span className="nav-text"><span className="nav-title">{title}</span><span className="nav-sub">{sub}</span></span>
+    </button>
+  )
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-head">
+        <span className="brand-mark">{IconBrand()}</span>
+        <span><span className="brand-name">SmartDocs</span><span className="brand-sub">Invoice checker</span></span>
+      </div>
+      <nav className="nav" aria-label="Main">
+        <div className="nav-group-label">Invoices</div>
+        {item('queue', 'My invoices', 'Queue and decisions', IconDoc())}
+        {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
+      </nav>
+      <div className="sidebar-foot">
+        <div className="foot-title">System</div>
+        <div className="foot-line"><span>Reader</span><strong>{modelLabel}</strong></div>
+        <div className="foot-line"><span>Queue</span><strong>{busy ? `${busy} working` : 'All clear'}</strong></div>
+        <p className="foot-note">Deterministic checks. No auto-approval.</p>
+      </div>
+    </aside>
+  )
+}
+
+function Topbar({ view, onHome, theme, setTheme }) {
+  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : 'My invoices'
+  return (
+    <header className="topbar">
+      <button type="button" className="home-btn" onClick={onHome} aria-label="Go to my invoices">{IconHome()}</button>
+      <nav className="crumbs" aria-label="Breadcrumb"><span>Workspace</span><i>/</i><strong>{crumb}</strong></nav>
+      <div className="topbar-actions">
+        <div className="segmented theme-switch" role="group" aria-label="Theme">
+          {[['system', 'System', IconMonitor], ['light', 'Light', IconSun], ['dark', 'Dark', IconMoon]].map(([mode, label, Icon]) => (
+            <button type="button" key={mode} className={`seg ${theme === mode ? 'on' : ''}`} aria-label={`${label} theme`} title={`${label} theme`} aria-pressed={theme === mode} onClick={() => setTheme(mode)}><Icon /></button>
+          ))}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+/* ---------------------------------------------------------------- upload */
+function Upload({ onDone, onBulk }) {
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [over, setOver] = useState(false)
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const [step, setStep] = useState('read')
+  const send = async (fileList) => {
+    const files = Array.from(fileList || [])
+    if (!files.length) return
+    setBusy(true); setErr(''); setProgress({ done: 0, total: files.length })
+    const results = []
+    let next = 0
+    const worker = async () => {
+      while (next < files.length) {
+        const file = files[next++]
+        try { results.push(await api.upload(file)) }
+        catch (e) { results.push({ error: String(e.message || e) }) }
+        setProgress({ done: results.length, total: files.length })
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, files.length) }, worker))
+    setBusy(false)
+    const failed = results.filter((r) => r.error)
+    if (failed.length) { setErr(`${failed.length} of ${files.length} failed. ${failed[0].error}`); return }
+    if (files.length === 1) onDone(results[0].id)
+    else onBulk?.()
+  }
+  const steps = [
+    {
+      id: 'read', n: '1', title: 'AI reads the page',
+      blurb: 'Vendor, number, dates, VAT, totals and line items, each with a confidence score.',
+      detail: (
+        <>
+          <p className="step-lead">The model is a parser. It never decides whether an invoice is safe.</p>
+          <ul className="rule-list">
+            <li><strong>Primary reader</strong><span>gemini-3.8-flash through the gateway, temperature 0, strict JSON schema.</span></li>
+            <li><strong>Pages</strong><span>Up to 5 pages. Digital PDFs use their text; scans and photos are sent as page images.</span></li>
+            <li><strong>Missing means missing</strong><span>If a field is not legible, it comes back null. The reader is told never to estimate.</span></li>
+            <li><strong>Second opinion</strong><span>qwen3-vl-plus is called only when a required field is missing or confidence is below 75 percent.</span></li>
+            <li><strong>Fallback</strong><span>Gateway, then Gemini direct, then local tesseract. The engine is always shown on review.</span></li>
+          </ul>
+        </>
+      ),
+    },
+    {
+      id: 'check', n: '2', title: 'Deterministic checks decide',
+      blurb: 'Arithmetic, VAT, dates, required fields and duplicates. No model opinion here.',
+      detail: (
+        <>
+          <p className="step-lead">Plain Python runs after the read. Each rule returns pass, warning or fail with a reason.</p>
+          <ul className="rule-list">
+            <li><strong>Required fields</strong><span>Vendor, invoice number, invoice date and total must be present, or the invoice is blocked.</span></li>
+            <li><strong>Arithmetic</strong><span>qty x unit = line amount, lines sum to subtotal, subtotal + VAT = total. Tolerance is 0.02.</span></li>
+            <li><strong>VAT</strong><span>Rate must be 0, 5 or 20 percent. Supplier VAT number must be well formed.</span></li>
+            <li><strong>Dates</strong><span>Not in the future, due date not before the invoice date, not older than 12 months.</span></li>
+            <li><strong>Duplicates</strong><span>Same file hash or same vendor + number blocks. Same vendor + total within 30 days warns.</span></li>
+            <li><strong>Threshold and credit notes</strong><span>Over GBP 10,000 gets a warning. Credit notes are flagged for refund handling.</span></li>
+          </ul>
+        </>
+      ),
+    },
+    {
+      id: 'decide', n: '3', title: 'You approve, correct or block',
+      blurb: 'Every edit is logged. A blocked invoice needs an override and a written reason.',
+      detail: (
+        <>
+          <p className="step-lead">The clerk stays in control. The tool makes the decision faster, not automatic.</p>
+          <ul className="rule-list">
+            <li><strong>Corrections</strong><span>Change any field. Checks re-run on save and the old value is kept in the edit log.</span></li>
+            <li><strong>Approve</strong><span>A ready invoice can be approved without a reason. A blocked one needs an explicit override and a reason.</span></li>
+            <li><strong>Reject</strong><span>Always needs a reason. The decision is recorded once and cannot be repeated.</span></li>
+            <li><strong>No auto-pay</strong><span>Approval records a decision only. Nothing is sent to a payment system.</span></li>
+          </ul>
+        </>
+      ),
+    },
+  ]
+  const active = steps.find((s) => s.id === step) || steps[0]
+  return (
+    <div>
+      <div className="page-head">
+        <div><span className="kicker">Intake</span><h1>New invoice</h1><p className="sub">Drop one invoice or a whole batch. Every file is read, checked and queued independently.</p></div>
+        <div className="page-actions"><span className="scope-pill"><span className="dot" />Up to 3 read at once</span></div>
+      </div>
+      <div className="upload-grid">
+      <Card>
+        <div className={`dropzone ${over ? 'over' : ''}`}
+          onClick={() => document.getElementById('invoice-file')?.click()}
+          onDragOver={(e) => { e.preventDefault(); setOver(true) }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); send(e.dataTransfer.files) }}>
+          <span className="drop-mark" aria-hidden="true" />
+          <strong>{busy ? `Uploading ${progress.done} of ${progress.total}...` : 'Drop invoices here'}</strong>
+          <span className="small muted">PDF, PNG or JPG, up to 10 MB each. Drop several or click to browse.</span>
+          <input id="invoice-file" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple hidden onChange={(e) => send(e.target.files)} />
+        </div>
+        {busy && progress.total ? <div className="upload-progress"><span style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} /></div> : null}
+        {err ? <div className="alert alert-danger mt-3">{err}</div> : null}
+      </Card>
+      <Card title="How an invoice is judged" action={<span className="scope-pill"><span className="dot" />Click a step</span>}>
+        <div className="step-list">
+          {steps.map((s) => (
+            <button type="button" key={s.id} className={`step-btn ${step === s.id ? 'on' : ''}`} onClick={() => setStep(s.id)} aria-expanded={step === s.id}>
+              <span className="step-num">{s.n}</span>
+              <span className="step-copy"><strong>{s.title}</strong><span className="step-blurb">{s.blurb}</span></span>
+              <span className="step-chev" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </div>
+        <div className="step-detail" aria-live="polite">
+          <h3>{active.title}</h3>
+          {active.detail}
+        </div>
+      </Card>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- review */
+function PipelineTracker({ stage = 'extracting' }) {
+  const steps = [
+    { title: 'Extracting line items & totals', detail: 'The vision model reads the page and returns fields, confidence and rows.' },
+    { title: 'Running math, VAT & duplicate checks', detail: 'Deterministic rules. No model opinion in this step.' },
+    { title: 'Preparing human decision', detail: 'Checks are recorded and the review is assembled for you.' },
+  ]
+  const order = ['queued', 'extracting', 'checking', 'preparing']
+  const index = stage === 'retrying' ? 0 : Math.max(0, order.indexOf(stage))
+  const state = (i) => (index > i ? 'done' : index === i ? 'active' : 'pending')
+  return (
+    <Card title="Reading the invoice" action={<span className="scope-pill"><span className="dot" />Live</span>}>
+      <p className="muted small" style={{ marginBottom: 12 }}>This page updates itself. You can leave it open.</p>
+      <ol className="pipeline">
+        {steps.map((s, i) => {
+          const phase = state(i)
+          return (
+            <li className={`pipe-step ${phase}`} key={s.title}>
+              <span className="pipe-mark" aria-hidden="true">
+                {phase === 'done' ? '✓' : phase === 'active' ? <span className="pipe-spinner" /> : i + 1}
+              </span>
+              <span className="pipe-copy"><strong>{s.title}</strong><span>{s.detail}</span></span>
+              <span className="pipe-status">{phase === 'done' ? 'Done' : phase === 'active' ? 'In progress' : 'Pending'}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </Card>
+  )
+}
+
+function DocViewer({ id, filename }) {
+  const [zoom, setZoom] = useState(100)
+  const isImg = /\.(png|jpe?g)$/i.test(filename || '')
+  const url = `/api/invoices/${id}/file`
+  return (
+    <div className="doc-pane">
+      <div className="doc-bar">
+        <span className="doc-name" title={filename}>{filename || 'Invoice'}</span>
+        <div className="doc-tools">
+          {!isImg ? (
+            <>
+              <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label="Zoom out">−</button>
+              <span className="doc-zoom num">{zoom}%</span>
+              <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label="Zoom in">+</button>
+            </>
+          ) : <span className="doc-kind">Image</span>}
+          <a className="doc-open" href={url} target="_blank" rel="noreferrer">Open</a>
+        </div>
+      </div>
+      {isImg
+        ? <img src={url} alt="Invoice preview" />
+        : <iframe title="Invoice preview" src={`${url}#toolbar=0&navpanes=0&zoom=${zoom}`} />}
+    </div>
+  )
+}
+
+function Review({ id, onBack }) {
+  const [inv, setInv] = useState(null); const [err, setErr] = useState('')
+  const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
+  const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
+  const load = useCallback(async () => {
+    try { const d = await api.get(id); setInv(d); setDraft({}) } catch (e) { setErr(String(e.message || e)) }
+  }, [id])
+  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!inv || inv.status !== 'processing') return undefined
+    const timer = setInterval(load, 1500)
+    return () => clearInterval(timer)
+  }, [inv?.status, load])
+  if (err) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
+  if (!inv) return <p className="muted">Loading…</p>
+  if (inv.status === 'processing') {
+    return (
+      <div>
+        <div className="page-head">
+          <div><span className="kicker">Review</span><h1>{inv.filename}</h1><p className="sub">Queued for reading. This page updates itself.</p></div>
+          <div className="row"><StatusBadge status="processing" /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
+        </div>
+        <div className="review-split">
+          <DocViewer id={id} filename={inv.filename} />
+          <PipelineTracker stage={inv.job?.stage} />
+        </div>
+      </div>
+    )
+  }
+  const ex = inv.extraction || {}
+  const conf = ex.field_confidences || {}
+  const editedKeys = new Set((inv.edits || []).flatMap((e) => Object.keys(e.fields || {})))
+  const checks = inv.checks || []
+  const blocked = checks.some((c) => c.level === 'fail')
+  const warns = checks.filter((c) => c.level === 'warn').length
+  const passes = checks.filter((c) => c.level === 'pass').length
+  const fails = checks.filter((c) => c.level === 'fail').length
+  const rank = { fail: 0, warn: 1, pass: 2 }
+  const orderedChecks = [...checks].sort((a, b) => rank[a.level] - rank[b.level])
+  const decided = inv.decision && inv.decision.decision
+  const dirty = Object.keys(draft).length > 0
+  const save = async () => {
+    setSaving(true)
+    try { const d = await api.patch(id, draft); setInv(d); setDraft({}) } catch (e) { setErr(String(e.message || e)) }
+    finally { setSaving(false) }
+  }
+  const decide = async (decision) => {
+    setDeciding(true); setErr('')
+    try { const d = await api.decide(id, { decision, reason: reason || undefined, override }); setInv(d); setReason(''); setOverride(false) }
+    catch (e) { setErr(String(e.message || e)) } finally { setDeciding(false) }
+  }
+  const tone = decided === 'approved' ? 'alert-success' : decided === 'rejected' ? 'alert-danger' : blocked ? 'alert-danger' : warns ? 'alert-warn' : 'alert-success'
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <span className="kicker">Review</span>
+          <h1>{ex.vendor || inv.filename}</h1>
+          <p className="sub">{ex.invoice_no || 'No number'} · <span className="money">{fmtMoney(ex.total, ex.currency)}</span> · uploaded {inv.created_at}</p>
+        </div>
+        <div className="row"><StatusBadge status={decided || inv.status} /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+      <div className={`alert ${tone}`} style={{ marginBottom: 14 }}>
+        <div className="row" style={{ justifyContent: 'space-between', width: '100%' }}>
+          <span>{decided === 'approved' ? 'Approved and recorded.' : decided === 'rejected' ? 'Rejected and recorded.' : blocked ? 'Blocked — a duplicate or a failed check needs a human decision.' : warns ? 'Needs a human look — warnings only, nothing mathematically wrong.' : 'Ready to approve — every check passed.'}</span>
+          <EnginePill engine={ex.engine} note={ex.engine_note} />
+        </div>
+      </div>
+      <div className="review-split">
+        <DocViewer id={id} filename={inv.filename} />
+        <div className="stack">
+          <Card title="Checks" action={<StatusBadge status={blocked ? 'blocked' : warns ? 'needs_review' : 'ready'} />}>
+            <p className="check-summary small muted">{passes} passed · {warns} warning{warns === 1 ? '' : 's'} · {fails} failed</p>
+            {checks.length ? orderedChecks.map((c) => (
+              <div className="check-row" key={c.id}><CheckDot level={c.level} /><span><strong className="check-label">{c.id.replace(/-/g, ' ')}</strong>{c.message}</span></div>
+            )) : <p className="muted small">No checks reported.</p>}
+          </Card>
+          <Card title="Extracted fields" action={dirty ? <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save edits'}</button> : null}>
+            <div className="field-grid">
+              {FIELDS.map(([k, label]) => (
+                <div className="field" key={k}>
+                  <label htmlFor={`f-${k}`}>{label}<Confidence value={conf[k]} />{editedKeys.has(k) || k in draft ? <span className="edited-tag">edited</span> : null}</label>
+                  <input id={`f-${k}`} className={`input ${k in draft ? 'edited' : ''}`} value={draft[k] ?? ex[k] ?? ''}
+                    onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} />
+                </div>
+              ))}
+            </div>
+          </Card>
+          <Card title="Line items">
+            {(ex.line_items || []).length ? (
+              <div className="table-wrap flush"><table className="tbl dense"><thead><tr><th>Description</th><th className="right">Qty</th><th className="right">Unit</th><th className="right">Amount</th><th></th></tr></thead>
+                <tbody>{ex.line_items.map((li, i) => {
+                  const ok = Math.abs((li.qty || 0) * (li.unit_price || 0) - (li.amount || 0)) < 0.02
+                  return <tr key={i}><td data-label="Description">{li.description}</td><td data-label="Qty" className="right num">{li.qty}</td>
+                    <td data-label="Unit" className="right num">{fmtMoney(li.unit_price, ex.currency)}</td><td data-label="Amount" className="right num">{fmtMoney(li.amount, ex.currency)}</td>
+                    <td className="right">{ok ? <span className="tick-ok" title="qty x unit = amount">✓</span> : <span className="tick-bad" title="row maths does not add up">✗</span>}</td></tr>
+                })}</tbody></table></div>
+            ) : <p className="muted small">No line items extracted. The subtotal check still runs.</p>}
+          </Card>
+          <Card title="Decision">
+            <div className="field"><label htmlFor="decision-reason">Reason {blocked || decided ? '' : '(optional)'}</label>
+              <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
+            {blocked ? <label className="row small" style={{ marginBottom: 10 }}><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> Override the blocking checks — this is logged</label> : null}
+            <div className="row">
+              <button type="button" className="btn btn-primary" disabled={deciding || !!decided || inv.status === 'processing' || (blocked && !(override && reason.trim()))} onClick={() => decide('approved')}>Approve</button>
+              <button type="button" className="btn btn-danger" disabled={deciding || !!decided || inv.status === 'processing' || !reason.trim()} onClick={() => decide('rejected')}>Reject</button>
+            </div>
+            {decided ? <p className="small faint mt-2">Already {decided}{inv.decision?.reason ? ` — ${inv.decision.reason}` : ''}.</p>
+              : blocked && !(override && reason.trim()) ? <p className="small faint mt-2">Approve is disabled while a check fails. Tick override and write a reason to proceed.</p>
+              : <p className="small faint mt-2">Rejecting always needs a reason. Approving a clean invoice does not.</p>}
+          </Card>
+          {inv.edits?.length ? (
+            <Card title="Edit history">
+              {inv.edits.map((e, i) => (
+                <div className="edit-row small" key={i}>
+                  {e.field
+                    ? <div><span className="faint">{e.field}</span> changed to <strong>{String(e.to)}</strong>{e.note ? <span className="faint"> · {e.note}</span> : null}</div>
+                    : Object.keys(e.fields || {}).map((k) => <div key={k}><span className="faint">{k}</span> changed to <strong>{String(e.fields[k])}</strong></div>)}
+                </div>
+              ))}
+            </Card>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- queue */
+const FILTERS = [['all', 'All'], ['ready', 'Ready'], ['needs_review', 'In review'], ['blocked', 'Blocked'], ['approved', 'Approved'], ['rejected', 'Rejected']]
+
+function EmptyQueue({ onNew, onSample }) {
+  return (
+    <div className="empty-state">
+      <div className="empty-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 7.5 12 11l8-3.5" />
+          <path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z" />
+          <path d="M12 11v9" />
+        </svg>
+      </div>
+      <span className="kicker">Start here</span>
+      <h3>No invoices in the queue yet</h3>
+      <p>Upload your first supplier invoice. SmartDocs reads it, runs the checks and tells you what is safe to approve.</p>
+      <div className="empty-actions">
+        <button type="button" className="btn btn-primary" onClick={onNew}>Upload your first invoice</button>
+        <button type="button" className="btn" onClick={onSample}>Try a sample</button>
+      </div>
+      <div className="empty-hints">
+        <span>PDF</span><span>PNG</span><span>JPG</span><span className="faint">up to 10 MB each</span>
+      </div>
+    </div>
+  )
+}
+
+function Queue({ onOpen, onNew, refreshKey }) {
+  const [rows, setRows] = useState([]); const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState('all'); const [q, setQ] = useState('')
+  useEffect(() => {
+    setLoading(true)
+    api.list().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false))
+  }, [refreshKey])
+  useEffect(() => {
+    if (!rows.some((r) => r.status === 'processing')) return undefined
+    const timer = setInterval(() => {
+      api.list().then(setRows).catch(() => {})
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [rows])
+  const shown = rows.filter((r) => {
+    const status = r.decision?.decision || r.status
+    if (filter !== 'all' && status !== filter) return false
+    if (!q.trim()) return true
+    const hay = `${r.vendor || ''} ${r.invoice_no || ''} ${r.filename || ''}`.toLowerCase()
+    return hay.includes(q.trim().toLowerCase())
+  })
+  const counts = rows.reduce((acc, r) => { const s = r.decision?.decision || r.status; acc[s] = (acc[s] || 0) + 1; return acc }, {})
+  const trySample = async () => {
+    setErr('')
+    try { const inv = await api.sample('clean.pdf'); onOpen(inv.id) }
+    catch (e) { setErr(String(e.message || e)) }
+  }
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <span className="kicker">Invoice queue</span>
+          <h1>My invoices</h1>
+          <p className="sub">Every invoice you have uploaded, wherever it has reached.</p>
+        </div>
+        <div className="page-actions">
+          <button type="button" className="btn btn-primary" onClick={onNew}>New invoice</button>
+        </div>
+      </div>
+      {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
+      {!loading && rows.length === 0 ? <EmptyQueue onNew={onNew} onSample={trySample} /> : (
+        <>
+          <div className="filter-bar">
+            <input id="queue-search" className="input queue-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search vendor, number or file" aria-label="Search the queue" />
+            <div className="segmented filter-track" role="tablist" aria-label="Filter invoices">
+              {FILTERS.filter(([k]) => k === 'all' || counts[k] || filter === k).map(([k, label]) => (
+                <button type="button" role="tab" aria-selected={filter === k} key={k} className={`seg ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>
+                  {label}{counts[k] ? <span className="seg-count">{counts[k]}</span> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="tbl req-table">
+              <thead><tr><th>Invoice</th><th>Vendor / document</th><th className="right">Amount</th><th>Status</th><th aria-label="Open"></th></tr></thead>
+              <tbody>
+                {loading ? <tr><td colSpan={5}>Loading…</td></tr>
+                  : shown.length ? shown.map((r) => (
+                    <tr key={r.id} onClick={() => onOpen(r.id)} style={{ cursor: 'pointer' }}>
+                      <td data-label="Invoice">
+                        <span className="req-code num">{r.invoice_no || 'No number'}</span>
+                        <span className="req-file small faint">{r.filename}</span>
+                      </td>
+                      <td data-label="Vendor / document">
+                        <span className="req-vendor">{r.vendor || 'Unread invoice'}</span>
+                        <span className="req-meta small muted">
+                          {[r.extraction?.invoice_date, r.extraction?.po_number].filter(Boolean).join(' · ') || 'No date read'}
+                          {r.duplicate_of ? <> · <button type="button" className="link-btn dup-inline" onClick={(e) => { e.stopPropagation(); onOpen(r.duplicate_of) }}>Duplicate of #{r.duplicate_of}</button></> : null}
+                        </span>
+                      </td>
+                      <td data-label="Amount" className="right money req-amount">{fmtMoney(r.total, r.currency)}</td>
+                      <td data-label="Status"><StatusBadge status={r.decision?.decision || r.status} /></td>
+                      <td className="req-chev" aria-hidden="true">→</td>
+                    </tr>
+                  )) : (
+                    <tr><td colSpan={5}>
+                      <div className="empty-compact">
+                        <strong>No invoice matches this view</strong>
+                        <span className="muted small">Try another filter or clear the search.</span>
+                        <button type="button" className="btn btn-sm" onClick={() => { setQ(''); setFilter('all') }}>Clear filters</button>
+                      </div>
+                    </td></tr>
+                  )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- app */
+export default function App() {
+  const [view, setView] = useState('queue')
+  const [selected, setSelected] = useState(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [health, setHealth] = useState(null)
+  const [theme, setTheme] = useTheme()
+  useEffect(() => { api.health().then(setHealth) }, [view])
+  const open = (id) => { setSelected(id); setView('review') }
+  const goSearch = () => {
+    setView('queue')
+    setRefreshKey((k) => k + 1)
+    setTimeout(() => document.getElementById('queue-search')?.focus(), 60)
+  }
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); goSearch() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  return (
+    <div className="shell">
+      <Sidebar view={view} health={health} setView={(v) => { setView(v); if (v === 'queue') setRefreshKey((k) => k + 1) }} />
+      <div className="main">
+        <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
+        <main className="page">
+          {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
+          {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
+          {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
+        </main>
+      </div>
+    </div>
+  )
+}

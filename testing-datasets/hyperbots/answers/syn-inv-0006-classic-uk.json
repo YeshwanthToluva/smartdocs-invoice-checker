@@ -1,0 +1,53 @@
+{
+  "id": "syn-inv-0006",
+  "layout": "classic",
+  "country": "UK",
+  "date_format": "long",
+  "num_line_items": 4,
+  "ocr_text": "COMMERCIAL INVOICE\nEvergreen Lab Supplies Corp.\n8600 Industrial Pkwy, Bristol LS1 3QT, UK\n\nBill No.: 2025-62949\nInvoice Date: 28 May 2025\nDue: 28 May 2025\nTerms: Due on receipt\n\nBilled To:\nRedstone Logistics LLP\nAttn: Mei Brooks\n6168 Maple Ave, Pune, MH 125729, IN\n\nDescription                                Qty    Unit Price        Amount\nFreight charge, LTL                          2        377.83        755.66\nOn-site maintenance, per hour                8        102.66        821.28\nSafety helmet, class E                      23         31.27        719.21\nPrinter toner cartridge                      4        101.24        404.96\n\n                                                    Subtotal     \u00a32,701.11\n                                                   VAT (20%)       \u00a3540.22\n                                                 Grand Total     \u00a33,241.33\n\nThank you for your business.",
+  "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Georgia,serif;color:#222;max-width:780px;margin:32px auto;padding:24px\"><h1>COMMERCIAL INVOICE</h1><h2>Evergreen Lab Supplies Corp.</h2><p>8600 Industrial Pkwy, Bristol LS1 3QT, UK</p><p>Bill No.: <b>2025-62949</b><br>Invoice Date: 28 May 2025<br>Due: 28 May 2025<br>Terms: Due on receipt</p><h3>Billed To</h3><p>Redstone Logistics LLP<br>Attn: Mei Brooks<br>6168 Maple Ave, Pune, MH 125729, IN</p><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody><tr><td>Freight charge, LTL</td><td style=\"text-align:right\">2</td><td style=\"text-align:right\">377.83</td><td style=\"text-align:right\">755.66</td></tr><tr><td>On-site maintenance, per hour</td><td style=\"text-align:right\">8</td><td style=\"text-align:right\">102.66</td><td style=\"text-align:right\">821.28</td></tr><tr><td>Safety helmet, class E</td><td style=\"text-align:right\">23</td><td style=\"text-align:right\">31.27</td><td style=\"text-align:right\">719.21</td></tr><tr><td>Printer toner cartridge</td><td style=\"text-align:right\">4</td><td style=\"text-align:right\">101.24</td><td style=\"text-align:right\">404.96</td></tr></tbody></table><p style=\"text-align:right\">Subtotal: \u00a32,701.11<br>VAT (20%): \u00a3540.22<br><b>Grand Total: \u00a33,241.33</b></p><p>Thank you for your business.</p></body></html>",
+  "labels": {
+    "entities": {
+      "invoice_number": "2025-62949",
+      "date": "2025-05-28",
+      "due_date": "2025-05-28",
+      "vendor_name": "Evergreen Lab Supplies Corp.",
+      "vendor_address": "8600 Industrial Pkwy, Bristol LS1 3QT, UK",
+      "bill_to_name": "Redstone Logistics LLP",
+      "bill_to_address": "6168 Maple Ave, Pune, MH 125729, IN",
+      "po_number": null,
+      "payment_terms": "Due on receipt",
+      "currency": "GBP",
+      "subtotal": "2,701.11",
+      "tax_rate": 20,
+      "tax_amount": "540.22",
+      "total_amount": "3,241.33"
+    },
+    "line_items": [
+      {
+        "description": "Freight charge, LTL",
+        "quantity": 2,
+        "unit_price": "377.83",
+        "total": "755.66"
+      },
+      {
+        "description": "On-site maintenance, per hour",
+        "quantity": 8,
+        "unit_price": "102.66",
+        "total": "821.28"
+      },
+      {
+        "description": "Safety helmet, class E",
+        "quantity": 23,
+        "unit_price": "31.27",
+        "total": "719.21"
+      },
+      {
+        "description": "Printer toner cartridge",
+        "quantity": 4,
+        "unit_price": "101.24",
+        "total": "404.96"
+      }
+    ]
+  }
+}

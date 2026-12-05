@@ -1,0 +1,41 @@
+{
+  "id": "syn-inv-0003",
+  "layout": "compact",
+  "country": "CA",
+  "date_format": "short",
+  "num_line_items": 2,
+  "ocr_text": "Invoice\nIronleaf Consulting Group Pvt. Ltd.\n8529 Bridge St, Toronto, ON 10457, CA\n\nInvoice Number: SI-2025-13388\nIssued: Apr 4, 2025\nDue Date: Apr 19, 2025\nTerms: Net 15\n\nBill To:\nWestbrook Textiles LLC\nAttn: Arjun Fischer\n3231 Mill Road, Leeds LS6 4QT, UK\n\nDescription                                Qty    Unit Price        Amount\nForklift rental, per day                     6        172.98      1,037.88\nIndustrial degreaser 5L                     90         15.49      1,394.10\n\n                                                    Subtotal   CA$2,431.98\n                                                GST/HST (5%)     CA$121.60\n                                                  Amount Due   CA$2,553.58\n\nThank you for your business.",
+  "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Arial,sans-serif;font-size:12px;color:#333;max-width:780px;margin:32px auto;padding:24px\"><h1>Invoice</h1><h2>Ironleaf Consulting Group Pvt. Ltd.</h2><p>8529 Bridge St, Toronto, ON 10457, CA</p><p>Invoice Number: <b>SI-2025-13388</b><br>Issued: Apr 4, 2025<br>Due Date: Apr 19, 2025<br>Terms: Net 15</p><h3>Bill To</h3><p>Westbrook Textiles LLC<br>Attn: Arjun Fischer<br>3231 Mill Road, Leeds LS6 4QT, UK</p><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody><tr><td>Forklift rental, per day</td><td style=\"text-align:right\">6</td><td style=\"text-align:right\">172.98</td><td style=\"text-align:right\">1,037.88</td></tr><tr><td>Industrial degreaser 5L</td><td style=\"text-align:right\">90</td><td style=\"text-align:right\">15.49</td><td style=\"text-align:right\">1,394.10</td></tr></tbody></table><p style=\"text-align:right\">Subtotal: CA$2,431.98<br>GST/HST (5%): CA$121.60<br><b>Amount Due: CA$2,553.58</b></p><p>Thank you for your business.</p></body></html>",
+  "labels": {
+    "entities": {
+      "invoice_number": "SI-2025-13388",
+      "date": "2025-04-04",
+      "due_date": "2025-04-19",
+      "vendor_name": "Ironleaf Consulting Group Pvt. Ltd.",
+      "vendor_address": "8529 Bridge St, Toronto, ON 10457, CA",
+      "bill_to_name": "Westbrook Textiles LLC",
+      "bill_to_address": "3231 Mill Road, Leeds LS6 4QT, UK",
+      "po_number": null,
+      "payment_terms": "Net 15",
+      "currency": "CAD",
+      "subtotal": "2,431.98",
+      "tax_rate": 5,
+      "tax_amount": "121.60",
+      "total_amount": "2,553.58"
+    },
+    "line_items": [
+      {
+        "description": "Forklift rental, per day",
+        "quantity": 6,
+        "unit_price": "172.98",
+        "total": "1,037.88"
+      },
+      {
+        "description": "Industrial degreaser 5L",
+        "quantity": 90,
+        "unit_price": "15.49",
+        "total": "1,394.10"
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+# API contract
+
+Base path `/api`. All JSON. Money is GBP, 2dp. Dates are `YYYY-MM-DD` or null.
+
+## Lifecycle
+
+`POST` stores the file and returns `202` with an invoice whose status is `processing`.
+A durable job row is queued. A worker reads the file, runs the checks and updates the
+invoice. Clients poll `GET /api/invoices/{id}` until the status is not `processing`.
+
+Statuses: `processing | ready | needs_review | blocked`. The three final statuses are
+derived from the checks: any fail is blocked, else any warn is needs review, else ready.
+
+## Invoice object
+
+```json
+{
+  "id": 12,
+  "filename": "clean.pdf",
+  "file_hash": "sha256-hex",
+  "status": "processing | ready | needs_review | blocked",
+  "created_at": "2026-12-05 10:15:00",
+  "vendor": "Acme Facilities Ltd",
+  "invoice_no": "INV-1043",
+  "total": 1440.0,
+  "currency": "GBP",
+  "duplicate_of": null,
+  "extraction": {
+    "vendor": "Acme Facilities Ltd",
+    "invoice_no": "INV-1043",
+    "invoice_date": "2026-11-03",
+    "due_date": "2026-12-03",
+    "po_number": "PO-7781",
+    "subtotal": 1200.0,
+    "vat_amount": 240.0,
+    "total": 1440.0,
+    "currency": "GBP",
+    "supplier_vat_no": "GB123456789",
+    "line_items": [
+      { "description": "Monthly office cleaning (Oct)", "qty": 1, "unit_price": 800.0, "amount": 800.0 }
+    ],
+    "is_credit_note": false,
+    "field_confidences": { "vendor": 1.0, "total": 1.0 },
+    "engine": "gateway | gemini | local | none",
+    "engine_note": "Read by gemini-3.8-flash. From 2 PDF page(s).",
+    "raw_text": "",
+    "file_hash": "sha256-hex",
+    "duplicate_of": null
+  },
+  "checks": [
+    { "id": "arithmetic", "level": "pass | warn | fail", "message": "Line items, subtotal and VAT agree." }
+  ],
+  "edits": [ { "field": "total", "from": 1200.0, "to": 1440.0, "note": "" } ],
+  "decision": null
+}
+```
+
+`decision` is `null` or `{ "decision": "approved" | "rejected", "reason": "", "override": false }`.
+
+## Check ids
+
+| id | what it decides |
+|---|---|
+| `required-fields` | vendor, invoice no, invoice date and total are present |
+| `arithmetic` | qty x unit = line amount, lines sum to subtotal, subtotal + VAT = total, within 0.02 |
+| `vat-rate` | rate is 0, 5 or 20 percent and the supplier VAT number is well formed |
+| `dates` | real date, not future, due date not before invoice date, not over 12 months old |
+| `duplicates` | same file hash or same vendor + number fails; same vendor + total within 30 days warns |
+| `low-confidence` | a present field below 0.75, or the local OCR engine |
+| `amount-threshold` | over GBP 10,000 warns |
+| `credit-note` | credit notes warn; a positive-total credit note fails |
+
+The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
+
+## Endpoints
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `POST /api/invoices` | multipart `file`, optional `Idempotency-Key` header | Invoice with `status:"processing"`, `202`. Replaying the same key returns the original invoice |
+| `GET /api/invoices` | - | `Invoice[]`, newest first |
+| `GET /api/invoices/{id}` | - | Invoice |
+| `GET /api/invoices/{id}/file` | - | original bytes with a safe content type |
+| `PATCH /api/invoices/{id}` | `{ "fields": { partial fields }, "note": "" }` | Invoice, checks re-run, each changed field logged. `409` while processing or after a decision |
+| `POST /api/invoices/{id}/decision` | `{ "decision": "approved"\|"rejected", "reason": "", "override": false }` | Invoice. Approving a blocked invoice needs `override:true` and a reason. Rejecting always needs a reason. `409` while processing or after a decision |
+| `GET /api/samples` | - | `[{ "name": "clean.pdf", "bytes": 2529 }]` |
+| `POST /api/invoices/sample` | `{ "name": "clean.pdf" }` | Invoice, `202` |
+| `GET /api/health` | - | `{ ok, engines, queue, workers }` |
+| `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
+
+## Queue and jobs
+
+Each upload creates one job row: `queued`, `running`, `done` or `dead`. A job retries
+up to three times with exponential backoff. Jobs left running by a crashed process are
+requeued at startup. The queue lives in SQLite; swapping it for Redis is an adapter, not
+an API change.
+
+## Samples: `samples/expected.json`
+
+```json
+{
+  "clean.pdf": {
+    "description": "Clean single-page invoice",
+    "vendor": "Acme Facilities Ltd",
+    "invoice_no": "INV-1043",
+    "invoice_date": "2026-11-03",
+    "total": 1440.0,
+    "vat_amount": 240.0,
+    "expect_status": "ready",
+    "expect_checks": []
+  }
+}
+```
+
+`scripts/verify.py` uploads samples in alphabetical order, so `clean.pdf` lands before
+the duplicate samples that depend on it, and waits for each job to finish.

@@ -1,0 +1,59 @@
+{
+  "id": "syn-inv-0060",
+  "layout": "ledger",
+  "country": "DE",
+  "date_format": "iso",
+  "num_line_items": 5,
+  "ocr_text": "COMMERCIAL INVOICE\nZenith Components Pvt. Ltd.\n7118 Harbor Rd, Hamburg 68855, DE\n\nBill No.: 92214\nIssued: 2025-11-15\nDue: 2025-11-30\nPO Number: PO-138321\nTerms: Net 15\n\nBilled To:\nOakridge Electrical Corp.\nAttn: Alex Hart\n3273 Industrial Pkwy, Austin, TX 25345, US\n\nDescription                                Qty    Unit Price        Amount\nPrinter toner cartridge                      3         83.66        250.98\nSteel hex bolt M8x40 (pack of 50)           66         15.82      1,044.12\nNitrile gloves, box of 100                  94          7.83        736.02\nCalibration service                          8         99.99        799.92\nPallet wrap film 500mm                      60         13.61        816.60\n\n                                                    Subtotal     \u20ac3,647.64\n                                                   VAT (19%)       \u20ac693.05\n                                                 Balance Due     \u20ac4,340.69\n\nThank you for your business.",
+  "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:'Courier New',monospace;color:#000;max-width:780px;margin:32px auto;padding:24px\"><h1>COMMERCIAL INVOICE</h1><h2>Zenith Components Pvt. Ltd.</h2><p>7118 Harbor Rd, Hamburg 68855, DE</p><p>Bill No.: <b>92214</b><br>Issued: 2025-11-15<br>Due: 2025-11-30<br>PO Number: PO-138321<br>Terms: Net 15</p><h3>Billed To</h3><p>Oakridge Electrical Corp.<br>Attn: Alex Hart<br>3273 Industrial Pkwy, Austin, TX 25345, US</p><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody><tr><td>Printer toner cartridge</td><td style=\"text-align:right\">3</td><td style=\"text-align:right\">83.66</td><td style=\"text-align:right\">250.98</td></tr><tr><td>Steel hex bolt M8x40 (pack of 50)</td><td style=\"text-align:right\">66</td><td style=\"text-align:right\">15.82</td><td style=\"text-align:right\">1,044.12</td></tr><tr><td>Nitrile gloves, box of 100</td><td style=\"text-align:right\">94</td><td style=\"text-align:right\">7.83</td><td style=\"text-align:right\">736.02</td></tr><tr><td>Calibration service</td><td style=\"text-align:right\">8</td><td style=\"text-align:right\">99.99</td><td style=\"text-align:right\">799.92</td></tr><tr><td>Pallet wrap film 500mm</td><td style=\"text-align:right\">60</td><td style=\"text-align:right\">13.61</td><td style=\"text-align:right\">816.60</td></tr></tbody></table><p style=\"text-align:right\">Subtotal: \u20ac3,647.64<br>VAT (19%): \u20ac693.05<br><b>Balance Due: \u20ac4,340.69</b></p><p>Thank you for your business.</p></body></html>",
+  "labels": {
+    "entities": {
+      "invoice_number": "92214",
+      "date": "2025-11-15",
+      "due_date": "2025-11-30",
+      "vendor_name": "Zenith Components Pvt. Ltd.",
+      "vendor_address": "7118 Harbor Rd, Hamburg 68855, DE",
+      "bill_to_name": "Oakridge Electrical Corp.",
+      "bill_to_address": "3273 Industrial Pkwy, Austin, TX 25345, US",
+      "po_number": "PO-138321",
+      "payment_terms": "Net 15",
+      "currency": "EUR",
+      "subtotal": "3,647.64",
+      "tax_rate": 19,
+      "tax_amount": "693.05",
+      "total_amount": "4,340.69"
+    },
+    "line_items": [
+      {
+        "description": "Printer toner cartridge",
+        "quantity": 3,
+        "unit_price": "83.66",
+        "total": "250.98"
+      },
+      {
+        "description": "Steel hex bolt M8x40 (pack of 50)",
+        "quantity": 66,
+        "unit_price": "15.82",
+        "total": "1,044.12"
+      },
+      {
+        "description": "Nitrile gloves, box of 100",
+        "quantity": 94,
+        "unit_price": "7.83",
+        "total": "736.02"
+      },
+      {
+        "description": "Calibration service",
+        "quantity": 8,
+        "unit_price": "99.99",
+        "total": "799.92"
+      },
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 60,
+        "unit_price": "13.61",
+        "total": "816.60"
+      }
+    ]
+  }
+}

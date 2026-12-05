@@ -1,0 +1,53 @@
+{
+  "id": "syn-inv-0037",
+  "layout": "modern",
+  "country": "IN",
+  "date_format": "eu",
+  "num_line_items": 4,
+  "ocr_text": "COMMERCIAL INVOICE\nOakridge Textiles GmbH\n8971 Harbor Rd, Bengaluru, KA 574855, IN\n\nBill No.: SI-2025-60757\nDate: 22/08/2025\nDue Date: 21/09/2025\nPO Number: PO-109456\nTerms: Net 30\n\nCustomer:\nWestbrook Hardware Pvt. Ltd.\nAttn: Chris Morgan\n868 Elm Street, Bengaluru, KA 284686, IN\n\nDescription                                Qty    Unit Price        Amount\nPallet wrap film 500mm                      76      1,264.88     96,130.88\nPallet wrap film 500mm                      76      1,439.57    109,407.32\nNitrile gloves, box of 100                  97        668.99     64,892.03\nA4 copy paper, 5-ream case                   9      3,047.42     27,426.78\n\n                                                    Subtotal   \u20b9297,857.01\n                                                    GST (5%)    \u20b914,892.85\n                                                   Total Due   \u20b9312,749.86\n\nThank you for your business.",
+  "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Helvetica,Arial,sans-serif;color:#111;border-top:8px solid #2563eb;max-width:780px;margin:32px auto;padding:24px\"><h1>COMMERCIAL INVOICE</h1><h2>Oakridge Textiles GmbH</h2><p>8971 Harbor Rd, Bengaluru, KA 574855, IN</p><p>Bill No.: <b>SI-2025-60757</b><br>Date: 22/08/2025<br>Due Date: 21/09/2025<br>PO Number: PO-109456<br>Terms: Net 30</p><h3>Customer</h3><p>Westbrook Hardware Pvt. Ltd.<br>Attn: Chris Morgan<br>868 Elm Street, Bengaluru, KA 284686, IN</p><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody><tr><td>Pallet wrap film 500mm</td><td style=\"text-align:right\">76</td><td style=\"text-align:right\">1,264.88</td><td style=\"text-align:right\">96,130.88</td></tr><tr><td>Pallet wrap film 500mm</td><td style=\"text-align:right\">76</td><td style=\"text-align:right\">1,439.57</td><td style=\"text-align:right\">109,407.32</td></tr><tr><td>Nitrile gloves, box of 100</td><td style=\"text-align:right\">97</td><td style=\"text-align:right\">668.99</td><td style=\"text-align:right\">64,892.03</td></tr><tr><td>A4 copy paper, 5-ream case</td><td style=\"text-align:right\">9</td><td style=\"text-align:right\">3,047.42</td><td style=\"text-align:right\">27,426.78</td></tr></tbody></table><p style=\"text-align:right\">Subtotal: \u20b9297,857.01<br>GST (5%): \u20b914,892.85<br><b>Total Due: \u20b9312,749.86</b></p><p>Thank you for your business.</p></body></html>",
+  "labels": {
+    "entities": {
+      "invoice_number": "SI-2025-60757",
+      "date": "2025-08-22",
+      "due_date": "2025-09-21",
+      "vendor_name": "Oakridge Textiles GmbH",
+      "vendor_address": "8971 Harbor Rd, Bengaluru, KA 574855, IN",
+      "bill_to_name": "Westbrook Hardware Pvt. Ltd.",
+      "bill_to_address": "868 Elm Street, Bengaluru, KA 284686, IN",
+      "po_number": "PO-109456",
+      "payment_terms": "Net 30",
+      "currency": "INR",
+      "subtotal": "297,857.01",
+      "tax_rate": 5,
+      "tax_amount": "14,892.85",
+      "total_amount": "312,749.86"
+    },
+    "line_items": [
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 76,
+        "unit_price": "1,264.88",
+        "total": "96,130.88"
+      },
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 76,
+        "unit_price": "1,439.57",
+        "total": "109,407.32"
+      },
+      {
+        "description": "Nitrile gloves, box of 100",
+        "quantity": 97,
+        "unit_price": "668.99",
+        "total": "64,892.03"
+      },
+      {
+        "description": "A4 copy paper, 5-ream case",
+        "quantity": 9,
+        "unit_price": "3,047.42",
+        "total": "27,426.78"
+      }
+    ]
+  }
+}

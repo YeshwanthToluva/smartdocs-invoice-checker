@@ -1,0 +1,254 @@
+{
+  "syn-inv-0006-classic-uk": {
+    "file": "documents/syn-inv-0006-classic-uk.pdf",
+    "category": "hyperbots",
+    "description": "classic layout, UK",
+    "vendor": "Evergreen Lab Supplies Corp.",
+    "invoice_no": "2025-62949",
+    "invoice_date": "2025-05-28",
+    "due_date": "2025-05-28",
+    "currency": "GBP",
+    "subtotal": 2701.11,
+    "vat_amount": 540.22,
+    "total": 3241.33,
+    "is_credit_note": false,
+    "line_items": [
+      {
+        "description": "Freight charge, LTL",
+        "quantity": 2,
+        "unit_price": "377.83",
+        "total": "755.66"
+      },
+      {
+        "description": "On-site maintenance, per hour",
+        "quantity": 8,
+        "unit_price": "102.66",
+        "total": "821.28"
+      },
+      {
+        "description": "Safety helmet, class E",
+        "quantity": 23,
+        "unit_price": "31.27",
+        "total": "719.21"
+      },
+      {
+        "description": "Printer toner cartridge",
+        "quantity": 4,
+        "unit_price": "101.24",
+        "total": "404.96"
+      }
+    ],
+    "source": "hyperbots-inc/synthetic-invoice-extraction"
+  },
+  "syn-inv-0037-modern-in": {
+    "file": "documents/syn-inv-0037-modern-in.pdf",
+    "category": "hyperbots",
+    "description": "modern layout, IN",
+    "vendor": "Oakridge Textiles GmbH",
+    "invoice_no": "SI-2025-60757",
+    "invoice_date": "2025-08-22",
+    "due_date": "2025-09-21",
+    "currency": "INR",
+    "subtotal": 297857.01,
+    "vat_amount": 14892.85,
+    "total": 312749.86,
+    "is_credit_note": false,
+    "line_items": [
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 76,
+        "unit_price": "1,264.88",
+        "total": "96,130.88"
+      },
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 76,
+        "unit_price": "1,439.57",
+        "total": "109,407.32"
+      },
+      {
+        "description": "Nitrile gloves, box of 100",
+        "quantity": 97,
+        "unit_price": "668.99",
+        "total": "64,892.03"
+      },
+      {
+        "description": "A4 copy paper, 5-ream case",
+        "quantity": 9,
+        "unit_price": "3,047.42",
+        "total": "27,426.78"
+      }
+    ],
+    "source": "hyperbots-inc/synthetic-invoice-extraction"
+  },
+  "syn-inv-0009-two-column-us": {
+    "file": "documents/syn-inv-0009-two-column-us.pdf",
+    "category": "hyperbots",
+    "description": "two-column layout, US",
+    "vendor": "Quarry Hardware LLC",
+    "invoice_no": "BILL-09636",
+    "invoice_date": "2025-08-22",
+    "due_date": "2025-10-21",
+    "currency": "USD",
+    "subtotal": 4639.92,
+    "vat_amount": 290.0,
+    "total": 4929.92,
+    "is_credit_note": false,
+    "line_items": [
+      {
+        "description": "Printer toner cartridge",
+        "quantity": 3,
+        "unit_price": "99.22",
+        "total": "297.66"
+      },
+      {
+        "description": "A4 copy paper, 5-ream case",
+        "quantity": 42,
+        "unit_price": "23.53",
+        "total": "988.26"
+      },
+      {
+        "description": "On-site maintenance, per hour",
+        "quantity": 5,
+        "unit_price": "106.51",
+        "total": "532.55"
+      },
+      {
+        "description": "Nitrile gloves, box of 100",
+        "quantity": 105,
+        "unit_price": "8.25",
+        "total": "866.25"
+      },
+      {
+        "description": "Steel hex bolt M8x40 (pack of 50)",
+        "quantity": 110,
+        "unit_price": "8.28",
+        "total": "910.80"
+      },
+      {
+        "description": "LED panel light 600x600",
+        "quantity": 20,
+        "unit_price": "52.22",
+        "total": "1,044.40"
+      }
+    ],
+    "source": "hyperbots-inc/synthetic-invoice-extraction"
+  },
+  "syn-inv-0060-ledger-de": {
+    "file": "documents/syn-inv-0060-ledger-de.pdf",
+    "category": "hyperbots",
+    "description": "ledger layout, DE",
+    "vendor": "Zenith Components Pvt. Ltd.",
+    "invoice_no": "92214",
+    "invoice_date": "2025-11-15",
+    "due_date": "2025-11-30",
+    "currency": "EUR",
+    "subtotal": 3647.64,
+    "vat_amount": 693.05,
+    "total": 4340.69,
+    "is_credit_note": false,
+    "line_items": [
+      {
+        "description": "Printer toner cartridge",
+        "quantity": 3,
+        "unit_price": "83.66",
+        "total": "250.98"
+      },
+      {
+        "description": "Steel hex bolt M8x40 (pack of 50)",
+        "quantity": 66,
+        "unit_price": "15.82",
+        "total": "1,044.12"
+      },
+      {
+        "description": "Nitrile gloves, box of 100",
+        "quantity": 94,
+        "unit_price": "7.83",
+        "total": "736.02"
+      },
+      {
+        "description": "Calibration service",
+        "quantity": 8,
+        "unit_price": "99.99",
+        "total": "799.92"
+      },
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 60,
+        "unit_price": "13.61",
+        "total": "816.60"
+      }
+    ],
+    "source": "hyperbots-inc/synthetic-invoice-extraction"
+  },
+  "syn-inv-0003-compact-ca": {
+    "file": "documents/syn-inv-0003-compact-ca.pdf",
+    "category": "hyperbots",
+    "description": "compact layout, CA",
+    "vendor": "Ironleaf Consulting Group Pvt. Ltd.",
+    "invoice_no": "SI-2025-13388",
+    "invoice_date": "2025-04-04",
+    "due_date": "2025-04-19",
+    "currency": "CAD",
+    "subtotal": 2431.98,
+    "vat_amount": 121.6,
+    "total": 2553.58,
+    "is_credit_note": false,
+    "line_items": [
+      {
+        "description": "Forklift rental, per day",
+        "quantity": 6,
+        "unit_price": "172.98",
+        "total": "1,037.88"
+      },
+      {
+        "description": "Industrial degreaser 5L",
+        "quantity": 90,
+        "unit_price": "15.49",
+        "total": "1,394.10"
+      }
+    ],
+    "source": "hyperbots-inc/synthetic-invoice-extraction"
+  },
+  "syn-inv-0001-classic-au": {
+    "file": "documents/syn-inv-0001-classic-au.pdf",
+    "category": "hyperbots",
+    "description": "classic layout, AU",
+    "vendor": "Foxglove Print & Media Ltd",
+    "invoice_no": "INV-58877",
+    "invoice_date": "2025-11-24",
+    "due_date": "2025-12-24",
+    "currency": "AUD",
+    "subtotal": 3567.71,
+    "vat_amount": 356.77,
+    "total": 3924.48,
+    "is_credit_note": false,
+    "line_items": [
+      {
+        "description": "Pallet wrap film 500mm",
+        "quantity": 21,
+        "unit_price": "10.60",
+        "total": "222.60"
+      },
+      {
+        "description": "Calibration service",
+        "quantity": 2,
+        "unit_price": "127.23",
+        "total": "254.46"
+      },
+      {
+        "description": "Freight charge, LTL",
+        "quantity": 5,
+        "unit_price": "339.79",
+        "total": "1,698.95"
+      },
+      {
+        "description": "Forklift rental, per day",
+        "quantity": 6,
+        "unit_price": "231.95",
+        "total": "1,391.70"
+      }
+    ],
+    "source": "hyperbots-inc/synthetic-invoice-extraction"
+  }
+}
