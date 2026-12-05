@@ -1,4 +1,8 @@
-# Smart Organization
+---
+title: "Smart Organization"
+description: "Vendor identity, structural templates and manual confirmation without touching decisions."
+icon: "folder-tree"
+---
 
 Smart Organization is a deterministic layer over stored extractions. It never calls a
 model, never changes financial values and never approves, rejects or resolves duplicates.

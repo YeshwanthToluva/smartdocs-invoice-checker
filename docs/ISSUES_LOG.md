@@ -1,4 +1,8 @@
-# Issues and hurdles log
+---
+title: "Issue log"
+description: "Every real problem hit while building and testing, with cause, fix and verification."
+icon: "bug"
+---
 
 Append-only log of every real problem hit while building and testing. It is the
 raw material for the progress report: what broke, why, what changed, and how it

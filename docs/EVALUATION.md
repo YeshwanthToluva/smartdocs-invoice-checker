@@ -1,4 +1,8 @@
-# Evaluation data
+---
+title: "Evaluation"
+description: "Benchmark scores, load results, dataset choices and the limits of the evidence."
+icon: "chart-line"
+---
 
 The nine generated invoices are a regression set. They prove the checks and the
 plumbing; they do not prove the reader survives real layout variety. Three

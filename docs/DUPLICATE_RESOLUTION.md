@@ -1,4 +1,8 @@
-# Duplicate detection and resolution
+---
+title: "Duplicate resolution"
+description: "Hard and fuzzy pairs, atomic resolution, audit events and approval-time revalidation."
+icon: "copy"
+---
 
 Duplicate detection is deterministic and order-independent. It never calls a model.
 

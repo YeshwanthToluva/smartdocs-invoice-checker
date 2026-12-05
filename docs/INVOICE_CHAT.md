@@ -1,4 +1,8 @@
-# Invoice chat
+---
+title: "Invoice chat"
+description: "How the invoice-scoped assistant streams answers and where its guardrails stop."
+icon: "message-square"
+---
 
 A text-only assistant inside invoice review. It uses the same LLM gateway key and
 `CHAT_MODEL`, default `claude-haiku-5-5`. No vision call and no extra provider.

@@ -1,4 +1,8 @@
-# Questions for the council, and the assumptions I shipped with
+---
+title: "Questions and assumptions"
+description: "The questions a council would ask, and the assumptions that kept the build small."
+icon: "circle-help"
+---
 
 I would rather write these down than silently guess. Each assumption is the one that
 kept the build small; each question is what I would ask in the first week with a real

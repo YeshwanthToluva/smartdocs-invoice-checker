@@ -1,4 +1,8 @@
-# How I used AI tools
+---
+title: "AI usage"
+description: "Where AI helped, where deterministic code made the decisions, and what stayed human."
+icon: "robot"
+---
 
 I used AI heavily, and I want to be precise about where it helped and where it did not
 decide anything.

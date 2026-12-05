@@ -1,4 +1,8 @@
-# API contract
+---
+title: "API contract"
+description: "Endpoints, payloads, lifecycle states and the JSON shapes the UI consumes."
+icon: "code"
+---
 
 Base path `/api`. All JSON. Money is GBP, 2dp. Dates are `YYYY-MM-DD` or null.
 

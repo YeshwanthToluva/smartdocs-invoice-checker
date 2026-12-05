@@ -12,3 +12,5 @@ frontend/dist/
 testing-datasets/private/
 
 !.env.example
+
+/screenshots/

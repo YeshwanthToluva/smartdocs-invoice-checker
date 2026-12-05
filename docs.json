@@ -22,7 +22,12 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": ["index", "quickstart", "architecture"]
+        "pages": [
+          "index",
+          "quickstart",
+          "architecture",
+          "screens"
+        ]
       },
       {
         "group": "How it works",

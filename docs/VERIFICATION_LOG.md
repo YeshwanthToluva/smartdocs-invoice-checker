@@ -1,4 +1,8 @@
-# Verification log
+---
+title: "Verification log"
+description: "What was run, what passed, what missed and what would change in a pilot."
+icon: "circle-check"
+---
 
 The point of this log is not a clean demo. It is what I ran, what passed, what missed,
 and what I would do differently next time.

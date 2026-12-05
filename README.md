@@ -3,7 +3,7 @@
 A small council finance tool for one job: read a vendor invoice, show what is safe
 to pay, and stop the invoice that was already paid.
 
-![Invoice queue](docs/screenshots/01-landing.png)
+![Invoice queue](docs/screenshots/01-queue.png)
 
 ## The story
 
