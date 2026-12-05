@@ -1666,6 +1666,8 @@ function Review({ id, onBack, onOpen, onCompare }) {
                   const other = pair.other
                   const keepThis = pair.invoice_a_id === inv.id ? 'keep_a' : 'keep_b'
                   const keepOther = keepThis === 'keep_a' ? 'keep_b' : 'keep_a'
+                  const otherDecided = other?.decision_state && other.decision_state !== 'pending' && other.decision_state !== 'rejected'
+                  const thisDecided = invDecision !== 'pending' && invDecision !== 'rejected'
                   return (
                     <div className="duplicate-pair" key={pair.id}>
                       <div className="duplicate-pair-head">
@@ -1673,12 +1675,15 @@ function Review({ id, onBack, onOpen, onCompare }) {
                         <span className="small muted">pair #{pair.id} with <strong>#{other?.id}</strong> {other?.vendor || ''} {other?.invoice_no || ''}</span>
                       </div>
                       <p className="small muted">{pair.reason}</p>
+                      {otherDecided ? (
+                        <p className="duplicate-hint">#{other?.id} is already decided. If these are separate invoices, use <strong>Not a duplicate</strong> with a reason, then approve this one.</p>
+                      ) : null}
                       <div className="row">
-                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id} onClick={() => resolvePair(pair, keepThis)}>Keep this invoice</button>
-                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id} onClick={() => resolvePair(pair, keepOther)}>Keep #{other?.id}</button>
+                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id || otherDecided} onClick={() => resolvePair(pair, keepThis)}>Keep this invoice</button>
+                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id || thisDecided} onClick={() => resolvePair(pair, keepOther)}>Keep #{other?.id}</button>
                         <button type="button" className="btn btn-sm btn-danger" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'reject_both')}>Reject both</button>
                         {invDecision !== 'pending' && other?.decision_state !== 'pending' ? <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'close')}>Close pair</button> : null}
-                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'supersede')}>Supersede pair</button>
+                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'supersede')}>Not a duplicate</button>
                         <button type="button" className="btn btn-sm" onClick={() => onCompare?.(inv.id, other?.id)}>Compare with #{other?.id}</button>
                         <button type="button" className="btn btn-sm" onClick={() => onOpen?.(other?.id)}>Open #{other?.id}</button>
                       </div>

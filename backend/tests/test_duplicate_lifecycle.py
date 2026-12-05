@@ -294,3 +294,28 @@ def test_rollback_when_resolution_fails(client, monkeypatch):
     assert store.get_duplicate_pair(pair["id"])["status"] == "open"
     assert store.get(a)["decision_state"] == "pending"
     assert store.get(b)["decision_state"] == "pending"
+
+
+def test_separate_invoice_can_use_not_duplicate_after_other_approved(client):
+    a = upload(client, "early.pdf", b"early invoice")
+    approved = client.post(
+        f"/api/invoices/{a}/decision", json={"decision": "approved"}
+    )
+    assert approved.status_code == 200
+    b = upload(client, "later.pdf", b"later invoice")
+    pair = open_pair(client, b, a)
+
+    keep_b = resolve(client, pair["id"], "keep_b", "keep the pending invoice")
+    assert keep_b.status_code == 409
+    assert "already-approved" in keep_b.text
+
+    not_duplicate = resolve(client, pair["id"], "supersede", "separate monthly bills")
+    assert not_duplicate.status_code == 200
+    assert not_duplicate.json()["pair"]["status"] == "manually_superseded"
+
+    pending_approval = client.post(
+        f"/api/invoices/{b}/decision", json={"decision": "approved"}
+    )
+    assert pending_approval.status_code == 200
+    assert pending_approval.json()["decision_state"] == "approved"
+    assert client.get(f"/api/invoices/{a}").json()["decision_state"] == "approved"

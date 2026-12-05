@@ -935,7 +935,9 @@ def resolve_pair_atomic(
         canonical, duplicate = (a, b) if action == "keep_a" else (b, a)
         if duplicate["decision_state"] not in ("pending", "rejected"):
             raise ResolutionConflict(
-                "The duplicate side already has an approval. This pair needs manual remediation."
+                f"This action would mark already-approved invoice #{duplicate['id']} as a duplicate. "
+                "If these are separate invoices, choose Not a duplicate (supersede pair) with a reason, "
+                "then approve this invoice."
             )
         if canonical["decision_state"] == "rejected":
             raise ResolutionConflict(
