@@ -123,6 +123,7 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `POST /api/invoices/{id}/recheck` | - | re-runs deterministic checks on the stored extraction, no model call |
 | `PATCH /api/invoices/{id}` | `{ "fields": { partial fields }, "note": "" }` | Invoice, checks re-run, each changed field logged. `409` while processing or after a decision |
 | `POST /api/invoices/{id}/decision` | `{ "decision": "approved"\|"rejected", "reason": "", "override": false }` | Invoice. Approving a blocked invoice needs `override:true` and a reason. Approving a warning needs a reason. Rejecting always needs a reason. `409` while processing or after a decision |
+| `POST /api/invoices/{id}/decision/reopen` | `{ "reason": "…" }` | Invoice reset to pending. The prior decision is kept in the edit history. A reason is required |
 | `GET /api/samples` | - | `[{ "name": "clean.pdf", "bytes": 2529 }]` |
 | `POST /api/invoices/sample` | `{ "name": "clean.pdf" }` | Invoice, `202` |
 | `POST /api/batches` | multipart `files[]`, optional form `creator` | `202`, one batch with independent invoices and jobs. Invalid files returned in `errors`, not queued |

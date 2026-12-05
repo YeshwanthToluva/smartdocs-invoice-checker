@@ -52,6 +52,10 @@ const api = {
     const r = await fetch(`/api/invoices/${id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     if (!r.ok) throw new Error(await r.text()); return r.json()
   },
+  async reopenDecision(id, reason) {
+    const r = await fetch(`/api/invoices/${id}/decision/reopen`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) })
+    if (!r.ok) throw new Error(await r.text()); return r.json()
+  },
 }
 
 const FIELDS = [
@@ -1452,6 +1456,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
   const [inv, setInv] = useState(null); const [err, setErr] = useState('')
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
+  const [reopening, setReopening] = useState(false)
   const [resolving, setResolving] = useState(null)
   const [decisionOpen, setDecisionOpen] = useState(false)
   const [org, setOrg] = useState(null); const [supplierOptions, setSupplierOptions] = useState([])
@@ -1572,6 +1577,12 @@ function Review({ id, onBack, onOpen, onCompare }) {
     try { const d = await api.decide(id, { decision, reason: reason || undefined, override }); setInv(d); setReason(''); setOverride(false) }
     catch (e) { setErr(String(e.message || e)) } finally { setDeciding(false) }
   }
+  const reopenDecision = async () => {
+    if (!reason.trim()) { setErr('Add a reason before reopening the decision.'); return }
+    setReopening(true); setErr('')
+    try { const d = await api.reopenDecision(id, reason.trim()); setInv(d); setReason(''); setOverride(false); setDecisionOpen(false) }
+    catch (e) { setErr(String(e.message || e)) } finally { setReopening(false) }
+  }
   const tone = decided === 'approved' ? 'alert-success' : decided === 'rejected' ? 'alert-danger' : blocked ? 'alert-danger' : warns ? 'alert-warn' : 'alert-success'
   return (
     <div>
@@ -1672,7 +1683,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
           <DecisionModal open={decisionOpen} onClose={() => setDecisionOpen(false)} title={decided ? 'Recorded decision' : 'Review decision'}>
             {err ? <div className="alert alert-danger" style={{ marginBottom: 12 }}>{err}</div> : null}
 
-            <div className="field"><label htmlFor="decision-reason">Reason {(blocked || validationWarning || openPairs.length) ? '(required)' : decided ? '' : '(optional)'}</label>
+            <div className="field"><label htmlFor="decision-reason">Reason {decided ? '(required to reopen)' : (blocked || validationWarning || openPairs.length) ? '(required)' : '(optional)'}</label>
               <textarea id="decision-reason" className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this being approved, rejected or overridden?" /></div>
             {!openPairs.length && !markedPair && duplicateOtherId ? (
               <div className="duplicate-panel">
@@ -1744,6 +1755,7 @@ function Review({ id, onBack, onOpen, onCompare }) {
             <div className="row">
               <button type="button" className="btn btn-primary" disabled={deciding || !!decided || invProcessing !== 'completed' || openPairs.length > 0 || !!markedPair || (blocked && !(override && reason.trim())) || (validationWarning && !reason.trim())} onClick={() => decide('approved')}>Approve</button>
               <button type="button" className="btn btn-danger" disabled={deciding || !!decided || invProcessing !== 'completed' || !reason.trim()} onClick={() => decide('rejected')}>Reject</button>
+              {decided ? <button type="button" className="btn" disabled={reopening || !reason.trim()} onClick={reopenDecision}>{reopening ? 'Reopening…' : 'Reopen decision'}</button> : null}
             </div>
             {decided ? (
               <div className={`decision-result ${decided === 'rejected' ? 'bad' : 'ok'}`}>

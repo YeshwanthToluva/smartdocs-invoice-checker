@@ -27,7 +27,7 @@ after extraction is plain Python with unit tests.
 - Run eight checks and show a traffic light: ready, needs review, blocked.
 - Let the clerk correct any field. Checks re-run on every save and each change is logged
   from the AI value to the human value.
-- Approve or reject. A blocked invoice needs an explicit override and a reason, and a warning approval also needs a reason. Rejecting always needs a reason.
+- Approve or reject. A blocked invoice needs an explicit override and a reason, and a warning approval also needs a reason. Rejecting always needs a reason. A mistaken decision can be reopened with a reason, and the reopen is logged.
 - Link a duplicate to the earlier invoice so the clerk can compare before paying.
 - Batch detail lists every document with processing, validation and decision state, and retries only the failed file.
 - Invoice comparison: pick two invoices and see field differences, line-item matches, quantity and price deltas, duplicate lines, and credit-note matching.

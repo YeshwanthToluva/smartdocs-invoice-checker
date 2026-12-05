@@ -144,6 +144,21 @@ def test_warning_approval_requires_a_reason(tmp_path, monkeypatch):
         assert with_reason.status_code == 200
         assert with_reason.json()["decision_state"] == "approved"
 
+        no_reason = client.post(
+            f"/api/invoices/{rec['id']}/decision/reopen", json={}
+        )
+        assert no_reason.status_code == 422
+
+        reopened = client.post(
+            f"/api/invoices/{rec['id']}/decision/reopen",
+            json={"reason": "Approved by mistake"},
+        )
+        assert reopened.status_code == 200
+        body = reopened.json()
+        assert body["decision_state"] == "pending"
+        assert body["decision"] is None
+        assert any(e.get("field") == "decision" and e.get("to") == "pending" for e in body["edits"])
+
 
 def test_approval_blocked_after_a_new_duplicate_appears(client):
     first = upload(client, b"before duplicate", "before.pdf")

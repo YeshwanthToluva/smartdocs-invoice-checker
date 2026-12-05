@@ -64,6 +64,10 @@ class DecisionBody(BaseModel):
     override: bool = False
 
 
+class ReopenDecisionBody(BaseModel):
+    reason: str = ""
+
+
 class DuplicateResolveBody(BaseModel):
     action: str
     reason: str = ""
@@ -716,6 +720,23 @@ def decide(invoice_id: int, body: DecisionBody):
         except store.DecisionConflict as exc:
             raise HTTPException(409, str(exc)) from exc
         return store.get(invoice_id)
+
+
+@app.post("/api/invoices/{invoice_id}/decision/reopen")
+def reopen_decision(invoice_id: int, body: ReopenDecisionBody):
+    if not body.reason.strip():
+        raise HTTPException(422, "Reopening a decision needs a reason.")
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Not found")
+    if rec["decision_state"] == "pending":
+        raise HTTPException(409, "This invoice is already pending.")
+    try:
+        updated = store.reopen_decision(invoice_id, body.reason.strip()[:500])
+    except store.DecisionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    duplicates.reconcile_invoice(invoice_id)
+    return updated
 
 
 @app.post("/api/duplicates/{pair_id}/resolve")

@@ -976,6 +976,38 @@ def resolve_pair_atomic(
         conn.close()
 
 
+def reopen_decision(invoice_id: int, reason: str) -> dict:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        rec = _invoice_row(conn, invoice_id)
+        if not rec:
+            raise DecisionConflict("Invoice not found.")
+        if rec["decision_state"] == "pending":
+            raise DecisionConflict("This invoice is already pending.")
+        edits = json.loads(rec["edits"] or "[]")
+        edits.append({
+            "field": "decision",
+            "from": rec["decision_state"],
+            "to": "pending",
+            "note": reason,
+        })
+        updated = conn.execute(
+            "UPDATE invoices SET decision=NULL, decision_state='pending', edits=?"
+            " WHERE id=? AND decision_state=?",
+            (json.dumps(edits), invoice_id, rec["decision_state"]),
+        )
+        if updated.rowcount != 1:
+            raise DecisionConflict("A decision changed while this request was in flight.")
+        conn.commit()
+        return _invoice_row(conn, invoice_id)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def apply_decision(
     invoice_id: int,
     status: str,
