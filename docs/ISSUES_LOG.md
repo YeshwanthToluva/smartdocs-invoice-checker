@@ -13,7 +13,7 @@ was verified. No issue is deleted when it is fixed.
 | UI and interaction | 6 | 0 |
 | Queue and runtime | 3 | 0 |
 | State and audit | 2 | 0 |
-| Duplicate safety | 1 | 0 |
+| Duplicate safety | 2 | 0 |
 | Data modelling | 1 | 0 |
 
 ## How to add an entry
@@ -173,6 +173,14 @@ was verified. No issue is deleted when it is fixed.
 - **Fix:** `duplicate_pairs` table, batch finalisation reconciliation, pair-based checks that flag both sides, decision-time revalidation, batch reconciliation gate and explicit resolution actions.
 - **Verify:** 59 tests, including both orderings, fuzzy pairs, cross-batch, approved duplicates, active-batch approval gate, canonical selection and reject-both.
 - **Commit:** `5e0fa10`.
+- **Status:** fixed.
+
+## I-020: Duplicate resolution was not transactional and pairs went stale
+
+- **Symptom:** concurrent resolve requests could both report success; canonical choices could contradict across overlapping pairs; stale pairs blocked corrected invoices; rejected canonical invoices left pairs permanently unapprovable.
+- **Cause:** pair and invoice reads happened outside a write transaction, a conditional update never checked its rows, and reconciliation only inserted pairs, never superseded or escalated them.
+- **Fix:** `resolve_pair_atomic` and `apply_decision` use `BEGIN IMMEDIATE` transactions; pair events are append-only; stale pairs are superseded with audit; fuzzy-to-hard reopens the pair; reopen, supersede and close actions cover the lifecycle.
+- **Verify:** 71 tests, including concurrent resolutions, approval and rejection races, zero-row conditional updates, canonical conflicts, fuzzy correction both ways, re-read identity changes, reopen, close, legacy approvals and forced rollback.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers

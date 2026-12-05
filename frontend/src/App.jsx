@@ -1059,6 +1059,11 @@ function Review({ id, onBack, onOpen }) {
   const markedPair = (inv.duplicate_pairs || []).find(
     (p) => ['resolved_keep_a', 'resolved_keep_b'].includes(p.status) && p.canonical_id !== inv.id
   )
+  const reopenablePairs = (inv.duplicate_pairs || []).filter(
+    (p) => ['resolved_keep_a', 'resolved_keep_b'].includes(p.status)
+      && p.canonical_id === inv.id
+      && invDecision === 'rejected'
+  )
   const dirty = Object.keys(draft).length > 0
   const save = async () => {
     keepScrollAt.current = window.scrollY
@@ -1158,7 +1163,20 @@ function Review({ id, onBack, onOpen }) {
           <Card title="Decision">
             {markedPair ? (
               <div className="alert alert-danger" style={{ marginBottom: 12 }}>
-                This invoice is marked as a duplicate of invoice #{markedPair.canonical_id} by an explicit resolution.
+                <span>This invoice is marked as a duplicate of invoice #{markedPair.canonical_id} by an explicit resolution.</span>
+                <button type="button" className="btn btn-sm banner-action" disabled={resolving === markedPair.id || !reason.trim()} onClick={() => resolvePair(markedPair, 'reopen')}>Reopen pair</button>
+              </div>
+            ) : null}
+            {reopenablePairs.length ? (
+              <div className="duplicate-panel">
+                <strong className="duplicate-panel-title">Canonical invoice rejected</strong>
+                {reopenablePairs.map((pair) => (
+                  <div className="duplicate-pair" key={pair.id}>
+                    <p className="small muted">Pair #{pair.id} with #{pair.other?.id}. Reopen it to choose the other invoice or reject both.</p>
+                    <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'reopen')}>Reopen pair #{pair.id}</button>
+                  </div>
+                ))}
+                <p className="small faint">A reason is required.</p>
               </div>
             ) : null}
             {openPairs.length ? (
@@ -1179,6 +1197,8 @@ function Review({ id, onBack, onOpen }) {
                         <button type="button" className="btn btn-sm" disabled={resolving === pair.id} onClick={() => resolvePair(pair, keepThis)}>Keep this invoice</button>
                         <button type="button" className="btn btn-sm" disabled={resolving === pair.id} onClick={() => resolvePair(pair, keepOther)}>Keep #{other?.id}</button>
                         <button type="button" className="btn btn-sm btn-danger" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'reject_both')}>Reject both</button>
+                        {invDecision !== 'pending' && other?.decision_state !== 'pending' ? <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'close')}>Close pair</button> : null}
+                        <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'supersede')}>Supersede pair</button>
                         <button type="button" className="btn btn-sm" onClick={() => onOpen?.(other?.id)}>Open #{other?.id}</button>
                       </div>
                     </div>

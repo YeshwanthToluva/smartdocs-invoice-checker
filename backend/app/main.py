@@ -265,6 +265,14 @@ def get_preview(invoice_id: int, page: int = 1):
     )
 
 
+@app.get("/api/duplicates/{pair_id}/events")
+def duplicate_pair_events(pair_id: int):
+    pair = store.get_duplicate_pair(pair_id)
+    if not pair:
+        raise HTTPException(404, "Duplicate pair not found")
+    return {"pair": pair, "events": store.pair_events(pair_id)}
+
+
 @app.get("/api/compare")
 def compare(left_id: int, right_id: int):
     left = store.get(left_id)
@@ -369,7 +377,9 @@ def patch_invoice(invoice_id: int, body: PatchBody):
     ex = normalize_accounting(ex)
     with store.DUPLICATE_LOCK:
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
-        return store.update(invoice_id, status, ex, results, edits, rec["decision"])
+        store.update(invoice_id, status, ex, results, edits, rec["decision"])
+    duplicates.reconcile_invoice(invoice_id)
+    return store.get(invoice_id)
 
 
 @app.post("/api/invoices/{invoice_id}/re-read", status_code=202)
@@ -407,9 +417,9 @@ def recheck_invoice(invoice_id: int):
     ex = normalize_accounting(ex)
     with store.DUPLICATE_LOCK:
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
-        return store.update(
-            invoice_id, status, ex, results, rec["edits"], rec["decision"]
-        )
+        store.update(invoice_id, status, ex, results, rec["edits"], rec["decision"])
+    duplicates.reconcile_invoice(invoice_id)
+    return store.get(invoice_id)
 
 
 @app.post("/api/invoices/{invoice_id}/decision")
@@ -418,15 +428,16 @@ def decide(invoice_id: int, body: DecisionBody):
         raise HTTPException(400, "decision must be approved or rejected")
     if body.decision == "rejected" and not body.reason.strip():
         raise HTTPException(422, "Rejecting needs a reason.")
-    rec = store.get(invoice_id)
-    if not rec:
-        raise HTTPException(404, "Not found")
-    if rec["processing_state"] in ("queued", "processing"):
-        raise HTTPException(409, "This invoice is still being read.")
-    if rec["decision_state"] != "pending":
-        raise HTTPException(409, "This invoice has already been decided.")
 
     with store.DUPLICATE_LOCK:
+        rec = store.get(invoice_id)
+        if not rec:
+            raise HTTPException(404, "Not found")
+        if rec["processing_state"] in ("queued", "processing"):
+            raise HTTPException(409, "This invoice is still being read.")
+        if rec["decision_state"] != "pending":
+            raise HTTPException(409, "This invoice has already been decided.")
+
         if body.decision == "approved":
             if rec.get("batch_id"):
                 batch = store.get_batch(rec["batch_id"])
@@ -454,28 +465,29 @@ def decide(invoice_id: int, body: DecisionBody):
                 raise HTTPException(
                     409, "This invoice is marked as a duplicate and cannot be approved."
                 )
-        if body.decision == "approved" and rec["validation_state"] == "blocked":
-            if not (body.override and body.reason.strip()):
-                raise HTTPException(422, "Blocked invoice needs override=true with a reason.")
-        if (
-            body.decision == "approved"
-            and rec["validation_state"] == "warning"
-            and not body.reason.strip()
-        ):
-            raise HTTPException(422, "Approving an invoice with warnings needs a reason.")
+            if rec["validation_state"] == "blocked":
+                if not (body.override and body.reason.strip()):
+                    raise HTTPException(422, "Blocked invoice needs override=true with a reason.")
+            if rec["validation_state"] == "warning" and not body.reason.strip():
+                raise HTTPException(422, "Approving an invoice with warnings needs a reason.")
+
         decision = {
             "decision": body.decision,
             "reason": body.reason,
             "override": body.override,
         }
-        return store.update(
-            invoice_id,
-            rec["status"],
-            rec["extraction"],
-            rec["checks"],
-            rec["edits"],
-            decision,
-        )
+        try:
+            store.apply_decision(
+                invoice_id,
+                rec["status"],
+                rec["extraction"],
+                rec["checks"],
+                rec["edits"],
+                decision,
+            )
+        except store.DecisionConflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return store.get(invoice_id)
 
 
 @app.post("/api/duplicates/{pair_id}/resolve")
@@ -483,53 +495,25 @@ def resolve_duplicate(pair_id: int, body: DuplicateResolveBody):
     pair = store.get_duplicate_pair(pair_id)
     if not pair:
         raise HTTPException(404, "Duplicate pair not found")
-    if pair["status"] != "open":
-        raise HTTPException(409, "This duplicate pair is already resolved")
-    action = body.action
-    if action not in ("keep_a", "keep_b", "reject_both", "leave_open"):
-        raise HTTPException(400, "action must be keep_a, keep_b, reject_both or leave_open")
-    a = store.get(pair["invoice_a_id"])
-    b = store.get(pair["invoice_b_id"])
-    if not a or not b:
-        raise HTTPException(404, "One of the invoices is missing")
-    with store.DUPLICATE_LOCK:
-        if action == "leave_open":
-            return {"pair": pair, "left": a, "right": b}
-        if action == "reject_both":
-            if not body.reason.strip():
-                raise HTTPException(422, "Rejecting both needs a reason.")
-            if a["decision_state"] != "pending" or b["decision_state"] != "pending":
-                raise HTTPException(
-                    409, "A decision is already recorded. This pair needs manual remediation."
-                )
-            resolved = store.resolve_duplicate_pair(
-                pair_id, "rejected_both", None, body.reason, body.resolved_by
-            )
-            decision = {"decision": "rejected", "reason": body.reason, "override": False}
-            left = store.update(
-                a["id"], a["status"], a["extraction"], a["checks"], a["edits"], decision
-            )
-            right = store.update(
-                b["id"], b["status"], b["extraction"], b["checks"], b["edits"], decision
-            )
-            return {"pair": resolved, "left": left, "right": right}
-        status, canonical, duplicate = (
-            ("resolved_keep_a", a, b) if action == "keep_a" else ("resolved_keep_b", b, a)
-        )
-        if duplicate["decision_state"] != "pending":
-            raise HTTPException(
-                409, "The duplicate side already has a recorded decision. Use manual remediation."
-            )
-        resolved = store.resolve_duplicate_pair(
-            pair_id, status, canonical["id"], body.reason, body.resolved_by
-        )
-        duplicates.reconcile_invoice(canonical["id"])
-        duplicates.reconcile_invoice(duplicate["id"])
-        return {
-            "pair": resolved,
-            "left": store.get(a["id"]),
-            "right": store.get(b["id"]),
-        }
+    try:
+        store.resolve_pair_atomic(pair_id, body.action, body.reason, body.resolved_by)
+    except store.ResolutionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    if body.action in ("keep_a", "keep_b", "reject_both", "reopen"):
+        duplicates.reconcile_invoice(pair["invoice_a_id"])
+        duplicates.reconcile_invoice(pair["invoice_b_id"])
+    else:
+        # Explicit supersede/close must not be undone by reconciliation.
+        from app.duplicates import _rerun
+
+        _rerun(pair["invoice_a_id"])
+        _rerun(pair["invoice_b_id"])
+    return {
+        "pair": store.get_duplicate_pair(pair_id),
+        "left": store.get(pair["invoice_a_id"]),
+        "right": store.get(pair["invoice_b_id"]),
+        "events": store.pair_events(pair_id),
+    }
 
 
 _here = Path(__file__).resolve()

@@ -67,6 +67,18 @@ CREATE TABLE IF NOT EXISTS duplicate_pairs (
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(invoice_a_id, invoice_b_id)
 );
+CREATE TABLE IF NOT EXISTS duplicate_pair_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pair_id INTEGER NOT NULL,
+    event TEXT NOT NULL,
+    from_status TEXT,
+    to_status TEXT,
+    canonical_id INTEGER,
+    reason TEXT,
+    actor TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_pair_events ON duplicate_pair_events(pair_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_hash ON invoices(file_hash);
 CREATE INDEX IF NOT EXISTS idx_invoices_created ON invoices(created_at);
 """
@@ -119,6 +131,13 @@ def _db() -> sqlite3.Connection:
                 conn.execute(
                     "UPDATE invoices SET processing_state='processing'"
                     " WHERE status='processing' AND processing_state='completed'"
+                )
+                conn.execute(
+                    "INSERT INTO duplicate_pair_events"
+                    " (pair_id, event, from_status, to_status, canonical_id, reason, created_at)"
+                    " SELECT id, 'imported', NULL, status, canonical_id, resolved_reason, created_at"
+                    " FROM duplicate_pairs"
+                    " WHERE id NOT IN (SELECT node.pair_id FROM duplicate_pair_events node)"
                 )
                 for row in conn.execute(
                     "SELECT id, decision, decision_state FROM invoices"
@@ -484,6 +503,7 @@ def upsert_duplicate_pair(a: int, b: int, kind: str, reason: str) -> dict:
                     "UPDATE duplicate_pairs SET kind='hard', reason=? WHERE id=?",
                     (reason, existing["id"]),
                 )
+                _event(conn, existing["id"], "escalated", "open", "open", None, reason)
             row = conn.execute(
                 "SELECT * FROM duplicate_pairs WHERE id=?", (existing["id"],)
             ).fetchone()
@@ -493,6 +513,7 @@ def upsert_duplicate_pair(a: int, b: int, kind: str, reason: str) -> dict:
             " VALUES (?,?,?,?)",
             (low, high, kind, reason),
         )
+        _event(conn, cur.lastrowid, "created", None, "open", None, reason)
         row = conn.execute(
             "SELECT * FROM duplicate_pairs WHERE id=?", (cur.lastrowid,)
         ).fetchone()
@@ -582,3 +603,352 @@ def queue_counts() -> dict:
     counts["running"] = counts.get("running", 0)
     counts["dead"] = counts.get("dead", 0)
     return counts
+
+
+class ResolutionConflict(Exception):
+    pass
+
+
+class DecisionConflict(Exception):
+    pass
+
+
+def _event(
+    conn,
+    pair_id: int,
+    event: str,
+    from_status: str | None,
+    to_status: str | None,
+    canonical_id: int | None = None,
+    reason: str | None = None,
+    actor: str | None = None,
+) -> None:
+    conn.execute(
+        "INSERT INTO duplicate_pair_events"
+        " (pair_id, event, from_status, to_status, canonical_id, reason, actor)"
+        " VALUES (?,?,?,?,?,?,?)",
+        (pair_id, event, from_status, to_status, canonical_id, reason, actor),
+    )
+
+
+def pair_events(pair_id: int) -> list[dict]:
+    with _db() as conn:
+        return [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM duplicate_pair_events WHERE pair_id=? ORDER BY id",
+                (pair_id,),
+            )
+        ]
+
+
+def _pair_row(conn, pair_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM duplicate_pairs WHERE id=?", (pair_id,)).fetchone()
+
+
+def _invoice_row(conn, invoice_id: int) -> dict | None:
+    row = conn.execute("SELECT * FROM invoices WHERE id=?", (invoice_id,)).fetchone()
+    return _row(row) if row else None
+
+
+def supersede_pair(pair_id: int, reason: str, actor: str | None = None) -> dict | None:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        pair = _pair_row(conn, pair_id)
+        if not pair:
+            conn.rollback()
+            return None
+        if pair["status"] in ("superseded", "closed"):
+            conn.rollback()
+            return dict(pair)
+        updated = conn.execute(
+            "UPDATE duplicate_pairs SET status='superseded' WHERE id=? AND status=?",
+            (pair_id, pair["status"]),
+        )
+        if updated.rowcount != 1:
+            conn.rollback()
+            return None
+        _event(conn, pair_id, "superseded", pair["status"], "superseded", pair["canonical_id"], reason, actor)
+        conn.commit()
+        return dict(_pair_row(conn, pair_id))
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def reactivate_pair(pair_id: int, kind: str, reason: str) -> dict | None:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        pair = _pair_row(conn, pair_id)
+        if not pair or pair["status"] != "superseded":
+            conn.rollback()
+            return dict(pair) if pair else None
+        conn.execute(
+            "UPDATE duplicate_pairs SET status='open', kind=?, reason=?, canonical_id=NULL,"
+            " resolved_reason=NULL, resolved_by=NULL, resolved_at=NULL WHERE id=?",
+            (kind, reason, pair_id),
+        )
+        _event(conn, pair_id, "reactivated", "superseded", "open", None, reason)
+        conn.commit()
+        return dict(_pair_row(conn, pair_id))
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def escalate_pair(pair_id: int, kind: str, reason: str) -> dict | None:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        pair = _pair_row(conn, pair_id)
+        if not pair:
+            conn.rollback()
+            return None
+        if pair["status"] == "open":
+            conn.execute(
+                "UPDATE duplicate_pairs SET kind=?, reason=? WHERE id=? AND status='open'",
+                (kind, reason, pair_id),
+            )
+            _event(conn, pair_id, "escalated", "open", "open", None, reason)
+        elif pair["status"] in ("resolved_keep_a", "resolved_keep_b"):
+            conn.execute(
+                "UPDATE duplicate_pairs SET status='open', kind=?, reason=?, canonical_id=NULL,"
+                " resolved_reason=NULL, resolved_by=NULL, resolved_at=NULL WHERE id=?",
+                (kind, reason, pair_id),
+            )
+            _event(conn, pair_id, "reopened_escalated", pair["status"], "open", pair["canonical_id"], reason)
+        else:
+            conn.rollback()
+            return dict(pair)
+        conn.commit()
+        return dict(_pair_row(conn, pair_id))
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def _canonical_conflicts(conn, pair_id: int, candidate_id: int) -> list[int]:
+    rows = conn.execute(
+        "SELECT * FROM duplicate_pairs WHERE id != ?"
+        " AND status IN ('resolved_keep_a','resolved_keep_b')"
+        " AND (invoice_a_id=? OR invoice_b_id=?)",
+        (pair_id, candidate_id, candidate_id),
+    ).fetchall()
+    conflicts = []
+    for row in rows:
+        canonical = row["canonical_id"]
+        if canonical is not None and canonical != candidate_id:
+            conflicts.append(int(canonical))
+    return conflicts
+
+
+def resolve_pair_atomic(
+    pair_id: int, action: str, reason: str = "", actor: str | None = None
+) -> dict:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        pair = _pair_row(conn, pair_id)
+        if not pair:
+            raise ResolutionConflict("Duplicate pair not found.")
+        current = pair["status"]
+        a = _invoice_row(conn, pair["invoice_a_id"])
+        b = _invoice_row(conn, pair["invoice_b_id"])
+        if not a or not b:
+            raise ResolutionConflict("One of the invoices is missing.")
+
+        if action == "leave_open":
+            conn.rollback()
+            return {"pair": dict(pair), "left": a, "right": b}
+
+        if action == "supersede":
+            if not reason.strip():
+                raise ResolutionConflict("Superseding a pair needs a reason.")
+            if current in ("superseded", "closed"):
+                raise ResolutionConflict("This pair is already superseded or closed.")
+            updated = conn.execute(
+                "UPDATE duplicate_pairs SET status='manually_superseded' WHERE id=? AND status=?",
+                (pair_id, current),
+            )
+            if updated.rowcount != 1:
+                raise ResolutionConflict("The pair changed. Refresh and try again.")
+            _event(conn, pair_id, "superseded", current, "manually_superseded", pair["canonical_id"], reason, actor)
+            conn.commit()
+            return {"pair": dict(_pair_row(conn, pair_id)), "left": a, "right": b}
+
+        if action == "reopen":
+            if current not in ("resolved_keep_a", "resolved_keep_b"):
+                raise ResolutionConflict("Only a resolved pair can be reopened.")
+            if not reason.strip():
+                raise ResolutionConflict("Reopening a pair needs a reason.")
+            canonical_id = pair["canonical_id"] or (
+                pair["invoice_a_id"] if current == "resolved_keep_a" else pair["invoice_b_id"]
+            )
+            canonical = _invoice_row(conn, canonical_id)
+            if not canonical:
+                raise ResolutionConflict("The canonical invoice is missing.")
+            if canonical["decision_state"] != "rejected":
+                raise ResolutionConflict(
+                    "The canonical invoice is not rejected. Reopen is only for an invalid canonical."
+                )
+            updated = conn.execute(
+                "UPDATE duplicate_pairs SET status='open', canonical_id=NULL, resolved_reason=NULL,"
+                " resolved_by=NULL, resolved_at=NULL WHERE id=? AND status=?",
+                (pair_id, current),
+            )
+            if updated.rowcount != 1:
+                raise ResolutionConflict("The pair changed. Refresh and try again.")
+            _event(conn, pair_id, "reopened", current, "open", canonical_id, reason, actor)
+            conn.commit()
+            return {"pair": dict(_pair_row(conn, pair_id)), "left": a, "right": b}
+
+        if action == "close":
+            if current != "open":
+                raise ResolutionConflict("Only an open pair can be closed.")
+            if not reason.strip():
+                raise ResolutionConflict("Closing a pair needs a reason.")
+            if a["decision_state"] == "pending" or b["decision_state"] == "pending":
+                raise ResolutionConflict(
+                    "Both invoices must already be decided before closing a legacy pair."
+                )
+            updated = conn.execute(
+                "UPDATE duplicate_pairs SET status='closed', resolved_reason=?, resolved_by=?,"
+                " resolved_at=datetime('now') WHERE id=? AND status='open'",
+                (reason, actor, pair_id),
+            )
+            if updated.rowcount != 1:
+                raise ResolutionConflict("The pair changed. Refresh and try again.")
+            _event(conn, pair_id, "closed", "open", "closed", None, reason, actor)
+            conn.commit()
+            return {"pair": dict(_pair_row(conn, pair_id)), "left": a, "right": b}
+
+        if current != "open":
+            raise ResolutionConflict("This duplicate pair is already resolved.")
+
+        if action == "reject_both":
+            if not reason.strip():
+                raise ResolutionConflict("Rejecting both needs a reason.")
+            for inv in (a, b):
+                if inv["decision_state"] not in ("pending", "rejected"):
+                    raise ResolutionConflict(
+                        "An invoice already has an approval. This pair needs manual remediation."
+                    )
+            updated = conn.execute(
+                "UPDATE duplicate_pairs SET status='rejected_both', resolved_reason=?,"
+                " resolved_by=?, resolved_at=datetime('now') WHERE id=? AND status='open'",
+                (reason, actor, pair_id),
+            )
+            if updated.rowcount != 1:
+                raise ResolutionConflict("The pair changed. Refresh and try again.")
+            decision = {"decision": "rejected", "reason": reason, "override": False}
+            for inv in (a, b):
+                if inv["decision_state"] == "pending":
+                    changed = conn.execute(
+                        "UPDATE invoices SET decision=?, decision_state='rejected'"
+                        " WHERE id=? AND decision_state='pending'",
+                        (json.dumps(decision), inv["id"]),
+                    )
+                    if changed.rowcount != 1:
+                        raise ResolutionConflict(
+                            "An invoice decision changed during resolution. Nothing was saved."
+                        )
+            _event(conn, pair_id, "rejected_both", "open", "rejected_both", None, reason, actor)
+            conn.commit()
+            return {"pair": dict(_pair_row(conn, pair_id)), "left": a, "right": b}
+
+        if action not in ("keep_a", "keep_b"):
+            raise ResolutionConflict("Unknown duplicate resolution action.")
+
+        canonical, duplicate = (a, b) if action == "keep_a" else (b, a)
+        if duplicate["decision_state"] not in ("pending", "rejected"):
+            raise ResolutionConflict(
+                "The duplicate side already has an approval. This pair needs manual remediation."
+            )
+        if canonical["decision_state"] == "rejected":
+            raise ResolutionConflict(
+                "The selected canonical invoice is rejected. Reopen or choose the other invoice."
+            )
+        conflicts = _canonical_conflicts(conn, pair_id, canonical["id"])
+        if conflicts:
+            raise ResolutionConflict(
+                f"Invoice #{canonical['id']} is already a marked duplicate in another resolved pair. "
+                "Choose a consistent canonical invoice or reopen the conflicting pair."
+            )
+        new_status = "resolved_keep_a" if action == "keep_a" else "resolved_keep_b"
+        updated = conn.execute(
+            "UPDATE duplicate_pairs SET status=?, canonical_id=?, resolved_reason=?,"
+            " resolved_by=?, resolved_at=datetime('now') WHERE id=? AND status='open'",
+            (new_status, canonical["id"], reason, actor, pair_id),
+        )
+        if updated.rowcount != 1:
+            raise ResolutionConflict("The pair changed. Refresh and try again.")
+        _event(conn, pair_id, new_status, "open", new_status, canonical["id"], reason, actor)
+        conn.commit()
+        return {"pair": dict(_pair_row(conn, pair_id)), "left": a, "right": b}
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def apply_decision(
+    invoice_id: int,
+    status: str,
+    extraction: dict,
+    checks: list[dict],
+    edits: list[dict],
+    decision: dict,
+) -> dict:
+    conn = _db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        rec = _invoice_row(conn, invoice_id)
+        if not rec:
+            raise DecisionConflict("Invoice not found.")
+        if rec["decision_state"] != "pending":
+            raise DecisionConflict("This invoice has already been decided.")
+        if decision["decision"] == "approved":
+            pairs = conn.execute(
+                "SELECT * FROM duplicate_pairs WHERE (invoice_a_id=? OR invoice_b_id=?)"
+                " AND (status='open' OR (status IN ('resolved_keep_a','resolved_keep_b')"
+                " AND canonical_id != ?))",
+                (invoice_id, invoice_id, invoice_id),
+            ).fetchall()
+            if pairs:
+                raise DecisionConflict(
+                    "Duplicate state changed. Resolve every duplicate pair before approval."
+                )
+        decision_state = (
+            "overridden" if decision.get("override") else decision["decision"]
+        )
+        updated = conn.execute(
+            "UPDATE invoices SET status=?, extraction=?, checks_json=?, edits=?, decision=?,"
+            " decision_state=? WHERE id=? AND decision_state='pending'",
+            (
+                status,
+                json.dumps(extraction),
+                json.dumps(checks),
+                json.dumps(edits),
+                json.dumps(decision),
+                decision_state,
+                invoice_id,
+            ),
+        )
+        if updated.rowcount != 1:
+            raise DecisionConflict("A decision was recorded while this request was in flight.")
+        conn.commit()
+        return _invoice_row(conn, invoice_id)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()

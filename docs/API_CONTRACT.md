@@ -123,7 +123,8 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/batches` | - | batches with derived counts |
 | `GET /api/batches/{id}` | - | batch with counts and documents |
 | `GET /api/compare?left_id=&right_id=` | - | field diffs, line-item matches with qty/price/amount deltas, duplicate lines and credit-note matching |
-| `POST /api/duplicates/{pair_id}/resolve` | `{ "action": "keep_a\|keep_b\|reject_both\|leave_open", "reason": "", "resolved_by": null }` | resolves an open duplicate pair. Rejecting both needs a reason. A decided invoice is never changed automatically |
+| `POST /api/duplicates/{pair_id}/resolve` | `{ "action": "keep_a\|keep_b\|reject_both\|reopen\|supersede\|close\|leave_open", "reason": "", "resolved_by": null }` | atomic duplicate action. Resolution, decisions and history commit together or roll back. `409` when another request changed the state. |
+| `GET /api/duplicates/{pair_id}/events` | - | current pair plus its append-only event history |
 | `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
 
@@ -131,7 +132,9 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 
 `duplicate_pairs` on an invoice contains every pair involving it, with `kind` (`hard`
 or `fuzzy`), `status`, `canonical_id`, `reason`, and an `other` summary. Open pairs block
-approval for both sides. See `docs/DUPLICATE_RESOLUTION.md` for the full state machine.
+approval for both sides. Pair events are append-only and record creation, resolution,
+reopening, superseding and closing. See `docs/DUPLICATE_RESOLUTION.md` for the full
+state machine and transaction rules.
 
 ## Batches
 
