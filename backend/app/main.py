@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from app import store, worker
 from app.accounting import normalize_accounting
+from app.compare import compare_invoices
 from app.extract.document_count import invoice_count_from_pdf
 from app.config import settings
 from app.pipeline import run_checks, serialise
@@ -255,6 +256,15 @@ def get_preview(invoice_id: int, page: int = 1):
     return FileResponse(
         str(cache), media_type="image/png", headers={"Cache-Control": "private, max-age=3600"}
     )
+
+
+@app.get("/api/compare")
+def compare(left_id: int, right_id: int):
+    left = store.get(left_id)
+    right = store.get(right_id)
+    if not left or not right:
+        raise HTTPException(404, "One or both invoices were not found")
+    return compare_invoices(left, right)
 
 
 @app.get("/api/health")

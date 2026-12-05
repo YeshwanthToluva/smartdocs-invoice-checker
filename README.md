@@ -30,6 +30,7 @@ after extraction is plain Python with unit tests.
 - Approve or reject. A blocked invoice needs an explicit override and a reason, and a warning approval also needs a reason. Rejecting always needs a reason.
 - Link a duplicate to the earlier invoice so the clerk can compare before paying.
 - Batch detail lists every document with processing, validation and decision state, and retries only the failed file.
+- Invoice comparison: pick two invoices and see field differences, line-item matches, quantity and price deltas, duplicate lines, and credit-note matching.
 - Light, dark and system themes. The dark theme keeps the same forest rail and greens.
 
 ## Architecture

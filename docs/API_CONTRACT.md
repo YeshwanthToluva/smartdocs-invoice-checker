@@ -121,6 +121,7 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `POST /api/batches` | multipart `files[]`, optional form `creator` | `202`, one batch with independent invoices and jobs. Invalid files returned in `errors`, not queued |
 | `GET /api/batches` | - | batches with derived counts |
 | `GET /api/batches/{id}` | - | batch with counts and documents |
+| `GET /api/compare?left_id=&right_id=` | - | field diffs, line-item matches with qty/price/amount deltas, duplicate lines and credit-note matching |
 | `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
 

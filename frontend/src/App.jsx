@@ -8,6 +8,7 @@ const api = {
     const r = await fetch('/api/invoices', { method: 'POST', body: fd })
     if (!r.ok) throw new Error(await r.text()); return r.json()
   },
+  async compare(leftId, rightId) { const r = await fetch(`/api/compare?left_id=${leftId}&right_id=${rightId}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async listBatches() { const r = await fetch('/api/batches'); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async getBatch(id) { const r = await fetch(`/api/batches/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async createBatch(files) {
@@ -106,6 +107,9 @@ function EnginePill({ engine, note }) {
 function IconGrid() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
 }
+function IconCompare() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3h9l3 3v4H7z" /><path d="M5 14h10l4 4-4 4H5z" /><path d="M4 8h2M3 11h3" /><path d="M18 17h2M18 20h3" /></svg>
+}
 function IconStack() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></svg>
 }
@@ -167,6 +171,8 @@ function Sidebar({ view, setView, health }) {
         {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
         <div className="nav-group-label">Batches</div>
         {item('batches', 'Batches', 'Progress and retries', IconStack())}
+        <div className="nav-group-label">Compare</div>
+        {item('compare', 'Invoice comparison', 'Fields and line items', IconCompare())}
       </nav>
       <div className="sidebar-foot">
         <div className="foot-title">System</div>
@@ -179,7 +185,7 @@ function Sidebar({ view, setView, health }) {
 }
 
 function Topbar({ view, onHome, theme, setTheme }) {
-  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : 'My invoices'
+  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : 'My invoices'
   return (
     <header className="topbar">
       <button type="button" className="home-btn" onClick={onHome} aria-label="Go to my invoices">{IconHome()}</button>
@@ -192,6 +198,160 @@ function Topbar({ view, onHome, theme, setTheme }) {
         </div>
       </div>
     </header>
+  )
+}
+
+/* ---------------------------------------------------------------- compare */
+function CompareView({ refreshKey, onOpen }) {
+  const [rows, setRows] = useState([])
+  const [leftId, setLeftId] = useState('')
+  const [rightId, setRightId] = useState('')
+  const [diff, setDiff] = useState(null)
+  const [err, setErr] = useState('')
+  const load = useCallback(async () => {
+    try {
+      const list = await api.list()
+      setRows(list)
+      setErr('')
+      if (list.length >= 2) {
+        setLeftId((current) => current || String(list[0].id))
+        setRightId((current) => current || String(list[1].id))
+      }
+    } catch (e) { setErr(String(e.message || e)) }
+  }, [])
+  useEffect(() => { load() }, [load, refreshKey])
+  useEffect(() => {
+    if (!leftId || !rightId || leftId === rightId) { setDiff(null); return undefined }
+    let alive = true
+    api.compare(leftId, rightId)
+      .then((d) => { if (alive) { setDiff(d); setErr('') } })
+      .catch((e) => { if (alive) setErr(String(e.message || e)) })
+    return () => { alive = false }
+  }, [leftId, rightId])
+  const left = rows.find((r) => String(r.id) === String(leftId))
+  const right = rows.find((r) => String(r.id) === String(rightId))
+  const option = (r) => `#${r.id} · ${r.vendor || 'Unread'} · ${r.invoice_no || 'No number'} · ${fmtMoney(r.total, r.currency)}`
+  const money = (value, currency) => fmtMoney(value, currency)
+  const display = (field, side) => {
+    const value = field[side]
+    if (field.field === 'is_credit_note') return value ? 'Yes' : 'No'
+    if (['subtotal', 'vat_amount', 'total'].includes(field.field)) {
+      const currency = (side === 'left' ? left?.currency : right?.currency) || 'GBP'
+      return money(value, currency)
+    }
+    return value === null || value === undefined || value === '' ? '—' : String(value)
+  }
+  const changeTone = { same: 'grey', changed: 'amber', added: 'green', removed: 'red' }
+  if (err) return <div><div className="alert alert-danger">{err}</div></div>
+  if (rows.length < 2) {
+    return (
+      <div>
+        <div className="page-head"><div><span className="kicker">Compare</span><h1>Invoice comparison</h1><p className="sub">Compare fields, line items and credit notes between two stored invoices.</p></div></div>
+        <div className="empty-state">
+          <div className="empty-badge" aria-hidden="true">{IconCompare()}</div>
+          <span className="kicker">Need two invoices</span>
+          <h3>Upload at least two invoices to compare</h3>
+          <p>The comparison needs two processed invoices. Upload another, then come back here.</p>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <div className="page-head">
+        <div><span className="kicker">Compare</span><h1>Invoice comparison</h1><p className="sub">Field, price, quantity and credit-note differences between two invoices.</p></div>
+      </div>
+      <div className="compare-pickers">
+        <label className="compare-pick"><span>Left invoice</span>
+          <select className="select" value={leftId} onChange={(e) => setLeftId(e.target.value)}>
+            {rows.map((r) => <option key={r.id} value={r.id} disabled={String(r.id) === String(rightId)}>{option(r)}</option>)}
+          </select>
+        </label>
+        <span className="compare-vs">vs</span>
+        <label className="compare-pick"><span>Right invoice</span>
+          <select className="select" value={rightId} onChange={(e) => setRightId(e.target.value)}>
+            {rows.map((r) => <option key={r.id} value={r.id} disabled={String(r.id) === String(leftId)}>{option(r)}</option>)}
+          </select>
+        </label>
+      </div>
+      {!diff ? <p className="muted">Choose two different invoices.</p> : (
+        <>
+          <div className="compare-summary">
+            <Badge tone={diff.summary.likely_duplicate ? 'red' : 'grey'}>{diff.summary.likely_duplicate ? 'Same vendor and invoice number' : 'Different document identity'}</Badge>
+            <Badge tone={diff.summary.same_vendor ? 'blue' : 'grey'}>{diff.summary.same_vendor ? 'Same vendor' : 'Different vendor'}</Badge>
+            <span className="small muted">Total change <strong className="num">{diff.summary.total_delta === null ? '—' : diff.summary.total_delta}</strong></span>
+            <button type="button" className="btn btn-sm" onClick={() => onOpen?.(leftId)}>Open left</button>
+            <button type="button" className="btn btn-sm" onClick={() => onOpen?.(rightId)}>Open right</button>
+          </div>
+          <Card title="Field-level differences">
+            <table className="tbl compare-fields">
+              <thead><tr><th>Field</th><th>Left</th><th>Right</th><th className="right">Delta</th></tr></thead>
+              <tbody>
+                {diff.fields.map((field) => (
+                  <tr key={field.field} className={field.same ? '' : 'diff-row'}>
+                    <td data-label="Field">{field.label}</td>
+                    <td data-label="Left">{display(field, 'left')}</td>
+                    <td data-label="Right">{display(field, 'right')}</td>
+                    <td data-label="Delta" className="right num">{field.delta === undefined || field.delta === null ? '—' : field.delta}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <div className="compare-grid">
+            <Card title="Line-item comparison" action={<span className="small faint">{diff.line_items.filter((r) => r.change !== 'same').length} changed</span>}>
+              <div className="table-wrap">
+                <table className="tbl compare-lines">
+                  <thead><tr><th>Description</th><th className="right">Left qty</th><th className="right">Left unit</th><th className="right">Left amount</th><th className="right">Right qty</th><th className="right">Right unit</th><th className="right">Right amount</th><th>Change</th></tr></thead>
+                  <tbody>
+                    {diff.line_items.map((row, i) => (
+                      <tr key={i}>
+                        <td data-label="Description">{row.description || '—'}</td>
+                        <td data-label="Left qty" className="right num">{row.left?.qty ?? '—'}</td>
+                        <td data-label="Left unit" className="right num">{row.left ? money(row.left.unit_price, left?.currency) : '—'}</td>
+                        <td data-label="Left amount" className="right num">{row.left ? money(row.left.amount, left?.currency) : '—'}</td>
+                        <td data-label="Right qty" className="right num">{row.right?.qty ?? '—'}</td>
+                        <td data-label="Right unit" className="right num">{row.right ? money(row.right.unit_price, right?.currency) : '—'}</td>
+                        <td data-label="Right amount" className="right num">{row.right ? money(row.right.amount, right?.currency) : '—'}</td>
+                        <td data-label="Change">
+                          <Badge tone={changeTone[row.change] || 'grey'}>{row.change}</Badge>
+                          {row.changed?.length ? (
+                            <span className="change-deltas small faint">
+                              {row.changed.map((kind) => {
+                                if (kind === 'quantity') return `qty ${row.qty_delta > 0 ? '+' : ''}${row.qty_delta}`
+                                if (kind === 'price') return `unit ${fmtMoney(row.unit_delta, right?.currency || left?.currency)}`
+                                return `amount ${fmtMoney(row.amount_delta, right?.currency || left?.currency)}`
+                              }).join(' · ')}
+                            </span>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+            <div className="stack">
+              <Card title="Duplicate line items">
+                {diff.duplicate_line_items.left.length === 0 && diff.duplicate_line_items.right.length === 0 ? <p className="muted small">No repeated line descriptions in either invoice.</p> : (
+                  <div className="compare-dupes">
+                    <div><strong>Left</strong>{diff.duplicate_line_items.left.length ? diff.duplicate_line_items.left.map((d) => <span className="dupe-row" key={d.description}><span>{d.description}</span><span className="num">×{d.count}</span></span>) : <span className="muted small">None</span>}</div>
+                    <div><strong>Right</strong>{diff.duplicate_line_items.right.length ? diff.duplicate_line_items.right.map((d) => <span className="dupe-row" key={d.description}><span>{d.description}</span><span className="num">×{d.count}</span></span>) : <span className="muted small">None</span>}</div>
+                  </div>
+                )}
+              </Card>
+              <Card title="Credit note matching">
+                <div className={`credit-match ${diff.credit_note.matched ? 'ok' : diff.credit_note.applicable ? 'bad' : ''}`}>
+                  <strong>{diff.credit_note.matched ? 'Matched' : diff.credit_note.applicable ? 'Not matched' : 'Not applicable'}</strong>
+                  <p>{diff.credit_note.reason}</p>
+                  {diff.credit_note.credit_total !== undefined ? <p className="small num">Credit {diff.credit_note.credit_total} · Invoice {diff.credit_note.invoice_total}</p> : null}
+                </div>
+              </Card>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -1177,6 +1337,7 @@ export default function App() {
           {view === 'batches' && <Batches onOpen={(id) => { setSelectedBatch(id); setView('batch-detail') }} onNew={() => setView('batch-upload')} refreshKey={refreshKey} />}
           {view === 'batch-upload' && <BatchUpload onDone={(batch) => { setSelectedBatch(batch.id); setView('batch-detail'); setRefreshKey((k) => k + 1) }} />}
           {view === 'batch-detail' && <BatchDetail id={selectedBatch} onBack={() => setView('batches')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
+          {view === 'compare' && <CompareView refreshKey={refreshKey} onOpen={(id) => { setSelected(id); setView('review') }} />}
         </main>
       </div>
     </div>
