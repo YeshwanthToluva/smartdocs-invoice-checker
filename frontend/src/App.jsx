@@ -162,6 +162,27 @@ function Topbar({ view, onHome, theme, setTheme }) {
 }
 
 /* ---------------------------------------------------------------- dashboard */
+function CountUp({ value, duration = 520 }) {
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShown(value)
+      return undefined
+    }
+    let frame = 0
+    const start = performance.now()
+    const tick = (now) => {
+      const progress = Math.min(1, (now - start) / duration)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setShown(Math.round(value * eased))
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [value, duration])
+  return <>{shown}</>
+}
+
 function MetricStrip({ total, inReview, blocked, approved }) {
   const cells = [
     { label: 'Invoices', value: total },
@@ -174,7 +195,7 @@ function MetricStrip({ total, inReview, blocked, approved }) {
       {cells.map((cell) => (
         <div className="metric-cell" key={cell.label}>
           <span className="metric-label">{cell.label}</span>
-          <span className={`metric-value num ${cell.value ? '' : 'zero'}`}>{cell.value}</span>
+          <span className={`metric-value num ${cell.value ? '' : 'zero'}`}><CountUp value={cell.value} /></span>
         </div>
       ))}
     </div>
@@ -195,8 +216,8 @@ function OutcomeBar({ approved, rejected }) {
         ) : null}
       </div>
       <div className="outcome-legend">
-        <span><i className="outcome-dot approved" />Approved <strong className="num">{approved}</strong></span>
-        <span><i className="outcome-dot rejected" />Rejected <strong className="num">{rejected}</strong></span>
+        <span><i className="outcome-dot approved" />Approved <strong className="num"><CountUp value={approved} /></strong></span>
+        <span><i className="outcome-dot rejected" />Rejected <strong className="num"><CountUp value={rejected} /></strong></span>
       </div>
       {!decided ? <p className="muted small" style={{ marginTop: 6 }}>No decisions recorded yet.</p> : null}
     </div>
@@ -253,8 +274,8 @@ function VolumeChart({ rows }) {
         {[0.25, 0.5, 0.75].map((f) => (
           <line key={f} x1={padX} x2={width - padX} y1={padY + (height - padY * 2) * f} y2={padY + (height - padY * 2) * f} stroke="var(--grid-line)" strokeWidth="1" />
         ))}
-        <path d={area} fill="url(#volume-fill)" />
-        <path d={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={area} fill="url(#volume-fill)" className="volume-area" />
+        <path d={line} pathLength="1" fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="volume-line" />
         {points.map((p, i) => (p.value ? <circle key={p.key} cx={p.x} cy={p.y} r={i === activeIndex ? 3.6 : 2.4} fill="var(--surface)" stroke="var(--brand)" strokeWidth={i === activeIndex ? 2.2 : 1.6} /> : null))}
         {points.map((p, i) => (
           <rect key={`hit-${p.key}`} x={p.x - 9} y={padY} width="18" height={height - padY * 2} fill="transparent" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
@@ -808,7 +829,7 @@ export default function App() {
       <Sidebar view={view} health={health} setView={(v) => { setView(v); if (v === 'queue') setRefreshKey((k) => k + 1) }} />
       <div className="main">
         <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
-        <main className="page">
+        <main className="page page-anim" key={`${view}-${selected ?? 'none'}`}>
           {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
