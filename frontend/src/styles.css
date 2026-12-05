@@ -1745,3 +1745,4 @@ html[data-theme='dark'] .queue-pagination { box-shadow: 0 -8px 24px rgba(0, 0, 0
 @media (max-width: 860px) {
   .queue-card { height: clamp(340px, calc(100vh - 260px), 760px); }
 }
+.tick-na { color: var(--faint); font-weight: 700; }

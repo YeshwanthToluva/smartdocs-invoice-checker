@@ -665,10 +665,21 @@ function Review({ id, onBack, onOpen }) {
             {(ex.line_items || []).length ? (
               <div className="table-wrap flush"><table className="tbl dense"><thead><tr><th>Description</th><th className="right">Qty</th><th className="right">Unit</th><th className="right">Amount</th><th></th></tr></thead>
                 <tbody>{ex.line_items.map((li, i) => {
-                  const ok = Math.abs((li.qty || 0) * (li.unit_price || 0) - (li.amount || 0)) < 0.02
+                  const qty = Number(li.qty || 0)
+                  const amount = li.amount == null ? null : Number(li.amount)
+                  const unit = li.unit_price == null ? null : Number(li.unit_price)
+                  const tax = li.tax_amount == null ? null : Number(li.tax_amount)
+                  const taxable = li.taxable_value == null ? null : Number(li.taxable_value)
+                  let ok = null
+                  if (unit != null && amount != null) {
+                    const base = qty * unit
+                    ok = Math.abs(base - amount) <= 0.02 || (tax != null && Math.abs(base + tax - amount) <= 0.02)
+                  } else if (taxable != null && tax != null && amount != null) {
+                    ok = Math.abs(taxable + tax - amount) <= 0.02
+                  }
                   return <tr key={i}><td data-label="Description">{li.description}</td><td data-label="Qty" className="right num">{li.qty}</td>
                     <td data-label="Unit" className="right num">{fmtMoney(li.unit_price, ex.currency)}</td><td data-label="Amount" className="right num">{fmtMoney(li.amount, ex.currency)}</td>
-                    <td className="right">{ok ? <span className="tick-ok" title="qty x unit = amount">✓</span> : <span className="tick-bad" title="row maths does not add up">✗</span>}</td></tr>
+                    <td className="right">{ok === true ? <span className="tick-ok" title="qty x unit + tax = amount">✓</span> : ok === false ? <span className="tick-bad" title="row maths does not add up">✗</span> : <span className="tick-na" title="Row maths cannot be checked without a unit price or a tax split">–</span>}</td></tr>
                 })}</tbody></table></div>
             ) : <p className="muted small">No line items extracted. The subtotal check still runs.</p>}
           </Card>
