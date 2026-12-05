@@ -1099,7 +1099,7 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
 }
 
 /* ---------------------------------------------------------------- upload */
-function Upload({ onDone, onBulk }) {
+function Upload({ onDone, onBulk, onBatch }) {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [over, setOver] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [step, setStep] = useState('read')
@@ -1182,6 +1182,7 @@ function Upload({ onDone, onBulk }) {
         <div className="page-actions"><span className="scope-pill"><span className="dot" />Up to 3 read at once</span></div>
       </div>
       <div className="upload-grid">
+      <div className="stack">
       <Card>
         <div className={`dropzone ${over ? 'over' : ''}`}
           onClick={() => document.getElementById('invoice-file')?.click()}
@@ -1196,6 +1197,12 @@ function Upload({ onDone, onBulk }) {
         {busy && progress.total ? <div className="upload-progress"><span style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} /></div> : null}
         {err ? <div className="alert alert-danger mt-3">{err}</div> : null}
       </Card>
+      <div className="batch-cta">
+        <span className="batch-cta-icon">{IconPlusStack()}</span>
+        <div className="batch-cta-copy"><strong>Uploading many invoices at once?</strong><p>Use batch upload to drop a stack, follow progress and retry only the files that fail.</p></div>
+        <button type="button" className="btn btn-sm" onClick={onBatch}>Open batch upload</button>
+      </div>
+      </div>
       <Card title="How an invoice is judged" action={<span className="scope-pill"><span className="dot" />Click a step</span>}>
         <div className="step-list">
           {steps.map((s) => (
@@ -1776,7 +1783,7 @@ export default function App() {
         <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
         <main className="page page-anim" key={`${view}-${selected ?? 'none'}-${selectedBatch ?? 'none'}-${selectedSupplier ?? 'none'}-${selectedTemplate ?? 'none'}`}>
           {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
-          {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
+          {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onBatch={() => setView('batch-upload')} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onOpen={(next) => setSelected(next)} onCompare={(left, right) => { setComparePair({ left, right }); setView('compare') }} />}
           {view === 'batches' && <Batches onOpen={(id) => { setSelectedBatch(id); setView('batch-detail') }} onNew={() => setView('batch-upload')} refreshKey={refreshKey} />}

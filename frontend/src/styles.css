@@ -1959,3 +1959,10 @@ table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid 
 }
 .org-row { color: var(--ink); }
 .org-row .org-main strong { color: inherit; }
+.batch-cta { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.batch-cta-icon { width: 34px; height: 34px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--brand-wash); color: var(--brand-ink); border: 1px solid var(--brand-border); }
+.batch-cta-copy { flex: 1; min-width: 0; }
+.batch-cta-copy strong { display: block; font-size: 13px; }
+.batch-cta-copy p { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; }
+.batch-cta .btn { flex: none; }
+@media (max-width: 600px) { .batch-cta { flex-wrap: wrap; } .batch-cta-copy { flex-basis: calc(100% - 46px); } }
