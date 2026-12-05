@@ -12,7 +12,7 @@ A text-only assistant inside invoice review. It uses the same LLM gateway key an
 - extracted invoice fields, line items, engine and confidence
 - deterministic checks, validation state and recorded decision
 - duplicate pairs with kind, status, reason and the other invoice
-- supplier identity, match method, confidence, confirmed flag, template and recent
+- vendor identity, match method, confidence, confirmed flag, template and recent
   organization events
 - up to three similar-invoice suggestions with signals and differences
 - a short raw-text excerpt when local OCR produced one
@@ -21,7 +21,7 @@ A text-only assistant inside invoice review. It uses the same LLM gateway key an
 
 The system prompt:
 
-- limits the assistant to this invoice, its checks, duplicates, supplier, layout and
+- limits the assistant to this invoice, its checks, duplicates, vendor, layout and
   closely related stored invoices
 - refuses unrelated topics and redirects to the invoice
 - forbids inventing values; missing fields must be called missing

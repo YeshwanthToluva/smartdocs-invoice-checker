@@ -1,3 +1,13 @@
+---
+title: SmartDocs Invoice Checker
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 8000
+suggested_hardware: cpu-basic
+short_description: Read vendor invoices, check duplicates, keep the decision human.
+---
+
 # SmartDocs invoice checker
 
 A small council finance tool for one job: read a vendor invoice, show what is safe
@@ -101,6 +111,11 @@ The app now returns both: source sign plus normalized accounting value and
 
 The gateway is OpenAI-compatible. Changing the model is an environment variable, not a
 code change. Gemini direct and local OCR remain as fallbacks.
+
+The fallback was also measured under a forced second read: primary 149/149 accounting
+fields, fallback 147/149, with zero production triggers and two regressions. FATURA2
+layout survival is 4/4 processed, without a field-answer claim. See
+[docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## How the checks work
 

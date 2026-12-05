@@ -120,14 +120,47 @@ key stores positive amounts, the app extracts the printed negative signs. Direct
 17/17 and the normalized absolute amounts match. Both views are kept: source sign is
 never overwritten to flatter the dataset.
 
-The draw-ipp exact-document miss is the same credit note. FATURA is still not scored
-because it has token and bbox tags, not a vendor/number/tax/total answer key.
+The drew-ipp exact-document miss is the same credit note. FATURA has no
+vendor/number/tax/total answer key, so it measures layout survival only.
 
 Raw: `docs/public_benchmark.json`.
 
-## 8. Still to record
+## 8. Fallback recovery
 
-- The public eleven-document evaluation, when credits are explicitly allocated.
+The fallback was forced across all 17 labelled documents so recovery was measured
+rather than assumed.
+
+- Primary `gemini-3.8-flash`: 149/149 accounting fields.
+- Forced fallback `qwen3-vl-plus`: 147/149.
+- Production triggers: 0.
+- Fixes: 0. Regressions: 2, one invoice date and one currency.
+- Raw: `docs/fallback_recovery.json`.
+
+## 9. FATURA layout survival
+
+- 4/4 images read without a crash.
+- 4/4 returned a total and invoice date.
+- 2/4 returned a vendor.
+- Median read time 16.1s.
+- Two records are blocked for missing vendor or inconsistent printed totals.
+- Raw: `docs/fatura_layout.json`.
+
+## 10. Validation false positives
+
+- 2 clean public documents, 0 unexpected checks.
+- 1 non-policy false positive: credit-note line signs were compared without direction.
+  Fixed in `check_arithmetic` and covered by a negative-line regression test.
+- 1 non-policy true positive: a file containing two invoices.
+- Raw: `docs/validation_false_positives.json`.
+
+## 11. Manual actuals
+
+- `evaluation/manual_review.csv` filled for all 17 labelled documents.
+- The credit note is marked `sign difference`; absolute accounting values match.
+- Independent human review is still recommended before a pilot.
+
+## 12. Still to record
+
 - A Docker build and container run against the same nine samples.
-- One live approval and one live rejection with a reason, with the edit and decision
-  trail visible in the response.
+- One live approval and one live rejection with a reason in the hosted app.
+- A Hugging Face Space deploy and smoke test.

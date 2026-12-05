@@ -115,7 +115,16 @@ def check_arithmetic(inv: dict) -> dict:
             discount = float(i["discount"]) if i.get("discount") is not None else 0.0
             expected = float(qty) * float(unit) + discount
             line_tax = float(i["tax_amount"]) if i.get("tax_amount") is not None else 0.0
-            if abs(expected - float(amount)) > TOL and abs(expected + line_tax - float(amount)) > TOL:
+            line_ok = (
+                abs(expected - float(amount)) <= TOL
+                or abs(expected + line_tax - float(amount)) <= TOL
+            )
+            if not line_ok and inv.get("is_credit_note"):
+                line_ok = (
+                    abs(abs(expected) - abs(float(amount))) <= TOL
+                    or abs(abs(expected) + abs(line_tax) - abs(float(amount))) <= TOL
+                )
+            if not line_ok:
                 taxable = i.get("taxable_value")
                 if (
                     i.get("tax_amount") is None

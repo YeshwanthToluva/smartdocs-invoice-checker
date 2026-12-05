@@ -4,7 +4,7 @@ description: "Endpoints, payloads, lifecycle states and the JSON shapes the UI c
 icon: "code"
 ---
 
-Base path `/api`. All JSON. Money is GBP, 2dp. Dates are `YYYY-MM-DD` or null.
+Base path `/api`. All JSON. Money uses the invoice currency at 2 decimal places. Dates are `YYYY-MM-DD` or null.
 
 ## Lifecycle
 
@@ -136,16 +136,16 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/compare?left_id=&right_id=` | - | field diffs, line-item matches with qty/price/amount deltas, duplicate lines and credit-note matching |
 | `POST /api/duplicates/{pair_id}/resolve` | `{ "action": "keep_a\|keep_b\|reject_both\|reopen\|supersede\|close\|leave_open", "reason": "", "resolved_by": null }` | atomic duplicate action. Resolution, decisions and history commit together or roll back. `409` when another request changed the state. |
 | `GET /api/duplicates/{pair_id}/events` | - | current pair plus its append-only event history |
-| `GET /api/organization/overview` | - | counts, top suppliers, top templates, unassigned invoices, currency mix |
-| `GET /api/suppliers` | - | suppliers with invoice, template and confirmed counts |
-| `GET /api/suppliers/{id}` | - | supplier, invoices and templates |
-| `GET /api/templates` | - | templates with invoice and supplier counts |
-| `GET /api/templates/{id}` | - | template, invoices and suppliers sharing it |
-| `GET /api/invoices/{id}/organization` | - | supplier, template, confidence, method, confirmed and event history |
+| `GET /api/organization/overview` | - | counts, top vendors, top templates, unassigned invoices, currency mix |
+| `GET /api/suppliers` | - | vendor records with invoice, template and confirmed counts |
+| `GET /api/suppliers/{id}` | - | vendor, invoices and templates |
+| `GET /api/templates` | - | templates with invoice and vendor counts |
+| `GET /api/templates/{id}` | - | template, invoices and vendors sharing it |
+| `GET /api/invoices/{id}/organization` | - | vendor, template, confidence, method, confirmed and event history |
 | `GET /api/invoices/{id}/chat` | - | persisted transcript, last 50 messages |
 | `DELETE /api/invoices/{id}/chat` | - | clear the saved transcript for that invoice |
 | `POST /api/invoices/{id}/chat` | `{ "message": "…", "history": [] }` | `text/event-stream` with `{"delta": "…"}` frames and `[DONE]`. The user message and completed assistant answer are saved. Scoped to one invoice and its stored context |
-| `POST /api/invoices/{id}/supplier` | `{ supplier_id?, vendor_name?, reason?, actor? }` | manual supplier confirmation or correction; never changes decisions |
+| `POST /api/invoices/{id}/supplier` | `{ supplier_id?, vendor_name?, reason?, actor? }` | manual vendor confirmation or correction; never changes decisions |
 | `POST /api/organization/recompute` | - | recompute deterministic organization metadata for all completed invoices |
 | `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files, chat }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
@@ -184,7 +184,7 @@ limit is `MAX_BATCH_FILES` (default 50). No bulk approve or reject exists.
 
 ## Smart Organization
 
-Deterministic organization metadata is stored beside the extraction. Suppliers are matched
+Deterministic organization metadata is stored beside the extraction. Vendors are matched
 by normalized tax id, normalized vendor name, then a guarded fuzzy name suggestion. Templates
 use a structural layout fingerprint. Manual corrections are confirmed and recorded in
 `organization_events`; automatic matching never overwrites a confirmed assignment. See

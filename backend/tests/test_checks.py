@@ -245,6 +245,16 @@ def test_line_tax_fields_reconcile_indian_invoice():
     assert check_vat(base)["level"] == "pass"
 
 
+def test_credit_note_negative_line_keeps_printed_sign():
+    items = [
+        {"description": "Stretch wrap", "qty": 32, "unit_price": 162.8, "amount": -5209.6, "discount": 0, "tax_amount": -781.44},
+    ]
+    base = inv(currency="ZAR", country="ZA", supplier_vat_no="", subtotal=-7010.28, vat_amount=-1051.54, total=-8061.82, is_credit_note=True, line_items=items + [
+        {"description": "Second line", "qty": 1, "unit_price": 1800.68, "amount": -1800.68, "discount": 0, "tax_amount": -270.1},
+    ])
+    assert check_arithmetic(base)["level"] == "pass"
+
+
 def test_indian_gst_inferred_from_line_gross_and_taxable():
     items = [
         {"description": "Part", "qty": 1, "unit_price": 202.80, "amount": 239.30, "taxable_value": 202.80},

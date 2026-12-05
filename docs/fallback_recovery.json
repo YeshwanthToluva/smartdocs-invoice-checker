@@ -1,0 +1,179 @@
+{
+  "primary_model": "gemini-3.8-flash",
+  "fallback_model": "qwen3-vl-plus",
+  "documents": 17,
+  "expected_fields": 149,
+  "primary_correct_fields": 149,
+  "fallback_correct_fields": 147,
+  "primary_accuracy": 1.0,
+  "fallback_accuracy": 0.9866,
+  "triggered_documents": 0,
+  "documents_with_a_fix": 0,
+  "fixed_fields": 0,
+  "regressed_fields": 2,
+  "both_wrong_fields": 0,
+  "note": "Forced comparison. Production calls the fallback only when primary rank is below 4 or average confidence is below 0.75.",
+  "rows": [
+    {
+      "key": "drew_ipp:clean-us-clean-simple",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [
+        "invoice_date"
+      ],
+      "fixed": [],
+      "regressed": [
+        "invoice_date"
+      ],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:clean-gb-mono-plain",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:currency-usd-1",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:tax-exclusive-vat-column-za",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:credit-note-minus-za",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:multipage-2p-za-1",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:freight-carrier-us-1",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:scan-grayscale-scan-mild",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:photo-perspective-mild",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:handwritten-invoice-book-neat-1",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [
+        "currency"
+      ],
+      "fixed": [],
+      "regressed": [
+        "currency"
+      ],
+      "both_wrong": []
+    },
+    {
+      "key": "drew_ipp:hard-multiple-invoices-2",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "hyperbots:syn-inv-0006-classic-uk",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "hyperbots:syn-inv-0037-modern-in",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "hyperbots:syn-inv-0009-two-column-us",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "hyperbots:syn-inv-0060-ledger-de",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "hyperbots:syn-inv-0003-compact-ca",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    },
+    {
+      "key": "hyperbots:syn-inv-0001-classic-au",
+      "triggered": false,
+      "primary_misses": [],
+      "fallback_misses": [],
+      "fixed": [],
+      "regressed": [],
+      "both_wrong": []
+    }
+  ]
+}

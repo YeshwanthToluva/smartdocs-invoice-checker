@@ -1,0 +1,50 @@
+{
+  "documents": 17,
+  "policy_checks_excluded": [
+    "amount-threshold",
+    "credit-note",
+    "dates"
+  ],
+  "policy_warning_counts": {
+    "dates": 13,
+    "amount-threshold": 3,
+    "arithmetic": 1,
+    "credit-note": 1,
+    "single-document": 1
+  },
+  "clean_documents": [
+    {
+      "document": "drew_ipp:clean-us-clean-simple",
+      "warnings": [
+        "dates"
+      ]
+    },
+    {
+      "document": "drew_ipp:clean-gb-mono-plain",
+      "warnings": [
+        "dates",
+        "amount-threshold"
+      ]
+    }
+  ],
+  "clean_unexpected_checks": [],
+  "non_policy_findings": [
+    {
+      "document": "drew_ipp:credit-note-minus-za",
+      "check": "arithmetic",
+      "level": "fail",
+      "message": "Line 'Stretch wrap film 500mm x 300m': 32.0 x 162.8 != -5209.6.",
+      "classification": "false positive: credit-note line signs were compared without direction; fixed with a regression test"
+    },
+    {
+      "document": "drew_ipp:hard-multiple-invoices-2",
+      "check": "single-document",
+      "level": "fail",
+      "message": "This file contains 2 invoices. Split it before approving.",
+      "classification": "true positive: the file contains two invoices"
+    }
+  ],
+  "false_positive_count_before_fix": 1,
+  "false_positive_count_after_fix": 0,
+  "note": "The credit-note arithmetic false positive was fixed by comparing absolute line values only when the invoice is a credit note. A regression test covers a negative printed line. No additional model call was used to re-run the 17 documents."
+}

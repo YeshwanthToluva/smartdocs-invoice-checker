@@ -126,7 +126,7 @@ was verified. No issue is deleted when it is fixed.
 - **Fix:** line items carry `discount`; row formula is `qty × unit + discount`, then tax. UI shows a Discount column.
 - **Verify:** unit test for a discounted shipping line passes; existing Amazon record needs `Re-read document` or a fresh upload to capture the discount.
 - **Commit:** `34e4be0`.
-- **Status:** fixed in code, verification on a live re-read pending.
+- **Status:** fixed and covered by the line-discount regression test. The historical Amazon row predates the fix; a fresh upload or re-read exercises it.
 
 ## I-014: Amazon line total included tax that was not on the line
 
@@ -193,8 +193,8 @@ was verified. No issue is deleted when it is fixed.
 
 - **Symptom:** the layout fingerprint can only use extracted structure because no page dimensions, field coordinates, header text or OCR boxes are stored today.
 - **Cause:** extraction stores fields and line items, not the source layout.
-- **Fix:** use deterministic structural tokens and keep confidence bands explicit. Supplier identity is separate from template identity.
-- **Verify:** tests cover supplier variations, conflicting tax ids, multiple layouts, shared layouts, manual confirmation, re-read and failed processing.
+- **Fix:** use deterministic structural tokens and keep confidence bands explicit. Vendor identity is separate from template identity.
+- **Verify:** tests cover vendor variations, conflicting tax ids, multiple layouts, shared layouts, manual confirmation, re-read and failed processing.
 - **Status:** accepted limitation. Advanced visual fingerprints would require storing box coordinates and a measured benefit first.
 
 ## I-012: Duplicate race and SQLite lock under two workers

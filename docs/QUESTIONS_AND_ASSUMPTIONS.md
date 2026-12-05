@@ -10,8 +10,8 @@ finance team.
 
 | Question | Assumption I used | Why | If the answer is different |
 |---|---|---|---|
-| Country, currency and VAT rules? | India, US and UK are first-class. The reader returns a country code; rules fall back to currency. India uses GST and GSTIN, the US uses a 0-12 percent sales tax sanity range and EIN, the UK uses VAT 0/5/20 and a UK VAT number | Those were the three markets requested. Local tax law is too varied to infer from currency alone | US state rules and a supplier master would be the next step. The rules live in `backend/app/checks.py` |
-| Is there a supplier master or vendor list? | No. Normalise names (strip Ltd, Limited, punctuation, case) | A vendor list was out of scope for a day | Add a suppliers table and match on a supplier id. The duplicate check becomes stronger |
+| Country, currency and VAT rules? | India, US and UK are first-class. The reader returns a country code; rules fall back to currency. India uses GST and GSTIN, the US uses a 0-12 percent sales tax sanity range and EIN, the UK uses VAT 0/5/20 and a UK VAT number | Those were the three markets requested. Local tax law is too varied to infer from currency alone | US state rules and a vendor master would be the next step. The rules live in `backend/app/checks.py` |
+| Is there a vendor master or vendor list? | No. Normalise names (strip Ltd, Limited, punctuation, case) | A vendor list was out of scope for a day | Add a vendor table and match on a vendor id. The duplicate check becomes stronger |
 | What approval threshold applies? | Over GBP 10,000 gets a warning and a second look, never an auto-block | Small enough to demo, cautious enough for public money | Change the threshold in `check_amount_threshold` |
 | Do we match to purchase orders? | Show the PO number if present, do not enforce a match | No PO feed was provided | Add a PO table and a three-way match check |
 | Which payment system, and what export format? | JSON now, CSV a small addition | The brief was about reading and checking, not paying | Add `/api/export.csv`; the invoice object already has every field |

@@ -1,0 +1,1618 @@
+[
+  {
+    "key": "drew_ipp:clean-us-clean-simple",
+    "expected": {
+      "file": "documents/clean-us-clean-simple.pdf",
+      "category": "clean",
+      "description": "US invoice 'us_clean_simple': Three items, sales tax, no shipping or discount.",
+      "vendor": "Acme Industrial Supply Co",
+      "invoice_no": "ACM-100145",
+      "invoice_date": "2024-03-12",
+      "due_date": null,
+      "currency": "USD",
+      "subtotal": 346.5,
+      "vat_amount": 25.99,
+      "total": 372.49,
+      "is_credit_note": false,
+      "line_amounts": [
+        194.0,
+        64.0,
+        88.5
+      ]
+    },
+    "actual": {
+      "vendor": "Acme Industrial Supply Co",
+      "invoice_no": "ACM-100145",
+      "invoice_date": "2024-03-12",
+      "due_date": null,
+      "currency": "USD",
+      "subtotal": 346.5,
+      "vat_amount": 25.99,
+      "total": 372.49,
+      "is_credit_note": false
+    },
+    "line_count": 3,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "US sales tax 7.5% is within the 0-12% sanity range. State rules vary."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 12,000 USD review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [
+      "invoice_date"
+    ],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [
+      "invoice_date"
+    ],
+    "primary_seconds": 14.05,
+    "fallback_seconds": 13.72
+  },
+  {
+    "key": "drew_ipp:clean-gb-mono-plain",
+    "expected": {
+      "file": "documents/clean-gb-mono-plain.pdf",
+      "category": "clean",
+      "description": "UK supplier, typewriter font, no table lines.",
+      "vendor": "Mersey Office Supplies Ltd",
+      "invoice_no": "IN0003904",
+      "invoice_date": "2025-08-08",
+      "due_date": "2025-09-07",
+      "currency": "GBP",
+      "subtotal": 12491.95,
+      "vat_amount": 2498.39,
+      "total": 14990.34,
+      "is_credit_note": false,
+      "line_amounts": [
+        1618.11,
+        3134.32,
+        1545.9,
+        6193.62
+      ]
+    },
+    "actual": {
+      "vendor": "Mersey Office Supplies Ltd",
+      "invoice_no": "IN0003904",
+      "invoice_date": "2025-08-08",
+      "due_date": "2025-09-07",
+      "currency": "GBP",
+      "subtotal": 12491.95,
+      "vat_amount": 2498.39,
+      "total": 14990.34,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "UK VAT rate 20.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "warn",
+        "message": "Over 10,000 GBP. A second pair of eyes is required."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 12.18,
+    "fallback_seconds": 15.51
+  },
+  {
+    "key": "drew_ipp:currency-usd-1",
+    "expected": {
+      "file": "documents/currency-usd-1.pdf",
+      "category": "currency",
+      "description": "USD invoice, amounts printed with '$'.",
+      "vendor": "Ironbridge Tyre & Parts Co",
+      "invoice_no": "F-26-6054",
+      "invoice_date": "2025-11-11",
+      "due_date": null,
+      "currency": "USD",
+      "subtotal": 30850.98,
+      "vat_amount": 1928.19,
+      "total": 32779.17,
+      "is_credit_note": false,
+      "line_amounts": [
+        1787.06,
+        5392.01,
+        759.66,
+        22912.25
+      ]
+    },
+    "actual": {
+      "vendor": "Ironbridge Tyre & Parts Co",
+      "invoice_no": "F-26-6054",
+      "invoice_date": "2025-11-11",
+      "due_date": null,
+      "currency": "USD",
+      "subtotal": 30850.98,
+      "vat_amount": 1928.19,
+      "total": 32779.17,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "US sales tax 6.3% is within the 0-12% sanity range. State rules vary."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "warn",
+        "message": "Over 12,000 USD. A second pair of eyes is required."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 12.8,
+    "fallback_seconds": 14.8
+  },
+  {
+    "key": "drew_ipp:tax-exclusive-vat-column-za",
+    "expected": {
+      "file": "documents/tax-exclusive-vat-column-za.pdf",
+      "category": "tax",
+      "description": "VAT-exclusive prices with a VAT % column per line.",
+      "vendor": "Vaalrand Packaging (Pty) Ltd",
+      "invoice_no": "TN-6058",
+      "invoice_date": "2025-12-17",
+      "due_date": "2026-02-15",
+      "currency": "ZAR",
+      "subtotal": 13838.26,
+      "vat_amount": 2075.74,
+      "total": 15914.0,
+      "is_credit_note": false,
+      "line_amounts": [
+        8466.39,
+        189.77,
+        1950.48,
+        992.24,
+        2239.38
+      ]
+    },
+    "actual": {
+      "vendor": "Vaalrand Packaging (Pty) Ltd",
+      "invoice_no": "TN-6058",
+      "invoice_date": "2025-12-17",
+      "due_date": "2026-02-15",
+      "currency": "ZAR",
+      "subtotal": 13838.26,
+      "vat_amount": 2075.74,
+      "total": 15914.0,
+      "is_credit_note": false
+    },
+    "line_count": 5,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "South African VAT rate 15.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "pass",
+        "message": "Dates look consistent."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 200,000 ZAR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 13.41,
+    "fallback_seconds": 17.0
+  },
+  {
+    "key": "drew_ipp:credit-note-minus-za",
+    "expected": {
+      "file": "documents/credit-note-minus-za.pdf",
+      "category": "credit",
+      "description": "CREDIT NOTE, negatives printed as 'minus'.",
+      "vendor": "Suidkus Packaging (Pty) Ltd",
+      "invoice_no": "CN-2026-0933",
+      "invoice_date": "2026-02-28",
+      "due_date": null,
+      "currency": "ZAR",
+      "subtotal": 7010.28,
+      "vat_amount": 1051.54,
+      "total": 8061.82,
+      "is_credit_note": true,
+      "line_amounts": [
+        5209.6,
+        1800.68
+      ]
+    },
+    "actual": {
+      "vendor": "Suidkus Packaging (Pty) Ltd",
+      "invoice_no": "CN-2026-0933",
+      "invoice_date": "2026-02-28",
+      "due_date": null,
+      "currency": "ZAR",
+      "subtotal": -7010.28,
+      "vat_amount": -1051.54,
+      "total": -8061.82,
+      "is_credit_note": true
+    },
+    "line_count": 2,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "fail",
+        "message": "Line 'Stretch wrap film 500mm x 300m': 32.0 x 162.8 != -5209.6."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "South African VAT rate 15.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "pass",
+        "message": "Dates look consistent."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 200,000 ZAR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "warn",
+        "message": "Credit note \u2014 handle as a refund, not a bill."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 12.18,
+    "fallback_seconds": 13.11
+  },
+  {
+    "key": "drew_ipp:multipage-2p-za-1",
+    "expected": {
+      "file": "documents/multipage-2p-za-1.pdf",
+      "category": "multipage",
+      "description": "2 pages, 20 lines continuing across pages, totals on the last page.",
+      "vendor": "Highveld Engineering Supplies (Pty) Ltd",
+      "invoice_no": "IN0021022",
+      "invoice_date": "2026-05-04",
+      "due_date": "2026-07-03",
+      "currency": "ZAR",
+      "subtotal": 25083.76,
+      "vat_amount": 3762.56,
+      "total": 28846.32,
+      "is_credit_note": false,
+      "line_amounts": [
+        1370.53,
+        1813.11,
+        1394.5,
+        397.36,
+        956.04,
+        754.18,
+        261.88,
+        3172.32,
+        729.0,
+        336.27,
+        335.04,
+        170.88,
+        2131.2,
+        694.16,
+        310.03,
+        441.3,
+        509.34,
+        5186.5,
+        2306.28,
+        1813.84
+      ]
+    },
+    "actual": {
+      "vendor": "Highveld Engineering Supplies (Pty) Ltd",
+      "invoice_no": "IN0021022",
+      "invoice_date": "2026-05-04",
+      "due_date": "2026-07-03",
+      "currency": "ZAR",
+      "subtotal": 25083.76,
+      "vat_amount": 3762.56,
+      "total": 28846.32,
+      "is_credit_note": false
+    },
+    "line_count": 20,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "South African VAT rate 15.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "pass",
+        "message": "Dates look consistent."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 200,000 ZAR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 23.68,
+    "fallback_seconds": 33.11
+  },
+  {
+    "key": "drew_ipp:freight-carrier-us-1",
+    "expected": {
+      "file": "documents/freight-carrier-us-1.pdf",
+      "category": "freight",
+      "description": "Carrier invoice Felixstowe - Leeds: linehaul, fuel surcharge %, accessorials.",
+      "vendor": "Redwood Line Haul Co",
+      "invoice_no": "2026/4214",
+      "invoice_date": "2026-05-01",
+      "due_date": "2026-05-31",
+      "currency": "USD",
+      "subtotal": 1376.99,
+      "vat_amount": 122.21,
+      "total": 1499.2,
+      "is_credit_note": false,
+      "line_amounts": [
+        940.08,
+        169.21,
+        28.65,
+        118.07,
+        120.98
+      ]
+    },
+    "actual": {
+      "vendor": "Redwood Line Haul Co",
+      "invoice_no": "2026/4214",
+      "invoice_date": "2026-05-01",
+      "due_date": "2026-05-31",
+      "currency": "USD",
+      "subtotal": 1376.99,
+      "vat_amount": 122.21,
+      "total": 1499.2,
+      "is_credit_note": false
+    },
+    "line_count": 5,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "US sales tax 8.9% is within the 0-12% sanity range. State rules vary."
+      },
+      {
+        "id": "dates",
+        "level": "pass",
+        "message": "Dates look consistent."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 12,000 USD review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 19.8,
+    "fallback_seconds": 15.98
+  },
+  {
+    "key": "drew_ipp:scan-grayscale-scan-mild",
+    "expected": {
+      "file": "documents/scan-grayscale-scan-mild.png",
+      "category": "scan",
+      "description": "UK invoice -> grayscale scan (mild).",
+      "vendor": "Wolds Workshop Supplies plc",
+      "invoice_no": "050179",
+      "invoice_date": "2025-08-02",
+      "due_date": "2025-09-01",
+      "currency": "GBP",
+      "subtotal": 14953.29,
+      "vat_amount": 2990.66,
+      "total": 17943.95,
+      "is_credit_note": false,
+      "line_amounts": [
+        3737.0,
+        4002.84,
+        3536.0,
+        3677.45
+      ]
+    },
+    "actual": {
+      "vendor": "Wolds Workshop Supplies plc",
+      "invoice_no": "050179",
+      "invoice_date": "2025-08-02",
+      "due_date": "2025-09-01",
+      "currency": "GBP",
+      "subtotal": 14953.29,
+      "vat_amount": 2990.66,
+      "total": 17943.95,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "UK VAT rate 20.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "warn",
+        "message": "Over 10,000 GBP. A second pair of eyes is required."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 15.67,
+    "fallback_seconds": 22.63
+  },
+  {
+    "key": "drew_ipp:photo-perspective-mild",
+    "expected": {
+      "file": "documents/photo-perspective-mild.jpg",
+      "category": "photo",
+      "description": "SA tax invoice -> perspective (mild).",
+      "vendor": "Suidkus Workshop Supplies (Pty) Ltd",
+      "invoice_no": "IN0084778",
+      "invoice_date": "2025-08-02",
+      "due_date": "2025-08-16",
+      "currency": "ZAR",
+      "subtotal": 11332.71,
+      "vat_amount": 1699.91,
+      "total": 13032.62,
+      "is_credit_note": false,
+      "line_amounts": [
+        2539.08,
+        3835.25,
+        2167.62,
+        2790.76
+      ]
+    },
+    "actual": {
+      "vendor": "Suidkus Workshop Supplies (Pty) Ltd",
+      "invoice_no": "IN0084778",
+      "invoice_date": "2025-08-02",
+      "due_date": "2025-08-16",
+      "currency": "ZAR",
+      "subtotal": 11332.71,
+      "vat_amount": 1699.91,
+      "total": 13032.62,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "South African VAT rate 15.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 200,000 ZAR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 15.46,
+    "fallback_seconds": 14.74
+  },
+  {
+    "key": "drew_ipp:handwritten-invoice-book-neat-1",
+    "expected": {
+      "file": "documents/handwritten-invoice-book-neat-1.jpg",
+      "category": "handwritten",
+      "description": "Pre-printed cash invoice book filled in by hand (neat handwriting).",
+      "vendor": "Etosha Gate Office Supplies (Pty) Ltd",
+      "invoice_no": "2431",
+      "invoice_date": "2025-07-24",
+      "due_date": "2025-09-22",
+      "currency": "NAD",
+      "subtotal": 24476.08,
+      "vat_amount": 3671.41,
+      "total": 28147.49,
+      "is_credit_note": false,
+      "line_amounts": [
+        1006.58,
+        3239.39,
+        20230.11
+      ]
+    },
+    "actual": {
+      "vendor": "Etosha Gate Office Supplies (Pty) Ltd",
+      "invoice_no": "2431",
+      "invoice_date": "2025-07-24",
+      "due_date": "2025-09-22",
+      "currency": "NAD",
+      "subtotal": 24476.08,
+      "vat_amount": 3671.41,
+      "total": 28147.49,
+      "is_credit_note": false
+    },
+    "line_count": 3,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "Namibian VAT rate 15.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 200,000 NAD review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [
+      "currency"
+    ],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [
+      "currency"
+    ],
+    "primary_seconds": 13.37,
+    "fallback_seconds": 13.66
+  },
+  {
+    "key": "drew_ipp:hard-multiple-invoices-2",
+    "expected": {
+      "file": "documents/hard-multiple-invoices-2.pdf",
+      "category": "hard",
+      "description": "2 different invoices scanned into one PDF.",
+      "vendor": "Klipspruit Industrial Supply CC",
+      "invoice_no": "IN0096554",
+      "invoice_date": "2025-06-12",
+      "due_date": null,
+      "currency": "ZAR",
+      "subtotal": 27650.77,
+      "vat_amount": 4147.62,
+      "total": 31798.39,
+      "is_credit_note": false,
+      "line_amounts": [
+        22170.15,
+        939.96,
+        2324.98,
+        2215.68
+      ]
+    },
+    "actual": {
+      "vendor": "Klipspruit Industrial Supply CC",
+      "invoice_no": "IN0096554",
+      "invoice_date": "2025-06-12",
+      "due_date": null,
+      "currency": "ZAR",
+      "subtotal": 27650.77,
+      "vat_amount": 4147.62,
+      "total": 31798.39,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "South African VAT rate 15.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 200,000 ZAR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "fail",
+        "message": "This file contains 2 invoices. Split it before approving."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 16.39,
+    "fallback_seconds": 15.26
+  },
+  {
+    "key": "hyperbots:syn-inv-0006-classic-uk",
+    "expected": {
+      "file": "documents/syn-inv-0006-classic-uk.pdf",
+      "category": "hyperbots",
+      "description": "classic layout, UK",
+      "vendor": "Evergreen Lab Supplies Corp.",
+      "invoice_no": "2025-62949",
+      "invoice_date": "2025-05-28",
+      "due_date": "2025-05-28",
+      "currency": "GBP",
+      "subtotal": 2701.11,
+      "vat_amount": 540.22,
+      "total": 3241.33,
+      "is_credit_note": false,
+      "line_items": [
+        {
+          "description": "Freight charge, LTL",
+          "quantity": 2,
+          "unit_price": "377.83",
+          "total": "755.66"
+        },
+        {
+          "description": "On-site maintenance, per hour",
+          "quantity": 8,
+          "unit_price": "102.66",
+          "total": "821.28"
+        },
+        {
+          "description": "Safety helmet, class E",
+          "quantity": 23,
+          "unit_price": "31.27",
+          "total": "719.21"
+        },
+        {
+          "description": "Printer toner cartridge",
+          "quantity": 4,
+          "unit_price": "101.24",
+          "total": "404.96"
+        }
+      ],
+      "source": "hyperbots-inc/synthetic-invoice-extraction"
+    },
+    "actual": {
+      "vendor": "Evergreen Lab Supplies Corp.",
+      "invoice_no": "2025-62949",
+      "invoice_date": "2025-05-28",
+      "due_date": "2025-05-28",
+      "currency": "GBP",
+      "subtotal": 2701.11,
+      "vat_amount": 540.22,
+      "total": 3241.33,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "UK VAT rate 20.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 10,000 GBP review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 11.97,
+    "fallback_seconds": 15.98
+  },
+  {
+    "key": "hyperbots:syn-inv-0037-modern-in",
+    "expected": {
+      "file": "documents/syn-inv-0037-modern-in.pdf",
+      "category": "hyperbots",
+      "description": "modern layout, IN",
+      "vendor": "Oakridge Textiles GmbH",
+      "invoice_no": "SI-2025-60757",
+      "invoice_date": "2025-08-22",
+      "due_date": "2025-09-21",
+      "currency": "INR",
+      "subtotal": 297857.01,
+      "vat_amount": 14892.85,
+      "total": 312749.86,
+      "is_credit_note": false,
+      "line_items": [
+        {
+          "description": "Pallet wrap film 500mm",
+          "quantity": 76,
+          "unit_price": "1,264.88",
+          "total": "96,130.88"
+        },
+        {
+          "description": "Pallet wrap film 500mm",
+          "quantity": 76,
+          "unit_price": "1,439.57",
+          "total": "109,407.32"
+        },
+        {
+          "description": "Nitrile gloves, box of 100",
+          "quantity": 97,
+          "unit_price": "668.99",
+          "total": "64,892.03"
+        },
+        {
+          "description": "A4 copy paper, 5-ream case",
+          "quantity": 9,
+          "unit_price": "3,047.42",
+          "total": "27,426.78"
+        }
+      ],
+      "source": "hyperbots-inc/synthetic-invoice-extraction"
+    },
+    "actual": {
+      "vendor": "Oakridge Textiles GmbH",
+      "invoice_no": "SI-2025-60757",
+      "invoice_date": "2025-08-22",
+      "due_date": "2025-09-21",
+      "currency": "INR",
+      "subtotal": 297857.01,
+      "vat_amount": 14892.85,
+      "total": 312749.86,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "Indian GST rate 5.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 1,000,000 INR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 11.98,
+    "fallback_seconds": 15.94
+  },
+  {
+    "key": "hyperbots:syn-inv-0009-two-column-us",
+    "expected": {
+      "file": "documents/syn-inv-0009-two-column-us.pdf",
+      "category": "hyperbots",
+      "description": "two-column layout, US",
+      "vendor": "Quarry Hardware LLC",
+      "invoice_no": "BILL-09636",
+      "invoice_date": "2025-08-22",
+      "due_date": "2025-10-21",
+      "currency": "USD",
+      "subtotal": 4639.92,
+      "vat_amount": 290.0,
+      "total": 4929.92,
+      "is_credit_note": false,
+      "line_items": [
+        {
+          "description": "Printer toner cartridge",
+          "quantity": 3,
+          "unit_price": "99.22",
+          "total": "297.66"
+        },
+        {
+          "description": "A4 copy paper, 5-ream case",
+          "quantity": 42,
+          "unit_price": "23.53",
+          "total": "988.26"
+        },
+        {
+          "description": "On-site maintenance, per hour",
+          "quantity": 5,
+          "unit_price": "106.51",
+          "total": "532.55"
+        },
+        {
+          "description": "Nitrile gloves, box of 100",
+          "quantity": 105,
+          "unit_price": "8.25",
+          "total": "866.25"
+        },
+        {
+          "description": "Steel hex bolt M8x40 (pack of 50)",
+          "quantity": 110,
+          "unit_price": "8.28",
+          "total": "910.80"
+        },
+        {
+          "description": "LED panel light 600x600",
+          "quantity": 20,
+          "unit_price": "52.22",
+          "total": "1,044.40"
+        }
+      ],
+      "source": "hyperbots-inc/synthetic-invoice-extraction"
+    },
+    "actual": {
+      "vendor": "Quarry Hardware LLC",
+      "invoice_no": "BILL-09636",
+      "invoice_date": "2025-08-22",
+      "due_date": "2025-10-21",
+      "currency": "USD",
+      "subtotal": 4639.92,
+      "vat_amount": 290.0,
+      "total": 4929.92,
+      "is_credit_note": false
+    },
+    "line_count": 6,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "US sales tax 6.3% is within the 0-12% sanity range. State rules vary."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 12,000 USD review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 12.63,
+    "fallback_seconds": 20.28
+  },
+  {
+    "key": "hyperbots:syn-inv-0060-ledger-de",
+    "expected": {
+      "file": "documents/syn-inv-0060-ledger-de.pdf",
+      "category": "hyperbots",
+      "description": "ledger layout, DE",
+      "vendor": "Zenith Components Pvt. Ltd.",
+      "invoice_no": "92214",
+      "invoice_date": "2025-11-15",
+      "due_date": "2025-11-30",
+      "currency": "EUR",
+      "subtotal": 3647.64,
+      "vat_amount": 693.05,
+      "total": 4340.69,
+      "is_credit_note": false,
+      "line_items": [
+        {
+          "description": "Printer toner cartridge",
+          "quantity": 3,
+          "unit_price": "83.66",
+          "total": "250.98"
+        },
+        {
+          "description": "Steel hex bolt M8x40 (pack of 50)",
+          "quantity": 66,
+          "unit_price": "15.82",
+          "total": "1,044.12"
+        },
+        {
+          "description": "Nitrile gloves, box of 100",
+          "quantity": 94,
+          "unit_price": "7.83",
+          "total": "736.02"
+        },
+        {
+          "description": "Calibration service",
+          "quantity": 8,
+          "unit_price": "99.99",
+          "total": "799.92"
+        },
+        {
+          "description": "Pallet wrap film 500mm",
+          "quantity": 60,
+          "unit_price": "13.61",
+          "total": "816.60"
+        }
+      ],
+      "source": "hyperbots-inc/synthetic-invoice-extraction"
+    },
+    "actual": {
+      "vendor": "Zenith Components Pvt. Ltd.",
+      "invoice_no": "92214",
+      "invoice_date": "2025-11-15",
+      "due_date": "2025-11-30",
+      "currency": "EUR",
+      "subtotal": 3647.64,
+      "vat_amount": 693.05,
+      "total": 4340.69,
+      "is_credit_note": false
+    },
+    "line_count": 5,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "EU VAT rate 19.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 11,000 EUR review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 13.41,
+    "fallback_seconds": 18.33
+  },
+  {
+    "key": "hyperbots:syn-inv-0003-compact-ca",
+    "expected": {
+      "file": "documents/syn-inv-0003-compact-ca.pdf",
+      "category": "hyperbots",
+      "description": "compact layout, CA",
+      "vendor": "Ironleaf Consulting Group Pvt. Ltd.",
+      "invoice_no": "SI-2025-13388",
+      "invoice_date": "2025-04-04",
+      "due_date": "2025-04-19",
+      "currency": "CAD",
+      "subtotal": 2431.98,
+      "vat_amount": 121.6,
+      "total": 2553.58,
+      "is_credit_note": false,
+      "line_items": [
+        {
+          "description": "Forklift rental, per day",
+          "quantity": 6,
+          "unit_price": "172.98",
+          "total": "1,037.88"
+        },
+        {
+          "description": "Industrial degreaser 5L",
+          "quantity": 90,
+          "unit_price": "15.49",
+          "total": "1,394.10"
+        }
+      ],
+      "source": "hyperbots-inc/synthetic-invoice-extraction"
+    },
+    "actual": {
+      "vendor": "Ironleaf Consulting Group Pvt. Ltd.",
+      "invoice_no": "SI-2025-13388",
+      "invoice_date": "2025-04-04",
+      "due_date": "2025-04-19",
+      "currency": "CAD",
+      "subtotal": 2431.98,
+      "vat_amount": 121.6,
+      "total": 2553.58,
+      "is_credit_note": false
+    },
+    "line_count": 2,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "Canadian GST/HST rate 5.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 16,000 CAD review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 11.26,
+    "fallback_seconds": 13.62
+  },
+  {
+    "key": "hyperbots:syn-inv-0001-classic-au",
+    "expected": {
+      "file": "documents/syn-inv-0001-classic-au.pdf",
+      "category": "hyperbots",
+      "description": "classic layout, AU",
+      "vendor": "Foxglove Print & Media Ltd",
+      "invoice_no": "INV-58877",
+      "invoice_date": "2025-11-24",
+      "due_date": "2025-12-24",
+      "currency": "AUD",
+      "subtotal": 3567.71,
+      "vat_amount": 356.77,
+      "total": 3924.48,
+      "is_credit_note": false,
+      "line_items": [
+        {
+          "description": "Pallet wrap film 500mm",
+          "quantity": 21,
+          "unit_price": "10.60",
+          "total": "222.60"
+        },
+        {
+          "description": "Calibration service",
+          "quantity": 2,
+          "unit_price": "127.23",
+          "total": "254.46"
+        },
+        {
+          "description": "Freight charge, LTL",
+          "quantity": 5,
+          "unit_price": "339.79",
+          "total": "1,698.95"
+        },
+        {
+          "description": "Forklift rental, per day",
+          "quantity": 6,
+          "unit_price": "231.95",
+          "total": "1,391.70"
+        }
+      ],
+      "source": "hyperbots-inc/synthetic-invoice-extraction"
+    },
+    "actual": {
+      "vendor": "Foxglove Print & Media Ltd",
+      "invoice_no": "INV-58877",
+      "invoice_date": "2025-11-24",
+      "due_date": "2025-12-24",
+      "currency": "AUD",
+      "subtotal": 3567.71,
+      "vat_amount": 356.77,
+      "total": 3924.48,
+      "is_credit_note": false
+    },
+    "line_count": 4,
+    "engine": "gateway",
+    "engine_note": "Read by gemini-3.8-flash.",
+    "checks": [
+      {
+        "id": "required-fields",
+        "level": "pass",
+        "message": "Required fields present."
+      },
+      {
+        "id": "arithmetic",
+        "level": "pass",
+        "message": "Line items, subtotal and VAT agree."
+      },
+      {
+        "id": "vat-rate",
+        "level": "pass",
+        "message": "Australian GST rate 10.0% is allowed."
+      },
+      {
+        "id": "dates",
+        "level": "warn",
+        "message": "Invoice is over 12 months old."
+      },
+      {
+        "id": "low-confidence",
+        "level": "pass",
+        "message": "Extraction confidence is adequate."
+      },
+      {
+        "id": "amount-threshold",
+        "level": "pass",
+        "message": "Under the 18,000 AUD review threshold."
+      },
+      {
+        "id": "single-document",
+        "level": "pass",
+        "message": "One document in this file."
+      },
+      {
+        "id": "credit-note",
+        "level": "pass",
+        "message": "Not a credit note."
+      }
+    ],
+    "primary_misses": [],
+    "fallback_misses": [],
+    "fallback_triggered": false,
+    "fallback_fixed": [],
+    "fallback_regressed": [],
+    "primary_seconds": 10.75,
+    "fallback_seconds": 15.46
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "document": "fatura-191",
+    "engine": "gateway",
+    "seconds": 14.02,
+    "vendor_present": true,
+    "invoice_no_present": true,
+    "invoice_date_present": true,
+    "total_present": true,
+    "line_items": 2,
+    "tokens_in_dataset": 69,
+    "note": "Layout survival only. FATURA2 has no header-level answer key."
+  },
+  {
+    "document": "fatura-508",
+    "engine": "gateway",
+    "seconds": 16.49,
+    "vendor_present": false,
+    "invoice_no_present": true,
+    "invoice_date_present": true,
+    "total_present": true,
+    "line_items": 3,
+    "tokens_in_dataset": 70,
+    "note": "Layout survival only. FATURA2 has no header-level answer key."
+  },
+  {
+    "document": "fatura-824",
+    "engine": "gateway",
+    "seconds": 17.43,
+    "vendor_present": false,
+    "invoice_no_present": true,
+    "invoice_date_present": true,
+    "total_present": true,
+    "line_items": 4,
+    "tokens_in_dataset": 58,
+    "note": "Layout survival only. FATURA2 has no header-level answer key."
+  },
+  {
+    "document": "fatura-1169",
+    "engine": "gateway",
+    "seconds": 15.75,
+    "vendor_present": true,
+    "invoice_no_present": true,
+    "invoice_date_present": true,
+    "total_present": true,
+    "line_items": 4,
+    "tokens_in_dataset": 75,
+    "note": "Layout survival only. FATURA2 has no header-level answer key."
+  }
+]
