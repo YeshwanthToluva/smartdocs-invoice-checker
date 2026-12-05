@@ -773,25 +773,36 @@ function PipelineTracker({ stage = 'extracting' }) {
   )
 }
 
-function DocViewer({ id, filename, processing = false }) {
+function DocViewer({ id, filename, pages = 1, processing = false }) {
   const [zoom, setZoom] = useState(100)
+  const [page, setPage] = useState(1)
+  const scrollRef = useRef(null)
   const isImg = /\.(png|jpe?g)$/i.test(filename || '')
-  const preview = isImg ? `/api/invoices/${id}/file` : `/api/invoices/${id}/preview?page=1`
+  const totalPages = Math.max(1, Number(pages) || 1)
+  const preview = isImg ? `/api/invoices/${id}/file` : `/api/invoices/${id}/preview?page=${page}`
   const open = `/api/invoices/${id}/file`
+  useEffect(() => { setPage(1) }, [id])
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0 }, [page])
   return (
     <div className={`doc-pane ${processing ? 'is-processing' : ''}`}>
       <div className="doc-bar">
         <span className="doc-name" title={filename}>{filename || 'Invoice'}</span>
         <div className="doc-tools">
+          {!isImg && totalPages > 1 ? (
+            <span className="doc-page-nav">
+              <button type="button" className="doc-zoom-btn" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Previous page">‹</button>
+              <span className="doc-page-label num">Page {page} / {totalPages}</span>
+              <button type="button" className="doc-zoom-btn" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} aria-label="Next page">›</button>
+            </span>
+          ) : <span className="doc-kind">{isImg ? 'Image' : 'Page 1'}</span>}
           <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label="Zoom out">−</button>
           <span className="doc-zoom num">{zoom}%</span>
           <button type="button" className="doc-zoom-btn" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label="Zoom in">+</button>
-          <span className="doc-kind">{isImg ? 'Image' : 'Page 1'}</span>
           <a className="doc-open" href={open} target="_blank" rel="noreferrer">Open</a>
         </div>
       </div>
-      <div className="doc-scroll">
-        <img className="doc-page" src={preview} alt="Invoice preview" style={{ width: `${zoom}%` }} />
+      <div className="doc-scroll" ref={scrollRef}>
+        <img className="doc-page" key={preview} src={preview} alt={`Invoice preview, page ${page}`} style={{ width: `${zoom}%` }} />
       </div>
       {processing ? (
         <div className="doc-scan" aria-hidden="true">
@@ -843,7 +854,7 @@ function Review({ id, onBack, onOpen }) {
           <div className="row"><StatusBadge status={invProcessing} /><button type="button" className="btn" onClick={onBack}>Back to queue</button></div>
         </div>
         <div className="review-split">
-          <DocViewer id={id} filename={inv.filename} processing />
+          <DocViewer id={id} filename={inv.filename} pages={inv.extraction?.page_count || 1} processing />
           <PipelineTracker stage={inv.job?.stage} />
         </div>
       </div>
@@ -912,7 +923,7 @@ function Review({ id, onBack, onOpen }) {
         <EnginePill engine={ex.engine} note={ex.engine_note} />
       </div>
       <div className="review-split">
-        <DocViewer id={id} filename={inv.filename} />
+        <DocViewer id={id} filename={inv.filename} pages={ex.page_count || 1} />
         <div className="stack">
           <Card title="Checks" action={<StatusBadge status={blocked ? 'blocked' : validationWarning ? 'warning' : 'ready'} />}>
             <p className="check-summary small muted">{passes} passed · {warns} warning{warns === 1 ? '' : 's'} · {fails} failed</p>

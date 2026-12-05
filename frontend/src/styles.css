@@ -1828,3 +1828,6 @@ html[data-theme='dark'] .queue-pagination .page-count { border-color: var(--bord
 .batch-docs tbody tr { cursor: default; }
 .batch-actions { white-space: nowrap; display: flex; gap: 5px; justify-content: flex-end; }
 body .danger-text { color: var(--danger); }
+.doc-page-nav { display: inline-flex; align-items: center; gap: 5px; }
+.doc-page-label { font-size: 11.5px; color: var(--muted); min-width: 68px; text-align: center; font-variant-numeric: tabular-nums; }
+.doc-page-nav .doc-zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
