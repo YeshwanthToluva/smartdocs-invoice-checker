@@ -607,6 +607,7 @@ function Review({ id, onBack, onOpen }) {
   const fails = checks.filter((c) => c.level === 'fail').length
   const rank = { fail: 0, warn: 1, pass: 2 }
   const orderedChecks = [...checks].sort((a, b) => rank[a.level] - rank[b.level])
+  const arithmeticPassed = checks.some((c) => c.id === 'arithmetic' && c.level === 'pass')
   const failedChecks = checks.filter((c) => c.level === 'fail')
   const warnedChecks = checks.filter((c) => c.level === 'warn')
   const decidingChecks = blocked ? failedChecks : warnedChecks
@@ -691,6 +692,9 @@ function Review({ id, onBack, onOpen }) {
                   if (unit != null && amount != null) {
                     const base = qty * unit + discount
                     ok = Math.abs(base - amount) <= 0.02 || (tax != null && Math.abs(base + tax - amount) <= 0.02)
+                    if (ok === false && arithmeticPassed && tax == null && taxable != null && Math.abs(taxable - base) <= 0.02) {
+                      ok = true
+                    }
                   } else if (taxable != null && tax != null && amount != null) {
                     ok = Math.abs(taxable + tax - amount) <= 0.02
                   }
