@@ -785,7 +785,8 @@ function Queue({ onOpen, onNew, refreshKey }) {
               ))}
             </div>
           </div>
-          <div className="table-wrap">
+          <div className="queue-card">
+            <div className="queue-body">
             <table className="tbl req-table">
               <thead><tr><th>Invoice</th><th>Vendor / document</th><th className="right">Amount</th><th>Status</th><th aria-label="Open"></th></tr></thead>
               <tbody>
@@ -818,8 +819,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
                   )}
               </tbody>
             </table>
-          </div>
-          {rows.length > 0 ? (
+            </div>
             <div className="pagination queue-pagination">
               <div className="pagination-inner">
                 <span className="showing">Showing {shown.length ? start + 1 : 0}–{Math.min(start + size, shown.length)} of {shown.length}</span>
@@ -835,8 +835,7 @@ function Queue({ onOpen, onNew, refreshKey }) {
                 </div>
               </div>
             </div>
-          ) : null}
-          <div className="pagination-spacer" aria-hidden="true" />
+          </div>
         </>
       )}
     </div>

@@ -1713,3 +1713,33 @@ html[data-theme='dark'] .queue-pagination { box-shadow: 0 -8px 24px rgba(0, 0, 0
   .pagination-inner { padding: 9px 16px; }
 }
 .pagination.queue-pagination { padding: 0; gap: 0; }
+
+/* fixed-size queue table panel */
+.queue-card {
+  display: flex;
+  flex-direction: column;
+  height: clamp(380px, calc(100vh - 300px), 820px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.queue-body { flex: 1; min-height: 0; overflow: auto; }
+.queue-body table { width: 100%; }
+.queue-body table.tbl thead th { position: sticky; top: 0; z-index: 2; }
+.queue-card .queue-pagination {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  flex: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--surface);
+}
+.pagination-spacer { display: none; }
+@media (max-width: 860px) {
+  .queue-card { height: clamp(340px, calc(100vh - 260px), 760px); }
+}
