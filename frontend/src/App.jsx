@@ -33,20 +33,22 @@ const FIELDS = [
 const ENGINE_TONE = { gateway: 'green', gemini: 'green', local: 'amber', none: 'red' }
 const THEME_KEY = 'smartdocs-theme'
 
+const CURRENCY_SYMBOL = {
+  GBP: '£', USD: '$', EUR: '€', INR: '₹', AUD: 'A$', CAD: 'C$',
+  ZAR: 'R', NAD: 'N$', ZMW: 'ZK', JPY: '¥', CHF: 'CHF ',
+}
+
 const fmtMoney = (value, currency = 'GBP') => {
   if (value === null || value === undefined || value === '') return '—'
   const n = Number(value)
   if (!Number.isFinite(n)) return '—'
-  try {
-    return new Intl.NumberFormat('en-GB', {
-      style: 'currency',
-      currency: (currency || 'GBP').toUpperCase(),
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(n)
-  } catch {
-    return `${n.toFixed(2)} ${currency || ''}`.trim()
-  }
+  const code = (currency || 'GBP').toUpperCase()
+  const symbol = CURRENCY_SYMBOL[code] || `${code} `
+  const amount = Math.abs(n).toLocaleString('en-GB', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return `${n < 0 ? '-' : ''}${symbol}${amount}`
 }
 
 function applyTheme(mode) {
@@ -161,27 +163,127 @@ function Topbar({ view, onHome, theme, setTheme }) {
 
 /* ---------------------------------------------------------------- dashboard */
 function Kpi({ label, value, tone = '', hint }) {
+  const zero = !value
   return (
-    <div className={`kpi ${tone}`}>
-      <span className="kpi-label">{label}</span>
-      <span className="kpi-value num">{value}</span>
+    <div className="kpi">
+      <span className="kpi-top"><span className={`kpi-dot ${tone}`} /><span className="kpi-label">{label}</span></span>
+      <span className={`kpi-value num ${zero ? 'muted' : tone}`}>{value}</span>
       {hint ? <span className="kpi-hint">{hint}</span> : null}
     </div>
   )
 }
 
-function Bars({ rows, empty = 'Nothing yet.' }) {
-  const max = Math.max(1, ...rows.map((r) => r.value))
-  if (!rows.length) return <p className="muted small">{empty}</p>
+const DONUT_COLORS = {
+  green: '#15803d',
+  emerald: '#16a34a',
+  amber: '#d99a1f',
+  red: '#c8372d',
+  grey: '#9aa9a1',
+  blue: '#1f6fb2',
+}
+
+function StatusDonut({ rows }) {
+  const total = rows.reduce((n, r) => n + r.value, 0)
+  const radius = 48
+  const circumference = 2 * Math.PI * radius
+  let offset = 0
+  const segments = rows
+    .filter((r) => r.value > 0)
+    .map((r) => {
+      const fraction = r.value / total
+      const segment = { ...r, fraction, offset }
+      offset += fraction
+      return segment
+    })
   return (
-    <div className="bars">
-      {rows.map((r) => (
-        <div className="bar-row" key={r.label}>
-          <span className="bar-label">{r.label}</span>
-          <span className="bar-track"><span className={`bar-fill ${r.tone || ''}`} style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} /></span>
-          <span className="bar-value num">{r.value}</span>
-        </div>
-      ))}
+    <div className="donut-wrap">
+      <svg viewBox="0 0 120 120" className="donut" role="img" aria-label={`${total} invoices by status`}>
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--surface-3)" strokeWidth="13" />
+        {segments.map((s) => (
+          <circle
+            key={s.label}
+            cx="60" cy="60" r={radius} fill="none"
+            stroke={DONUT_COLORS[s.tone] || DONUT_COLORS.grey}
+            strokeWidth="13"
+            strokeDasharray={`${s.fraction * circumference} ${circumference}`}
+            strokeDashoffset={-s.offset * circumference}
+            transform="rotate(-90 60 60)"
+          />
+        ))}
+        <text x="60" y="57" textAnchor="middle" className="donut-total">{total}</text>
+        <text x="60" y="73" textAnchor="middle" className="donut-label">invoices</text>
+      </svg>
+      <div className="donut-legend">
+        {rows.map((r) => (
+          <div className="legend-item" key={r.label}>
+            <span className="legend-dot" style={{ background: DONUT_COLORS[r.tone] || DONUT_COLORS.grey }} />
+            <span className="legend-name">{r.label}</span>
+            <span className="legend-value num">{r.value}</span>
+            <span className="legend-pct num">{total ? Math.round((r.value / total) * 100) : 0}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function volumeDays(rows, days = 14) {
+  const keys = []
+  const end = new Date()
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const d = new Date(end)
+    d.setUTCDate(d.getUTCDate() - i)
+    keys.push(d.toISOString().slice(0, 10))
+  }
+  const counts = Object.fromEntries(keys.map((k) => [k, 0]))
+  rows.forEach((r) => {
+    const key = (r.created_at || '').slice(0, 10)
+    if (key in counts) counts[key] += 1
+  })
+  return keys.map((key) => ({ key, value: counts[key] }))
+}
+
+function VolumeChart({ rows }) {
+  const data = volumeDays(rows)
+  const width = 520
+  const height = 150
+  const padX = 14
+  const padY = 18
+  const max = Math.max(1, ...data.map((d) => d.value))
+  const points = data.map((d, i) => ({
+    x: padX + (i / (data.length - 1)) * (width - padX * 2),
+    y: height - padY - (d.value / max) * (height - padY * 2),
+    ...d,
+  }))
+  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const area = `${line} L${points[points.length - 1].x.toFixed(1)},${height - padY} L${points[0].x.toFixed(1)},${height - padY} Z`
+  const label = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const total = data.reduce((n, d) => n + d.value, 0)
+  return (
+    <div className="volume-wrap">
+      <div className="volume-head">
+        <span className="volume-total num">{total}</span>
+        <span className="volume-caption">in the last 14 days</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="volume-chart" role="img" aria-label="Invoices received over the last 14 days">
+        <defs>
+          <linearGradient id="volume-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line key={f} x1={padX} x2={width - padX} y1={padY + (height - padY * 2) * f} y2={padY + (height - padY * 2) * f} stroke="var(--border)" strokeDasharray="3 4" />
+        ))}
+        <path d={area} fill="url(#volume-fill)" />
+        <path d={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {points.map((p) => (p.value ? <circle key={p.key} cx={p.x} cy={p.y} r="2.6" fill="var(--surface)" stroke="var(--brand)" strokeWidth="1.8" /> : null))}
+      </svg>
+      <div className="volume-axis">
+        <span>{label(data[0].key)}</span>
+        <span>{label(data[Math.floor(data.length / 2)].key)}</span>
+        <span>{label(data[data.length - 1].key)}</span>
+      </div>
     </div>
   )
 }
@@ -198,11 +300,18 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
   useEffect(() => { load() }, [load, refreshKey])
   useEffect(() => { const t = setInterval(load, 8000); return () => clearInterval(t) }, [load])
   const byStatus = rows.reduce((acc, r) => { const k = r.decision?.decision || r.status; acc[k] = (acc[k] || 0) + 1; return acc }, {})
-  const byEngine = rows.reduce((acc, r) => { const k = (r.extraction || {}).engine || 'none'; acc[k] = (acc[k] || 0) + 1; return acc }, {})
   const edits = rows.reduce((n, r) => n + (r.edits?.length || 0), 0)
   const duplicates = rows.filter((r) => r.duplicate_of).length
   const decisions = rows.filter((r) => r.decision).length
   const queue = health?.queue || {}
+  const statusRows = [
+    { label: 'Approved', value: byStatus.approved || 0, tone: 'green' },
+    { label: 'In review', value: byStatus.needs_review || 0, tone: 'amber' },
+    { label: 'Blocked', value: byStatus.blocked || 0, tone: 'red' },
+    { label: 'Rejected', value: byStatus.rejected || 0, tone: 'grey' },
+    { label: 'Ready', value: byStatus.ready || 0, tone: 'emerald' },
+    { label: 'Processing', value: byStatus.processing || 0, tone: 'blue' },
+  ].filter((r) => r.value)
   if (loading) return <p className="muted">Loading dashboard…</p>
   return (
     <div>
@@ -227,46 +336,37 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
             <Kpi label="Blocked" value={byStatus.blocked || 0} tone="red" hint="needs a human" />
             <Kpi label="Approved" value={byStatus.approved || 0} tone="green" hint={`${decisions} decisions`} />
           </div>
+          <div className="chart-grid">
+            <Card title="Invoices received"><VolumeChart rows={rows} /></Card>
+            <Card title="Status mix">
+              <StatusDonut rows={statusRows.length ? statusRows : [{ label: 'No invoices', value: 0, tone: 'grey' }]} />
+              <div className="system-mini">
+                <div className="system-label">System</div>
+                <div className="metric-grid">
+                  <div><span>Reader</span><strong>{health?.model || '—'}</strong></div>
+                  <div><span>Workers</span><strong className="num">{health?.workers ?? '—'}</strong></div>
+                  <div><span>Queued</span><strong className="num">{queue.queued || 0}</strong></div>
+                  <div><span>Dead letters</span><strong className={`num ${queue.dead ? 'danger-text' : ''}`}>{queue.dead || 0}</strong></div>
+                </div>
+              </div>
+            </Card>
+          </div>
           <div className="dash-grid">
-            <Card title="Status breakdown">
-              <Bars rows={[
-                { label: 'Ready', value: byStatus.ready || 0, tone: 'green' },
-                { label: 'In review', value: byStatus.needs_review || 0, tone: 'amber' },
-                { label: 'Blocked', value: byStatus.blocked || 0, tone: 'red' },
-                { label: 'Approved', value: byStatus.approved || 0, tone: 'green' },
-                { label: 'Rejected', value: byStatus.rejected || 0, tone: 'red' },
-                { label: 'Processing', value: byStatus.processing || 0, tone: 'blue' },
-              ].filter((r) => r.value)} />
-            </Card>
-            <Card title="Reader and queue">
-              <Bars rows={[
-                { label: 'Gateway', value: byEngine.gateway || 0 },
-                { label: 'Gemini', value: byEngine.gemini || 0 },
-                { label: 'Local OCR', value: byEngine.local || 0, tone: 'amber' },
-                { label: 'Unreadable', value: byEngine.none || 0, tone: 'red' },
-              ].filter((r) => r.value)} />
-              <div className="queue-health">
-                <div><span>Workers</span><strong>{health?.workers ?? '—'}</strong></div>
-                <div><span>Queued</span><strong>{queue.queued || 0}</strong></div>
-                <div><span>Running</span><strong>{queue.running || 0}</strong></div>
-                <div><span>Dead letters</span><strong className={queue.dead ? 'danger-text' : ''}>{queue.dead || 0}</strong></div>
-              </div>
-            </Card>
-            <Card title="Human work">
-              <div className="human-stats">
-                <div><strong className="num">{edits}</strong><span>field corrections</span></div>
-                <div><strong className="num">{decisions}</strong><span>decisions recorded</span></div>
-                <div><strong className="num">{duplicates}</strong><span>duplicates caught</span></div>
-              </div>
-              <p className="muted small" style={{ marginTop: 10 }}>No auth yet, so this is one clerk. Per-user analytics comes with roles.</p>
-            </Card>
             <Card title="Recent invoices">
               {rows.slice(0, 5).map((r) => (
                 <button type="button" className="recent-row" key={r.id} onClick={() => onOpen(r.id)}>
                   <span className="recent-main"><strong>{r.vendor || 'Unread invoice'}</strong><span className="small faint">{r.invoice_no || 'No number'} · {r.filename}</span></span>
-                  <span className="right"><StatusBadge status={r.decision?.decision || r.status} /><span className="small money">{fmtMoney(r.total, r.currency)}</span></span>
+                  <span className="right"><StatusBadge status={r.decision?.decision || r.status} /><span className="recent-amount num">{fmtMoney(r.total, r.currency)}</span></span>
                 </button>
               ))}
+            </Card>
+            <Card title="Human oversight">
+              <div className="human-stats">
+                <div><strong className="num">{edits}</strong><span>field edits</span></div>
+                <div><strong className="num">{decisions}</strong><span>decisions</span></div>
+                <div><strong className="num">{duplicates}</strong><span>duplicates caught</span></div>
+              </div>
+              <p className="muted small" style={{ marginTop: 10 }}>Every edit and decision is logged. Duplicate blocks are recorded before payment.</p>
             </Card>
           </div>
         </>
