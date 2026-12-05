@@ -206,10 +206,10 @@ function Topbar({ view, onHome, theme, setTheme }) {
 }
 
 /* ---------------------------------------------------------------- compare */
-function CompareView({ refreshKey, onOpen }) {
+function CompareView({ refreshKey, onOpen, initialPair }) {
   const [rows, setRows] = useState([])
-  const [leftId, setLeftId] = useState('')
-  const [rightId, setRightId] = useState('')
+  const [leftId, setLeftId] = useState(initialPair?.left ? String(initialPair.left) : '')
+  const [rightId, setRightId] = useState(initialPair?.right ? String(initialPair.right) : '')
   const [diff, setDiff] = useState(null)
   const [changedOnly, setChangedOnly] = useState(false)
   const [err, setErr] = useState('')
@@ -269,6 +269,7 @@ function CompareView({ refreshKey, onOpen }) {
     <div>
       <div className="page-head">
         <div><span className="kicker">Compare</span><h1>Invoice comparison</h1><p className="sub">Field, price, quantity and credit-note differences between two invoices.</p></div>
+        {initialPair?.left ? <div className="page-actions"><button type="button" className="btn" onClick={() => onOpen?.(leftId)}>Back to invoice #{leftId}</button></div> : null}
       </div>
       <div className="compare-pickers">
         <label className="compare-pick"><span>Left invoice</span>
@@ -1015,7 +1016,7 @@ function DocViewer({ id, filename, pages = 1, processing = false }) {
   )
 }
 
-function Review({ id, onBack, onOpen }) {
+function Review({ id, onBack, onOpen, onCompare }) {
   const [inv, setInv] = useState(null); const [err, setErr] = useState('')
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
@@ -1190,7 +1191,10 @@ function Review({ id, onBack, onOpen }) {
             {markedPair ? (
               <div className="alert alert-danger" style={{ marginBottom: 12 }}>
                 <span>This invoice is marked as a duplicate of invoice #{markedPair.canonical_id} by an explicit resolution.</span>
-                <button type="button" className="btn btn-sm banner-action" disabled={resolving === markedPair.id || !reason.trim()} onClick={() => resolvePair(markedPair, 'reopen')}>Reopen pair</button>
+                <div className="row banner-actions">
+                  <button type="button" className="btn btn-sm" onClick={() => onCompare?.(inv.id, markedPair.canonical_id)}>Compare with #{markedPair.canonical_id}</button>
+                  <button type="button" className="btn btn-sm" disabled={resolving === markedPair.id || !reason.trim()} onClick={() => resolvePair(markedPair, 'reopen')}>Reopen pair</button>
+                </div>
               </div>
             ) : null}
             {reopenablePairs.length ? (
@@ -1225,6 +1229,7 @@ function Review({ id, onBack, onOpen }) {
                         <button type="button" className="btn btn-sm btn-danger" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'reject_both')}>Reject both</button>
                         {invDecision !== 'pending' && other?.decision_state !== 'pending' ? <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'close')}>Close pair</button> : null}
                         <button type="button" className="btn btn-sm" disabled={resolving === pair.id || !reason.trim()} onClick={() => resolvePair(pair, 'supersede')}>Supersede pair</button>
+                        <button type="button" className="btn btn-sm" onClick={() => onCompare?.(inv.id, other?.id)}>Compare with #{other?.id}</button>
                         <button type="button" className="btn btn-sm" onClick={() => onOpen?.(other?.id)}>Open #{other?.id}</button>
                       </div>
                     </div>
@@ -1411,6 +1416,7 @@ export default function App() {
   const [view, setView] = useState('queue')
   const [selected, setSelected] = useState(null)
   const [selectedBatch, setSelectedBatch] = useState(null)
+  const [comparePair, setComparePair] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [health, setHealth] = useState(null)
   const [theme, setTheme] = useTheme()
@@ -1430,18 +1436,18 @@ export default function App() {
   }, [])
   return (
     <div className="shell">
-      <Sidebar view={view} health={health} setView={(v) => { setView(v); if (['queue', 'batches', 'batch-detail'].includes(v)) setRefreshKey((k) => k + 1) }} />
+      <Sidebar view={view} health={health} setView={(v) => { if (v === 'compare') setComparePair(null); setView(v); if (['queue', 'batches', 'batch-detail'].includes(v)) setRefreshKey((k) => k + 1) }} />
       <div className="main">
         <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
         <main className="page page-anim" key={`${view}-${selected ?? 'none'}-${selectedBatch ?? 'none'}`}>
           {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
-          {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onOpen={(next) => setSelected(next)} />}
+          {view === 'review' && <Review id={selected} onBack={() => { setView('queue'); setRefreshKey((k) => k + 1) }} onOpen={(next) => setSelected(next)} onCompare={(left, right) => { setComparePair({ left, right }); setView('compare') }} />}
           {view === 'batches' && <Batches onOpen={(id) => { setSelectedBatch(id); setView('batch-detail') }} onNew={() => setView('batch-upload')} refreshKey={refreshKey} />}
           {view === 'batch-upload' && <BatchUpload onDone={(batch) => { setSelectedBatch(batch.id); setView('batch-detail'); setRefreshKey((k) => k + 1) }} />}
           {view === 'batch-detail' && <BatchDetail id={selectedBatch} onBack={() => setView('batches')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
-          {view === 'compare' && <CompareView refreshKey={refreshKey} onOpen={(id) => { setSelected(id); setView('review') }} />}
+          {view === 'compare' && <CompareView refreshKey={refreshKey} initialPair={comparePair} onOpen={(id) => { setSelected(id); setView('review') }} />}
         </main>
       </div>
     </div>

@@ -1901,3 +1901,4 @@ table.tbl.compare-fields thead th { padding: 10px 16px; background: var(--surfac
 table.tbl.compare-fields tbody td { padding: 12px 16px; border-bottom: 1px solid var(--divider); }
 table.tbl.compare-lines thead th { padding: 10px 12px; background: var(--surface-2); }
 table.tbl.compare-lines tbody td { padding: 10px 12px; border-bottom: 1px solid var(--divider); }
+.banner-actions { margin-top: 8px; }
