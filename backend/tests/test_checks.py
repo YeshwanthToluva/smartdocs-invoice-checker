@@ -272,3 +272,11 @@ def test_gross_line_without_line_tax_balances_when_totals_reconcile():
     r = check_arithmetic(inv(subtotal=676.28, vat_amount=121.72, total=798.0, line_items=items))
     assert r["level"] == "pass"
     assert "gross lines" in r["message"]
+
+
+def test_gross_line_reconciliation_is_not_vendor_specific():
+    items = [
+        {"description": "Arbitrary service", "qty": 3, "unit_price": 10.0, "amount": 39.0, "taxable_value": 30.0},
+    ]
+    r = check_arithmetic(inv(subtotal=30.0, vat_amount=9.0, total=39.0, line_items=items))
+    assert r["level"] == "pass"
