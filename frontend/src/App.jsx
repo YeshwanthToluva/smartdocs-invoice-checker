@@ -162,67 +162,43 @@ function Topbar({ view, onHome, theme, setTheme }) {
 }
 
 /* ---------------------------------------------------------------- dashboard */
-function Kpi({ label, value, tone = '', hint }) {
-  const zero = !value
+function MetricStrip({ total, inReview, blocked, approved }) {
+  const cells = [
+    { label: 'Invoices', value: total },
+    { label: 'In review', value: inReview },
+    { label: 'Blocked', value: blocked },
+    { label: 'Approved', value: approved },
+  ]
   return (
-    <div className="kpi">
-      <span className="kpi-top"><span className={`kpi-dot ${tone}`} /><span className="kpi-label">{label}</span></span>
-      <span className={`kpi-value num ${zero ? 'muted' : tone}`}>{value}</span>
-      {hint ? <span className="kpi-hint">{hint}</span> : null}
+    <div className="metric-strip">
+      {cells.map((cell) => (
+        <div className="metric-cell" key={cell.label}>
+          <span className="metric-label">{cell.label}</span>
+          <span className={`metric-value num ${cell.value ? '' : 'zero'}`}>{cell.value}</span>
+        </div>
+      ))}
     </div>
   )
 }
 
-const DONUT_COLORS = {
-  green: '#15803d',
-  emerald: '#16a34a',
-  amber: '#d99a1f',
-  red: '#c8372d',
-  grey: '#9aa9a1',
-  blue: '#1f6fb2',
-}
-
-function StatusDonut({ rows }) {
-  const total = rows.reduce((n, r) => n + r.value, 0)
-  const radius = 48
-  const circumference = 2 * Math.PI * radius
-  let offset = 0
-  const segments = rows
-    .filter((r) => r.value > 0)
-    .map((r) => {
-      const fraction = r.value / total
-      const segment = { ...r, fraction, offset }
-      offset += fraction
-      return segment
-    })
+function OutcomeBar({ approved, rejected }) {
+  const decided = approved + rejected
+  const approvedPct = decided ? (approved / decided) * 100 : 0
   return (
-    <div className="donut-wrap">
-      <svg viewBox="0 0 120 120" className="donut" role="img" aria-label={`${total} invoices by status`}>
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--surface-3)" strokeWidth="13" />
-        {segments.map((s) => (
-          <circle
-            key={s.label}
-            cx="60" cy="60" r={radius} fill="none"
-            stroke={DONUT_COLORS[s.tone] || DONUT_COLORS.grey}
-            strokeWidth="13"
-            strokeDasharray={`${s.fraction * circumference} ${circumference}`}
-            strokeDashoffset={-s.offset * circumference}
-            transform="rotate(-90 60 60)"
-          />
-        ))}
-        <text x="60" y="57" textAnchor="middle" className="donut-total">{total}</text>
-        <text x="60" y="73" textAnchor="middle" className="donut-label">invoices</text>
-      </svg>
-      <div className="donut-legend">
-        {rows.map((r) => (
-          <div className="legend-item" key={r.label}>
-            <span className="legend-dot" style={{ background: DONUT_COLORS[r.tone] || DONUT_COLORS.grey }} />
-            <span className="legend-name">{r.label}</span>
-            <span className="legend-value num">{r.value}</span>
-            <span className="legend-pct num">{total ? Math.round((r.value / total) * 100) : 0}%</span>
-          </div>
-        ))}
+    <div className="outcome">
+      <div className="outcome-track" role="img" aria-label={`${approved} approved, ${rejected} rejected`}>
+        {decided ? (
+          <>
+            <span className="outcome-fill approved" style={{ width: `${approvedPct}%` }} />
+            <span className="outcome-fill rejected" style={{ width: `${100 - approvedPct}%` }} />
+          </>
+        ) : null}
       </div>
+      <div className="outcome-legend">
+        <span><i className="outcome-dot approved" />Approved <strong className="num">{approved}</strong></span>
+        <span><i className="outcome-dot rejected" />Rejected <strong className="num">{rejected}</strong></span>
+      </div>
+      {!decided ? <p className="muted small" style={{ marginTop: 6 }}>No decisions recorded yet.</p> : null}
     </div>
   )
 }
@@ -244,9 +220,10 @@ function volumeDays(rows, days = 14) {
 }
 
 function VolumeChart({ rows }) {
+  const [hover, setHover] = useState(null)
   const data = volumeDays(rows)
   const width = 520
-  const height = 150
+  const height = 158
   const padX = 14
   const padY = 18
   const max = Math.max(1, ...data.map((d) => d.value))
@@ -259,6 +236,7 @@ function VolumeChart({ rows }) {
   const area = `${line} L${points[points.length - 1].x.toFixed(1)},${height - padY} L${points[0].x.toFixed(1)},${height - padY} Z`
   const label = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   const total = data.reduce((n, d) => n + d.value, 0)
+  const activeIndex = points.reduce((last, p, i) => (p.value ? i : last), -1)
   return (
     <div className="volume-wrap">
       <div className="volume-head">
@@ -268,17 +246,26 @@ function VolumeChart({ rows }) {
       <svg viewBox={`0 0 ${width} ${height}`} className="volume-chart" role="img" aria-label="Invoices received over the last 14 days">
         <defs>
           <linearGradient id="volume-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.2" />
             <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={padX} x2={width - padX} y1={padY + (height - padY * 2) * f} y2={padY + (height - padY * 2) * f} stroke="var(--border)" strokeDasharray="3 4" />
+          <line key={f} x1={padX} x2={width - padX} y1={padY + (height - padY * 2) * f} y2={padY + (height - padY * 2) * f} stroke="var(--grid-line)" strokeWidth="1" />
         ))}
         <path d={area} fill="url(#volume-fill)" />
         <path d={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {points.map((p) => (p.value ? <circle key={p.key} cx={p.x} cy={p.y} r="2.6" fill="var(--surface)" stroke="var(--brand)" strokeWidth="1.8" /> : null))}
+        {points.map((p, i) => (p.value ? <circle key={p.key} cx={p.x} cy={p.y} r={i === activeIndex ? 3.6 : 2.4} fill="var(--surface)" stroke="var(--brand)" strokeWidth={i === activeIndex ? 2.2 : 1.6} /> : null))}
+        {points.map((p, i) => (
+          <rect key={`hit-${p.key}`} x={p.x - 9} y={padY} width="18" height={height - padY * 2} fill="transparent" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
+        ))}
       </svg>
+      {hover !== null ? (
+        <div className="volume-tooltip" style={{ left: `${(points[hover].x / width) * 100}%`, top: `${(points[hover].y / height) * 100}%` }}>
+          <strong>{points[hover].value}</strong> invoice{points[hover].value === 1 ? '' : 's'}
+          <span>{label(points[hover].key)}</span>
+        </div>
+      ) : null}
       <div className="volume-axis">
         <span>{label(data[0].key)}</span>
         <span>{label(data[Math.floor(data.length / 2)].key)}</span>
@@ -303,15 +290,11 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
   const edits = rows.reduce((n, r) => n + (r.edits?.length || 0), 0)
   const duplicates = rows.filter((r) => r.duplicate_of).length
   const decisions = rows.filter((r) => r.decision).length
+  const approved = byStatus.approved || 0
+  const rejected = byStatus.rejected || 0
+  const inReview = byStatus.needs_review || 0
+  const blocked = byStatus.blocked || 0
   const queue = health?.queue || {}
-  const statusRows = [
-    { label: 'Approved', value: byStatus.approved || 0, tone: 'green' },
-    { label: 'In review', value: byStatus.needs_review || 0, tone: 'amber' },
-    { label: 'Blocked', value: byStatus.blocked || 0, tone: 'red' },
-    { label: 'Rejected', value: byStatus.rejected || 0, tone: 'grey' },
-    { label: 'Ready', value: byStatus.ready || 0, tone: 'emerald' },
-    { label: 'Processing', value: byStatus.processing || 0, tone: 'blue' },
-  ].filter((r) => r.value)
   if (loading) return <p className="muted">Loading dashboard…</p>
   return (
     <div>
@@ -330,45 +313,34 @@ function Dashboard({ onOpen, onNew, refreshKey }) {
         </div>
       ) : (
         <>
-          <div className="kpi-grid">
-            <Kpi label="Invoices" value={rows.length} hint="all time" />
-            <Kpi label="In review" value={byStatus.needs_review || 0} tone="amber" hint="warnings, no block" />
-            <Kpi label="Blocked" value={byStatus.blocked || 0} tone="red" hint="needs a human" />
-            <Kpi label="Approved" value={byStatus.approved || 0} tone="green" hint={`${decisions} decisions`} />
-          </div>
-          <div className="chart-grid">
-            <Card title="Invoices received"><VolumeChart rows={rows} /></Card>
-            <Card title="Status mix">
-              <StatusDonut rows={statusRows.length ? statusRows : [{ label: 'No invoices', value: 0, tone: 'grey' }]} />
-              <div className="system-mini">
-                <div className="system-label">System</div>
-                <div className="metric-grid">
-                  <div><span>Reader</span><strong>{health?.model || '—'}</strong></div>
-                  <div><span>Workers</span><strong className="num">{health?.workers ?? '—'}</strong></div>
-                  <div><span>Queued</span><strong className="num">{queue.queued || 0}</strong></div>
-                  <div><span>Dead letters</span><strong className={`num ${queue.dead ? 'danger-text' : ''}`}>{queue.dead || 0}</strong></div>
-                </div>
+          <MetricStrip total={rows.length} inReview={inReview} blocked={blocked} approved={approved} />
+          <div className="mid-grid">
+            <Card title="Throughput · Last 14 days"><VolumeChart rows={rows} /></Card>
+            <Card title="Outcomes & engine">
+              <OutcomeBar approved={approved} rejected={rejected} />
+              <div className="system-rows">
+                <div><span>Reader</span><strong>{health?.model || '—'}</strong></div>
+                <div><span>Workers</span><strong className="num">{health?.workers ?? '—'}</strong></div>
+                <div><span>Queued</span><strong className="num">{queue.queued || 0}</strong></div>
+                <div><span>Dead letters</span><strong className={`num ${queue.dead ? 'danger-text' : ''}`}>{queue.dead || 0}</strong></div>
               </div>
             </Card>
           </div>
-          <div className="dash-grid">
-            <Card title="Recent invoices">
-              {rows.slice(0, 5).map((r) => (
-                <button type="button" className="recent-row" key={r.id} onClick={() => onOpen(r.id)}>
-                  <span className="recent-main"><strong>{r.vendor || 'Unread invoice'}</strong><span className="small faint">{r.invoice_no || 'No number'} · {r.filename}</span></span>
-                  <span className="right"><StatusBadge status={r.decision?.decision || r.status} /><span className="recent-amount num">{fmtMoney(r.total, r.currency)}</span></span>
-                </button>
-              ))}
-            </Card>
-            <Card title="Human oversight">
-              <div className="human-stats">
-                <div><strong className="num">{edits}</strong><span>field edits</span></div>
-                <div><strong className="num">{decisions}</strong><span>decisions</span></div>
-                <div><strong className="num">{duplicates}</strong><span>duplicates caught</span></div>
-              </div>
-              <p className="muted small" style={{ marginTop: 10 }}>Every edit and decision is logged. Duplicate blocks are recorded before payment.</p>
-            </Card>
-          </div>
+          <Card title="Recent activity" action={<span className="oversight-pill">{edits} edits · {decisions} decisions · {duplicates} duplicate{duplicates === 1 ? '' : 's'} blocked</span>}>
+            <table className="tbl activity-table">
+              <thead><tr><th>Invoice</th><th>Vendor</th><th>Decision / audit</th><th className="right">Amount</th></tr></thead>
+              <tbody>
+                {rows.slice(0, 6).map((r) => (
+                  <tr key={r.id} onClick={() => onOpen(r.id)}>
+                    <td data-label="Invoice"><span className="act-code num">{r.invoice_no || 'No number'}</span><span className="act-file small faint">{r.filename}</span></td>
+                    <td data-label="Vendor"><span className="act-vendor">{r.vendor || 'Unread invoice'}</span><span className="act-meta small faint">{[r.extraction?.country, r.extraction?.invoice_date].filter(Boolean).join(' · ') || 'No date read'}</span></td>
+                    <td data-label="Decision / audit"><StatusBadge status={r.decision?.decision || r.status} /><span className="act-audit small faint">{`${r.edits?.length || 0} edits${r.decision?.override ? ' · override' : ''}`}</span></td>
+                    <td data-label="Amount" className="right act-amount num">{fmtMoney(r.total, r.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         </>
       )}
     </div>
