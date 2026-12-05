@@ -172,6 +172,7 @@ was verified. No issue is deleted when it is fixed.
 - **Cause:** duplicate checks looked only at siblings completed at that moment, so the first file won by timing.
 - **Fix:** `duplicate_pairs` table, batch finalisation reconciliation, pair-based checks that flag both sides, decision-time revalidation, batch reconciliation gate and explicit resolution actions.
 - **Verify:** 59 tests, including both orderings, fuzzy pairs, cross-batch, approved duplicates, active-batch approval gate, canonical selection and reject-both.
+- **Commit:** `5e0fa10`.
 - **Status:** fixed.
 
 ## I-012: Duplicate race and SQLite lock under two workers
