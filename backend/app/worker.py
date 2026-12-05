@@ -15,7 +15,7 @@ from app import store
 from app.config import settings
 from app.extract import read_invoice
 from app.extract.document_count import invoice_count_from_pdf
-from app import duplicates
+from app import duplicates, organization
 from app.pipeline import run_checks, serialise
 
 log = logging.getLogger("smartdocs.worker")
@@ -95,6 +95,10 @@ def _process(job: dict) -> None:
             results, status = run_checks(exd, invoice_id)
             store.set_job_stage(job["id"], "preparing")
             store.set_invoice_result(invoice_id, status, exd, results)
+        try:
+            organization.ensure_invoice(invoice_id)
+        except Exception:  # noqa: BLE001 - organization must not fail extraction
+            log.exception("Organization update failed for invoice %s", invoice_id)
         duplicates.reconcile_invoice(invoice_id)
         store.finish_job(job["id"], "done")
         rec = store.get(invoice_id)

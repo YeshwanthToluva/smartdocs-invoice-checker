@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from app import store, worker
 from app.accounting import normalize_accounting
 from app.compare import compare_invoices
-from app import duplicates
+from app import duplicates, organization
 from app.extract.document_count import invoice_count_from_pdf
 from app.config import settings
 from app.pipeline import run_checks, serialise
@@ -36,6 +36,10 @@ SAFE_MEDIA = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpe
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     worker.start()
+    try:
+        organization.recompute_all()
+    except Exception:  # noqa: BLE001 - startup must still serve invoices
+        pass
     try:
         yield
     finally:
@@ -63,6 +67,13 @@ class DuplicateResolveBody(BaseModel):
     action: str
     reason: str = ""
     resolved_by: str | None = None
+
+
+class SupplierAssignBody(BaseModel):
+    supplier_id: int | None = None
+    vendor_name: str | None = None
+    reason: str = ""
+    actor: str | None = None
 
 
 def _store_file(data: bytes, name: str) -> tuple[str, Path]:
@@ -265,6 +276,152 @@ def get_preview(invoice_id: int, page: int = 1):
     )
 
 
+@app.get("/api/organization/overview")
+def organization_overview():
+    counts = store.organization_counts()
+    suppliers = store.suppliers_all()[:5]
+    templates = store.templates_all()[:5]
+    unassigned = [
+        {
+            "id": r["id"],
+            "filename": r["filename"],
+            "vendor": r["extraction"].get("vendor"),
+            "invoice_no": r["extraction"].get("invoice_no"),
+            "total": r["extraction"].get("total"),
+            "currency": r["extraction"].get("currency"),
+        }
+        for r in store.completed_invoices()
+        if not r.get("supplier_id")
+    ][:10]
+    return {
+        "counts": counts,
+        "suppliers": suppliers,
+        "templates": templates,
+        "unassigned": unassigned,
+    }
+
+
+@app.get("/api/suppliers")
+def list_suppliers():
+    return store.suppliers_all()
+
+
+@app.get("/api/suppliers/{supplier_id}")
+def get_supplier(supplier_id: int):
+    supplier = store.supplier_get(supplier_id)
+    if not supplier:
+        raise HTTPException(404, "Supplier not found")
+    invoices = store.supplier_invoices(supplier_id)
+    templates = {}
+    for invoice in invoices:
+        if invoice.get("template_id"):
+            templates[invoice["template_id"]] = store.template_get(invoice["template_id"])
+    return {
+        "supplier": supplier,
+        "invoices": invoices,
+        "templates": [t for t in templates.values() if t],
+    }
+
+
+@app.get("/api/templates")
+def list_templates():
+    return store.templates_all()
+
+
+@app.get("/api/templates/{template_id}")
+def get_template(template_id: int):
+    template = store.template_get(template_id)
+    if not template:
+        raise HTTPException(404, "Template not found")
+    return {
+        "template": template,
+        "invoices": store.template_invoices(template_id),
+        "suppliers": store.template_suppliers(template_id),
+    }
+
+
+@app.get("/api/invoices/{invoice_id}/organization")
+def invoice_organization(invoice_id: int):
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Invoice not found")
+    supplier = store.supplier_get(rec["supplier_id"]) if rec["supplier_id"] else None
+    template = store.template_get(rec["template_id"]) if rec["template_id"] else None
+    return {
+        "invoice_id": invoice_id,
+        "supplier": supplier,
+        "template": template,
+        "match_method": rec["supplier_match_method"],
+        "confidence": rec["supplier_confidence"],
+        "confirmed": rec["supplier_confirmed"],
+        "layout_fingerprint": rec["layout_fingerprint"],
+        "events": store.organization_events(invoice_id),
+    }
+
+
+@app.get("/api/invoices/{invoice_id}/similar")
+def similar_invoices(invoice_id: int):
+    if not store.get(invoice_id):
+        raise HTTPException(404, "Invoice not found")
+    return organization.similar_invoices(invoice_id)
+
+
+@app.post("/api/invoices/{invoice_id}/supplier")
+def assign_supplier(invoice_id: int, body: SupplierAssignBody):
+    rec = store.get(invoice_id)
+    if not rec:
+        raise HTTPException(404, "Invoice not found")
+    if rec["processing_state"] in ("queued", "processing"):
+        raise HTTPException(409, "This invoice is still being read.")
+    extraction = rec.get("extraction") or {}
+    supplier = None
+    event = "supplier_confirmed"
+    if body.supplier_id is not None:
+        supplier = store.supplier_get(body.supplier_id)
+        if not supplier:
+            raise HTTPException(404, "Supplier not found")
+        event = "supplier_corrected"
+    elif body.vendor_name and body.vendor_name.strip():
+        name = body.vendor_name.strip()
+        normalized = organization.normalized_supplier_name(name)
+        tax = organization.normalize_tax_id(extraction.get("supplier_vat_no"))
+        candidates = store.suppliers_all()
+        supplier = next(
+            (s for s in candidates if tax and s.get("tax_id") == tax), None
+        ) or next(
+            (s for s in candidates if s.get("normalized_name") == normalized), None
+        )
+        if not supplier:
+            supplier = store.supplier_create(name, normalized, tax or None)
+        event = "supplier_corrected"
+    elif rec.get("supplier_id"):
+        supplier = store.supplier_get(rec["supplier_id"])
+        if not supplier:
+            raise HTTPException(409, "There is no current supplier to confirm.")
+    else:
+        raise HTTPException(422, "Choose a supplier or provide a vendor name.")
+
+    store.set_invoice_organization(
+        invoice_id,
+        supplier["id"],
+        "manual",
+        1.0,
+        rec["template_id"],
+        rec["layout_fingerprint"],
+        confirmed=True,
+    )
+    store.add_organization_event(
+        invoice_id, event, supplier["id"], rec["template_id"], body.reason, body.actor
+    )
+    return invoice_organization(invoice_id)
+
+
+@app.post("/api/organization/recompute")
+def recompute_organization():
+    count = organization.recompute_all()
+    return {"recomputed": count, "counts": store.organization_counts()}
+
+
 @app.get("/api/duplicates/{pair_id}/events")
 def duplicate_pair_events(pair_id: int):
     pair = store.get_duplicate_pair(pair_id)
@@ -379,6 +536,7 @@ def patch_invoice(invoice_id: int, body: PatchBody):
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
         store.update(invoice_id, status, ex, results, edits, rec["decision"])
     duplicates.reconcile_invoice(invoice_id)
+    organization.ensure_invoice(invoice_id)
     return store.get(invoice_id)
 
 
@@ -419,6 +577,7 @@ def recheck_invoice(invoice_id: int):
         results, status = run_checks({**ex, "file_hash": rec["file_hash"]}, invoice_id)
         store.update(invoice_id, status, ex, results, rec["edits"], rec["decision"])
     duplicates.reconcile_invoice(invoice_id)
+    organization.ensure_invoice(invoice_id)
     return store.get(invoice_id)
 
 

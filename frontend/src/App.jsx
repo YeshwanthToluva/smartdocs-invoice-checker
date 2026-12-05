@@ -8,6 +8,15 @@ const api = {
     const r = await fetch('/api/invoices', { method: 'POST', body: fd })
     if (!r.ok) throw new Error(await r.text()); return r.json()
   },
+  async orgOverview() { const r = await fetch('/api/organization/overview'); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async listSuppliers() { const r = await fetch('/api/suppliers'); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async getSupplier(id) { const r = await fetch(`/api/suppliers/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async listTemplates() { const r = await fetch('/api/templates'); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async getTemplate(id) { const r = await fetch(`/api/templates/${id}`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async invoiceOrg(id) { const r = await fetch(`/api/invoices/${id}/organization`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async similarInvoices(id) { const r = await fetch(`/api/invoices/${id}/similar`); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async recomputeOrganization() { const r = await fetch('/api/organization/recompute', { method: 'POST' }); if (!r.ok) throw new Error(await r.text()); return r.json() },
+  async assignSupplier(id, body) { const r = await fetch(`/api/invoices/${id}/supplier`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(await r.text()); return r.json() },
   async resolveDuplicate(pairId, action, reason = '') {
     const r = await fetch(`/api/duplicates/${pairId}/resolve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, reason }) })
     if (!r.ok) throw new Error(await r.text()); return r.json()
@@ -111,6 +120,18 @@ function EnginePill({ engine, note }) {
 function IconGrid() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
 }
+function IconOrg() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V7l8-4 8 4v13" /><path d="M8 20v-5h8v5" /><path d="M8 9h.01M12 9h.01M16 9h.01M8 12h.01M12 12h.01M16 12h.01" /></svg>
+}
+function IconSupplier() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h16l-1.5-5h-13z" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" /></svg>
+}
+function IconLayout() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M9 9v11" /></svg>
+}
+function IconReference() {
+  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="5" /><path d="m14 14 6 6" /><path d="M8 10h4M10 8v4" /></svg>
+}
 function IconCompare() {
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3h9l3 3v4H7z" /><path d="M5 14h10l4 4-4 4H5z" /><path d="M4 8h2M3 11h3" /><path d="M18 17h2M18 20h3" /></svg>
 }
@@ -150,11 +171,6 @@ function IconBrand() {
 }
 
 function Sidebar({ view, setView, health }) {
-  const engines = health?.engines || {}
-  const modelLabel = health?.model && health.model !== 'local-ocr'
-    ? health.model
-    : engines.gateway ? 'Gateway' : engines.gemini ? 'Gemini' : 'Local OCR'
-  const busy = (health?.queue?.queued || 0) + (health?.queue?.running || 0)
   const item = (id, title, sub, icon) => (
     <button type="button" className={`nav-item ${view === id ? 'active' : ''}`} onClick={() => setView(id)}>
       <span className="nav-icon-box">{icon}</span>
@@ -173,23 +189,21 @@ function Sidebar({ view, setView, health }) {
         <div className="nav-group-label">Invoices</div>
         {item('queue', 'My invoices', 'Queue and decisions', IconDoc())}
         {item('upload', 'New invoice', 'Upload and check', IconPlusDoc())}
+        {item('compare', 'Invoice comparison', 'Fields and line items', IconCompare())}
         <div className="nav-group-label">Batches</div>
         {item('batches', 'Batches', 'Progress and retries', IconStack())}
-        <div className="nav-group-label">Compare</div>
-        {item('compare', 'Invoice comparison', 'Fields and line items', IconCompare())}
+        <div className="nav-group-label">Organize</div>
+        {item('organization', 'Organization', 'Suppliers and templates', IconOrg())}
+        {item('suppliers', 'Suppliers', 'Identity and aliases', IconSupplier())}
+        {item('templates', 'Templates', 'Layout fingerprints', IconLayout())}
+        {item('similar', 'Reference discovery', 'Find similar invoices', IconReference())}
       </nav>
-      <div className="sidebar-foot">
-        <div className="foot-title">System</div>
-        <div className="foot-line"><span>Reader</span><strong>{modelLabel}</strong></div>
-        <div className="foot-line"><span>Queue</span><strong>{busy ? `${busy} working` : 'All clear'}</strong></div>
-        <p className="foot-note">Deterministic checks. No auto-approval.</p>
-      </div>
     </aside>
   )
 }
 
 function Topbar({ view, onHome, theme, setTheme }) {
-  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : 'My invoices'
+  const crumb = view === 'upload' ? 'New invoice' : view === 'review' ? 'Review invoice' : view === 'dashboard' ? 'Dashboard' : view === 'batches' ? 'Batches' : view === 'batch-upload' ? 'New batch' : view === 'batch-detail' ? 'Batch detail' : view === 'compare' ? 'Invoice comparison' : view === 'organization' ? 'Organization' : view === 'suppliers' ? 'Suppliers' : view === 'supplier-detail' ? 'Supplier' : view === 'templates' ? 'Templates' : view === 'template-detail' ? 'Template' : view === 'similar' ? 'Reference discovery' : 'My invoices'
   return (
     <header className="topbar">
       <button type="button" className="home-btn" onClick={onHome} aria-label="Go to my invoices">{IconHome()}</button>
@@ -381,6 +395,270 @@ function CompareView({ refreshKey, onOpen, initialPair }) {
             </div>
           </div>
         </>
+      )}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- organization */
+function OrganizationOverview({ refreshKey, onOpenSupplier, onOpenTemplate, onOpenInvoice }) {
+  const [data, setData] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  const load = useCallback(async () => {
+    try { setData(await api.orgOverview()); setErr('') } catch (e) { setErr(String(e.message || e)) }
+  }, [])
+  useEffect(() => { load() }, [load, refreshKey])
+  const recompute = async () => {
+    setBusy(true); setErr('')
+    try { await api.recomputeOrganization(); await load() } catch (e) { setErr(String(e.message || e)) } finally { setBusy(false) }
+  }
+  if (err) return <div><div className="alert alert-danger">{err}</div></div>
+  if (!data) return <p className="muted">Loading organization…</p>
+  const { counts, suppliers, templates, unassigned } = data
+  const attention = counts.unassigned + counts.uncertain
+  if (!counts.total) {
+    return (
+      <div>
+        <div className="page-head"><div><span className="kicker">Organize</span><h1>Organization</h1><p className="sub">Suppliers, layouts and the invoices that still need attention.</p></div></div>
+        <div className="empty-state">
+          <div className="empty-badge" aria-hidden="true">{IconOrg()}</div>
+          <span className="kicker">Nothing to organize</span>
+          <h3>Upload an invoice to start</h3>
+          <p>Supplier and layout suggestions appear after an invoice has been read and validated.</p>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="org-page">
+      <div className="page-head">
+        <div><span className="kicker">Organize</span><h1>Organization</h1><p className="sub">Supplier identity, layout fingerprints and the invoices that still need a human.</p></div>
+        <div className="page-actions"><button type="button" className="btn" disabled={busy} onClick={recompute}>{busy ? 'Recomputing…' : 'Recompute organization'}</button></div>
+      </div>
+      <div className="metric-strip">
+        <div className="metric-cell"><span className="metric-label">Invoices</span><span className="metric-value num">{counts.total}</span></div>
+        <div className="metric-cell"><span className="metric-label">Suppliers</span><span className="metric-value num">{counts.suppliers}</span></div>
+        <div className="metric-cell"><span className="metric-label">Templates</span><span className="metric-value num">{counts.templates}</span></div>
+        <div className="metric-cell"><span className="metric-label">Needs attention</span><span className={`metric-value num ${attention ? '' : 'zero'}`}>{attention}</span></div>
+      </div>
+      <div className="org-grid">
+        <Card title="Top suppliers">
+          {suppliers.length ? <div className="org-list">{suppliers.map((s) => (
+            <button type="button" className="org-row" key={s.id} onClick={() => onOpenSupplier(s.id)}>
+              <span className="org-main"><strong>{s.display_name}</strong><span className="small faint">{s.tax_id || 'No tax id'} · {s.template_count || 0} layout(s)</span></span>
+              <span className="org-count num">{s.invoice_count}</span>
+            </button>
+          ))}</div> : <p className="muted small">No suppliers recognized yet.</p>}
+        </Card>
+        <Card title="Top templates">
+          {templates.length ? <div className="org-list">{templates.map((t) => (
+            <button type="button" className="org-row" key={t.id} onClick={() => onOpenTemplate(t.id)}>
+              <span className="org-main"><strong>{t.label}</strong><span className="small faint">{t.fingerprint} · {t.supplier_count || 0} supplier(s)</span></span>
+              <span className="org-count num">{t.invoice_count}</span>
+            </button>
+          ))}</div> : <p className="muted small">No templates recognized yet.</p>}
+        </Card>
+        <Card title="Needs attention" action={<span className="small faint">{counts.unassigned} unassigned · {counts.uncertain} unconfirmed</span>}>
+          {unassigned.length ? <div className="org-list">{unassigned.map((inv) => (
+            <button type="button" className="org-row" key={inv.id} onClick={() => onOpenInvoice(inv.id)}>
+              <span className="org-main"><strong>{inv.vendor || 'Unread invoice'}</strong><span className="small faint">{inv.invoice_no || 'No number'} · {inv.filename}</span></span>
+              <span className="org-count num">{fmtMoney(inv.total, inv.currency)}</span>
+            </button>
+          ))}</div> : <p className="muted small">No unassigned invoices.</p>}
+        </Card>
+        <Card title="Currency mix">
+          <div className="org-currency">{counts.currencies.length ? counts.currencies.map((c) => (
+            <div className="org-currency-row" key={c.currency}><span>{c.currency}</span><strong className="num">{c.n}</strong></div>
+          )) : <p className="muted small">No currency data.</p>}</div>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+function SuppliersPage({ refreshKey, onOpen }) {
+  const [rows, setRows] = useState([]); const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
+  useEffect(() => { api.listSuppliers().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false)) }, [refreshKey])
+  return (
+    <div className="org-page">
+      <div className="page-head"><div><span className="kicker">Organize</span><h1>Suppliers</h1><p className="sub">Recognized supplier identities. Name variations are normalized for matching, originals are preserved.</p></div></div>
+      {err ? <div className="alert alert-danger">{err}</div> : null}
+      {loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">No suppliers recognized yet.</p> : (
+        <div className="table-wrap">
+          <table className="tbl">
+            <thead><tr><th>Supplier</th><th>Tax ID</th><th className="right">Invoices</th><th className="right">Templates</th><th>Status</th></tr></thead>
+            <tbody>{rows.map((s) => (
+              <tr key={s.id} onClick={() => onOpen(s.id)} style={{ cursor: 'pointer' }}>
+                <td data-label="Supplier"><strong>{s.display_name}</strong><span className="small faint" style={{ display: 'block' }}>{s.normalized_name}</span></td>
+                <td data-label="Tax ID" className="num">{s.tax_id || '—'}</td>
+                <td data-label="Invoices" className="right num">{s.invoice_count}</td>
+                <td data-label="Templates" className="right num">{s.template_count}</td>
+                <td data-label="Status">{s.confirmed_count ? <Badge tone="green">Manually confirmed</Badge> : <Badge tone="grey">Automatic</Badge>}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SupplierDetailPage({ id, onBack, onOpenInvoice, refreshKey }) {
+  const [data, setData] = useState(null); const [err, setErr] = useState('')
+  useEffect(() => { api.getSupplier(id).then(setData).catch((e) => setErr(String(e.message || e))) }, [id, refreshKey])
+  if (err) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
+  if (!data) return <p className="muted">Loading…</p>
+  const { supplier, invoices, templates } = data
+  return (
+    <div className="org-page">
+      <div className="page-head">
+        <div><span className="kicker">Supplier</span><h1>{supplier.display_name}</h1><p className="sub">{supplier.tax_id || 'No tax id'} · {invoices.length} invoice(s)</p></div>
+        <div className="row"><button type="button" className="btn" onClick={onBack}>All suppliers</button></div>
+      </div>
+      <div className="org-detail-head">
+        <Badge tone="blue">{supplier.normalized_name}</Badge>
+        {templates.map((t) => <Badge key={t.id} tone="grey">{t.label}</Badge>)}
+      </div>
+      <div className="table-wrap" style={{ marginTop: 14 }}>
+        <table className="tbl">
+          <thead><tr><th>Invoice</th><th>Vendor</th><th>Date</th><th className="right">Amount</th><th>Status</th><th>Organization</th></tr></thead>
+          <tbody>{invoices.map((inv) => (
+            <tr key={inv.id} onClick={() => onOpenInvoice(inv.id)} style={{ cursor: 'pointer' }}>
+              <td data-label="Invoice" className="num">{inv.invoice_no || 'No number'}<span className="small faint" style={{ display: 'block' }}>{inv.filename}</span></td>
+              <td data-label="Vendor">{inv.extraction?.vendor || '—'}</td>
+              <td data-label="Date" className="num">{inv.extraction?.invoice_date || '—'}</td>
+              <td data-label="Amount" className="right num">{fmtMoney(inv.total, inv.currency)}</td>
+              <td data-label="Status"><StatusBadge status={displayStateOf(inv)} /></td>
+              <td data-label="Organization">{inv.supplier_confirmed ? <Badge tone="green">Confirmed</Badge> : <Badge tone="amber">Suggested</Badge>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function TemplatesPage({ refreshKey, onOpen }) {
+  const [rows, setRows] = useState([]); const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
+  useEffect(() => { api.listTemplates().then(setRows).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false)) }, [refreshKey])
+  return (
+    <div className="org-page">
+      <div className="page-head"><div><span className="kicker">Organize</span><h1>Templates</h1><p className="sub">Deterministic structural fingerprints. Values, currency and supplier are not part of the layout.</p></div></div>
+      {err ? <div className="alert alert-danger">{err}</div> : null}
+      {loading ? <p className="muted">Loading…</p> : rows.length === 0 ? <p className="muted">No templates recognized yet.</p> : (
+        <div className="table-wrap">
+          <table className="tbl">
+            <thead><tr><th>Template</th><th>Fingerprint</th><th className="right">Invoices</th><th className="right">Suppliers</th><th>Created</th></tr></thead>
+            <tbody>{rows.map((t) => (
+              <tr key={t.id} onClick={() => onOpen(t.id)} style={{ cursor: 'pointer' }}>
+                <td data-label="Template"><strong>{t.label}</strong></td>
+                <td data-label="Fingerprint" className="num">{t.fingerprint}</td>
+                <td data-label="Invoices" className="right num">{t.invoice_count}</td>
+                <td data-label="Suppliers" className="right num">{t.supplier_count}</td>
+                <td data-label="Created" className="small faint">{t.created_at}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TemplateDetailPage({ id, onBack, onOpenInvoice, refreshKey }) {
+  const [data, setData] = useState(null); const [err, setErr] = useState('')
+  useEffect(() => { api.getTemplate(id).then(setData).catch((e) => setErr(String(e.message || e))) }, [id, refreshKey])
+  if (err) return <div><div className="alert alert-danger">{err}</div><div className="mt-3"><button type="button" className="btn" onClick={onBack}>Back</button></div></div>
+  if (!data) return <p className="muted">Loading…</p>
+  const { template, invoices, suppliers } = data
+  let features = []
+  try { features = JSON.parse(template.features_json || '[]') } catch { features = [] }
+  return (
+    <div className="org-page">
+      <div className="page-head">
+        <div><span className="kicker">Template</span><h1>{template.label}</h1><p className="sub">{template.fingerprint} · {invoices.length} invoice(s) · {suppliers.length} supplier(s)</p></div>
+        <div className="row"><button type="button" className="btn" onClick={onBack}>All templates</button></div>
+      </div>
+      <Card title="Structural features">
+        <div className="org-features">{features.map((f) => <Badge key={f} tone="grey">{f}</Badge>)}</div>
+      </Card>
+      <Card title="Suppliers sharing this layout">
+        {suppliers.length ? <div className="org-list">{suppliers.map((s) => (
+          <div className="org-row static" key={s.id}><span className="org-main"><strong>{s.display_name}</strong></span><span className="org-count num">{s.invoice_count}</span></div>
+        ))}</div> : <p className="muted small">No supplier data.</p>}
+      </Card>
+      <div className="table-wrap" style={{ marginTop: 14 }}>
+        <table className="tbl">
+          <thead><tr><th>Invoice</th><th>Vendor</th><th>Date</th><th className="right">Amount</th><th>Status</th></tr></thead>
+          <tbody>{invoices.map((inv) => (
+            <tr key={inv.id} onClick={() => onOpenInvoice(inv.id)} style={{ cursor: 'pointer' }}>
+              <td data-label="Invoice" className="num">{inv.invoice_no || 'No number'}<span className="small faint" style={{ display: 'block' }}>{inv.filename}</span></td>
+              <td data-label="Vendor">{inv.extraction?.vendor || '—'}</td>
+              <td data-label="Date" className="num">{inv.extraction?.invoice_date || '—'}</td>
+              <td data-label="Amount" className="right num">{fmtMoney(inv.total, inv.currency)}</td>
+              <td data-label="Status"><StatusBadge status={displayStateOf(inv)} /></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function ReferenceDiscovery({ refreshKey, onOpenInvoice, onCompare }) {
+  const [rows, setRows] = useState([]); const [refId, setRefId] = useState(''); const [data, setData] = useState(null)
+  const [err, setErr] = useState(''); const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    api.list().then((list) => {
+      setRows(list)
+      const first = list.find((r) => r.processing_state === 'completed')
+      if (first) setRefId(String(first.id))
+    }).catch((e) => setErr(String(e.message || e))).finally(() => setLoading(false))
+  }, [refreshKey])
+  useEffect(() => {
+    if (!refId) { setData(null); return undefined }
+    let alive = true
+    api.similarInvoices(refId)
+      .then((d) => { if (alive) { setData(d); setErr('') } })
+      .catch((e) => { if (alive) setErr(String(e.message || e)) })
+    return () => { alive = false }
+  }, [refId])
+  const reference = rows.find((r) => String(r.id) === String(refId))
+  const option = (r) => `#${r.id} · ${r.vendor || 'Unread'} · ${r.invoice_no || 'No number'} · ${fmtMoney(r.total, r.currency)}`
+  const tone = { high: 'green', medium: 'amber', low: 'grey' }
+  if (loading) return <p className="muted">Loading…</p>
+  if (!rows.length) return <div className="empty-state"><div className="empty-badge">{IconReference()}</div><span className="kicker">Reference discovery</span><h3>No invoices to compare</h3><p>Upload an invoice first.</p></div>
+  return (
+    <div className="org-page">
+      <div className="page-head"><div><span className="kicker">Organize</span><h1>Reference discovery</h1><p className="sub">Find invoices similar to a reference by supplier, layout, currency and document type. The reference is never changed.</p></div></div>
+      <div className="compare-pickers">
+        <label className="compare-pick"><span>Reference invoice</span>
+          <select className="select" value={refId} onChange={(e) => setRefId(e.target.value)}>
+            {rows.filter((r) => r.processing_state === 'completed').map((r) => <option key={r.id} value={r.id}>{option(r)}</option>)}
+          </select>
+        </label>
+        <span className="compare-vs">ref</span>
+        <div className="compare-pick"><span>Reference</span><span className="org-reference">{reference ? `${reference.vendor || '—'} · ${reference.invoice_no || '—'}` : '—'}</span></div>
+      </div>
+      {err ? <div className="alert alert-danger">{err}</div> : null}
+      {data?.insufficient_evidence ? <div className="alert alert-warn" style={{ marginBottom: 14 }}>There is not enough supplier or layout evidence on this invoice to rank similar documents confidently.</div> : null}
+      {!data || data.results.length === 0 ? <p className="muted">No similar invoices found.</p> : (
+        <div className="similar-list">
+          {data.results.map((result) => (
+            <div className="similar-item" key={result.invoice.id}>
+              <div className="similar-main">
+                <strong>{result.invoice.vendor || 'Unread invoice'}</strong>
+                <span className="small muted">{result.invoice.invoice_no || 'No number'} · {result.invoice.filename} · {fmtMoney(result.invoice.total, result.invoice.currency)}</span>
+                <div className="signal-row">{result.signals.map((s) => <Badge key={s} tone="blue">{s}</Badge>)}</div>
+                {result.differences.length ? <div className="signal-row differences">{result.differences.map((d) => <span key={d} className="small faint">{d}</span>)}</div> : null}
+              </div>
+              <div className="similar-actions">
+                <Badge tone={tone[result.band]}>{result.band} · {Math.round(result.score * 100)}%</Badge>
+                <button type="button" className="btn btn-sm" onClick={() => onOpenInvoice(result.invoice.id)}>Open</button>
+                <button type="button" className="btn btn-sm" onClick={() => onCompare?.(reference.id, result.invoice.id)}>Compare</button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
@@ -1021,6 +1299,8 @@ function Review({ id, onBack, onOpen, onCompare }) {
   const [draft, setDraft] = useState({}); const [saving, setSaving] = useState(false)
   const [reason, setReason] = useState(''); const [override, setOverride] = useState(false); const [deciding, setDeciding] = useState(false)
   const [resolving, setResolving] = useState(null)
+  const [org, setOrg] = useState(null); const [supplierOptions, setSupplierOptions] = useState([])
+  const [orgSupplierId, setOrgSupplierId] = useState(''); const [orgReason, setOrgReason] = useState(''); const [orgBusy, setOrgBusy] = useState(false)
   const keepScrollAt = useRef(null)
   const scrollUpAfterDecision = useRef(false)
   const load = useCallback(async () => {
@@ -1032,6 +1312,17 @@ function Review({ id, onBack, onOpen, onCompare }) {
     const timer = setInterval(load, 1500)
     return () => clearInterval(timer)
   }, [inv?.processing_state, inv?.status, load])
+  useEffect(() => {
+    if (!inv || inv.processing_state !== 'completed') return undefined
+    let alive = true
+    Promise.all([api.invoiceOrg(id), api.listSuppliers()])
+      .then(([data, list]) => {
+        if (!alive) return
+        setOrg(data); setSupplierOptions(list); setOrgSupplierId(data.supplier?.id ? String(data.supplier.id) : '')
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [id, inv?.processing_state, inv?.supplier_id, inv?.template_id])
   useEffect(() => {
     if (keepScrollAt.current == null) return
     const target = keepScrollAt.current
@@ -1112,6 +1403,14 @@ function Review({ id, onBack, onOpen, onCompare }) {
       await load()
     } catch (e) { setErr(String(e.message || e)) } finally { setResolving(null) }
   }
+  const assignSupplier = async (body) => {
+    setOrgBusy(true); setErr('')
+    try {
+      const data = await api.assignSupplier(id, body)
+      setOrg(data); setOrgSupplierId(data.supplier?.id ? String(data.supplier.id) : '')
+      setOrgReason(''); await load()
+    } catch (e) { setErr(String(e.message || e)) } finally { setOrgBusy(false) }
+  }
   const decide = async (decision) => {
     scrollUpAfterDecision.current = true
     setDeciding(true); setErr('')
@@ -1190,6 +1489,26 @@ function Review({ id, onBack, onOpen, onCompare }) {
                     <td className="right">{ok === true ? <span className="tick-ok" title="qty x unit + tax = amount">✓</span> : ok === false ? <span className="tick-bad" title="row maths does not add up">✗</span> : <span className="tick-na" title="Row maths cannot be checked without a unit price or a tax split">–</span>}</td></tr>
                 })}</tbody></table></div>
             ) : <p className="muted small">No line items extracted. The subtotal check still runs.</p>}
+          </Card>
+          <Card title="Organization" action={org?.confirmed ? <Badge tone="green">Confirmed</Badge> : org?.supplier ? <Badge tone="amber">Suggestion</Badge> : <Badge tone="grey">Unassigned</Badge>}>
+            <div className="org-review">
+              <div className="org-review-row"><span>Supplier</span><strong>{org?.supplier?.display_name || 'Unassigned'}</strong></div>
+              <div className="org-review-row"><span>Template</span><strong>{org?.template?.label || 'No layout evidence'}</strong></div>
+              <div className="small faint">
+                {org?.match_method ? `${org.match_method.replace(/_/g, ' ')} · ${Math.round((org.confidence || 0) * 100)}% confidence` : 'No supplier evidence'}
+              </div>
+            </div>
+            <div className="org-review-controls">
+              <select className="select select-sm" value={orgSupplierId} onChange={(e) => setOrgSupplierId(e.target.value)} aria-label="Supplier">
+                <option value="">Choose supplier</option>
+                {supplierOptions.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.display_name}{supplier.tax_id ? ` · ${supplier.tax_id}` : ''}</option>)}
+              </select>
+              <button type="button" className="btn btn-sm" disabled={orgBusy || !orgSupplierId || String(org?.supplier?.id || '') === String(orgSupplierId)} onClick={() => assignSupplier({ supplier_id: Number(orgSupplierId), reason: orgReason || 'Supplier corrected in review' })}>Assign</button>
+              {org?.supplier && !org.confirmed ? <button type="button" className="btn btn-sm" disabled={orgBusy} onClick={() => assignSupplier({ supplier_id: org.supplier.id, reason: orgReason || 'Supplier confirmed in review' })}>Confirm</button> : null}
+              {ex.vendor ? <button type="button" className="btn btn-sm" disabled={orgBusy} onClick={() => assignSupplier({ vendor_name: ex.vendor, reason: orgReason || 'Supplier created from extracted vendor' })}>Create from vendor</button> : null}
+            </div>
+            <input className="input select-sm" style={{ width: '100%', marginTop: 7 }} value={orgReason} onChange={(e) => setOrgReason(e.target.value)} placeholder="Reason for correction (optional)" aria-label="Organization correction reason" />
+            {org?.events?.length ? <p className="small faint" style={{ marginTop: 7 }}>Last change: {org.events[0].event.replace(/_/g, ' ')}{org.events[0].reason ? ` · ${org.events[0].reason}` : ''}</p> : null}
           </Card>
           <Card title="Decision">
             {!openPairs.length && !markedPair && duplicateOtherId ? (
@@ -1431,6 +1750,8 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   const [selectedBatch, setSelectedBatch] = useState(null)
   const [comparePair, setComparePair] = useState(null)
+  const [selectedSupplier, setSelectedSupplier] = useState(null)
+  const [selectedTemplate, setSelectedTemplate] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [health, setHealth] = useState(null)
   const [theme, setTheme] = useTheme()
@@ -1453,7 +1774,7 @@ export default function App() {
       <Sidebar view={view} health={health} setView={(v) => { if (v === 'compare') setComparePair(null); setView(v); if (['queue', 'batches', 'batch-detail'].includes(v)) setRefreshKey((k) => k + 1) }} />
       <div className="main">
         <Topbar view={view} theme={theme} setTheme={setTheme} onHome={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />
-        <main className="page page-anim" key={`${view}-${selected ?? 'none'}-${selectedBatch ?? 'none'}`}>
+        <main className="page page-anim" key={`${view}-${selected ?? 'none'}-${selectedBatch ?? 'none'}-${selectedSupplier ?? 'none'}-${selectedTemplate ?? 'none'}`}>
           {view === 'dashboard' && <Dashboard onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
           {view === 'upload' && <Upload onDone={(id) => { setSelected(id); setView('review'); setRefreshKey((k) => k + 1) }} onBulk={() => { setView('queue'); setRefreshKey((k) => k + 1) }} />}
           {view === 'queue' && <Queue onOpen={open} onNew={() => setView('upload')} refreshKey={refreshKey} />}
@@ -1462,6 +1783,12 @@ export default function App() {
           {view === 'batch-upload' && <BatchUpload onDone={(batch) => { setSelectedBatch(batch.id); setView('batch-detail'); setRefreshKey((k) => k + 1) }} />}
           {view === 'batch-detail' && <BatchDetail id={selectedBatch} onBack={() => setView('batches')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
           {view === 'compare' && <CompareView refreshKey={refreshKey} initialPair={comparePair} onOpen={(id) => { setSelected(id); setView('review') }} />}
+          {view === 'organization' && <OrganizationOverview refreshKey={refreshKey} onOpenSupplier={(id) => { setSelectedSupplier(id); setView('supplier-detail') }} onOpenTemplate={(id) => { setSelectedTemplate(id); setView('template-detail') }} onOpenInvoice={(id) => { setSelected(id); setView('review') }} />}
+          {view === 'suppliers' && <SuppliersPage refreshKey={refreshKey} onOpen={(id) => { setSelectedSupplier(id); setView('supplier-detail') }} />}
+          {view === 'supplier-detail' && <SupplierDetailPage id={selectedSupplier} onBack={() => setView('suppliers')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
+          {view === 'templates' && <TemplatesPage refreshKey={refreshKey} onOpen={(id) => { setSelectedTemplate(id); setView('template-detail') }} />}
+          {view === 'template-detail' && <TemplateDetailPage id={selectedTemplate} onBack={() => setView('templates')} onOpenInvoice={(id) => { setSelected(id); setView('review') }} refreshKey={refreshKey} />}
+          {view === 'similar' && <ReferenceDiscovery refreshKey={refreshKey} onOpenInvoice={(id) => { setSelected(id); setView('review') }} onCompare={(left, right) => { setComparePair({ left, right }); setView('compare') }} />}
         </main>
       </div>
     </div>

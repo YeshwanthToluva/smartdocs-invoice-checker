@@ -36,6 +36,12 @@ CREATE TABLE IF NOT EXISTS invoices (
     processing_state TEXT NOT NULL DEFAULT 'completed',
     decision_state TEXT NOT NULL DEFAULT 'pending',
     batch_id INTEGER,
+    supplier_id INTEGER,
+    supplier_match_method TEXT,
+    supplier_confidence REAL,
+    supplier_confirmed INTEGER NOT NULL DEFAULT 0,
+    template_id INTEGER,
+    layout_fingerprint TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS jobs (
@@ -53,6 +59,34 @@ CREATE TABLE IF NOT EXISTS jobs (
     next_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_queue ON jobs(status, next_at, id);
+CREATE TABLE IF NOT EXISTS suppliers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    display_name TEXT NOT NULL,
+    normalized_name TEXT NOT NULL,
+    tax_id TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS templates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fingerprint TEXT NOT NULL UNIQUE,
+    label TEXT NOT NULL,
+    features_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS organization_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    invoice_id INTEGER NOT NULL,
+    event TEXT NOT NULL,
+    supplier_id INTEGER,
+    template_id INTEGER,
+    reason TEXT,
+    actor TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_suppliers_norm ON suppliers(normalized_name);
+CREATE INDEX IF NOT EXISTS idx_suppliers_tax ON suppliers(tax_id);
+CREATE INDEX IF NOT EXISTS idx_org_events_invoice ON organization_events(invoice_id);
 CREATE TABLE IF NOT EXISTS duplicate_pairs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_a_id INTEGER NOT NULL,
@@ -119,6 +153,26 @@ def _db() -> sqlite3.Connection:
                     )
                 if "batch_id" not in invoice_columns:
                     conn.execute("ALTER TABLE invoices ADD COLUMN batch_id INTEGER")
+                for column, ddl in (
+                    ("supplier_id", "INTEGER"),
+                    ("supplier_match_method", "TEXT"),
+                    ("supplier_confidence", "REAL"),
+                    ("supplier_confirmed", "INTEGER NOT NULL DEFAULT 0"),
+                    ("template_id", "INTEGER"),
+                    ("layout_fingerprint", "TEXT"),
+                ):
+                    if column not in invoice_columns:
+                        conn.execute(
+                            f"ALTER TABLE invoices ADD COLUMN {column} {ddl}"
+                        )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_invoices_supplier"
+                    " ON invoices(supplier_id)"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_invoices_template"
+                    " ON invoices(template_id)"
+                )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_invoices_batch"
                     " ON invoices(batch_id)"
@@ -189,6 +243,12 @@ def _row(r: sqlite3.Row) -> dict:
         "edits": json.loads(r["edits"]),
         "decision": json.loads(r["decision"]) if r["decision"] else None,
         "batch_id": r["batch_id"] if "batch_id" in r.keys() else None,
+        "supplier_id": r["supplier_id"] if "supplier_id" in r.keys() else None,
+        "supplier_match_method": r["supplier_match_method"] if "supplier_match_method" in r.keys() else None,
+        "supplier_confidence": r["supplier_confidence"] if "supplier_confidence" in r.keys() else None,
+        "supplier_confirmed": bool(r["supplier_confirmed"]) if "supplier_confirmed" in r.keys() else False,
+        "template_id": r["template_id"] if "template_id" in r.keys() else None,
+        "layout_fingerprint": r["layout_fingerprint"] if "layout_fingerprint" in r.keys() else None,
         "created_at": r["created_at"],
     }
 
@@ -469,7 +529,8 @@ def completed_invoices(exclude_id: int | None = None) -> list[dict]:
     with _db() as conn:
         sql = (
             "SELECT id, filename, file_hash, status, extraction, processing_state,"
-            " decision_state FROM invoices WHERE processing_state='completed'"
+            " decision_state, supplier_id, template_id, supplier_confidence,"
+            " supplier_confirmed FROM invoices WHERE processing_state='completed'"
         )
         args = ()
         if exclude_id is not None:
@@ -486,6 +547,10 @@ def completed_invoices(exclude_id: int | None = None) -> list[dict]:
         ex["filename"] = r["filename"]
         ex["file_hash"] = r["file_hash"]
         ex["decision_state"] = r["decision_state"]
+        ex["supplier_id"] = r["supplier_id"]
+        ex["template_id"] = r["template_id"]
+        ex["supplier_confidence"] = r["supplier_confidence"]
+        ex["supplier_confirmed"] = bool(r["supplier_confirmed"])
         out.append(ex)
     return out
 
@@ -952,3 +1017,197 @@ def apply_decision(
         raise
     finally:
         conn.close()
+
+
+def suppliers_all() -> list[dict]:
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT s.*, COUNT(i.id) AS invoice_count,"
+            " SUM(CASE WHEN i.supplier_confirmed=1 THEN 1 ELSE 0 END) AS confirmed_count,"
+            " COUNT(DISTINCT i.template_id) AS template_count"
+            " FROM suppliers s LEFT JOIN invoices i ON i.supplier_id=s.id"
+            " AND i.processing_state='completed'"
+            " GROUP BY s.id ORDER BY invoice_count DESC, s.display_name COLLATE NOCASE"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def supplier_get(supplier_id: int) -> dict | None:
+    with _db() as conn:
+        row = conn.execute("SELECT * FROM suppliers WHERE id=?", (supplier_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def supplier_invoices(supplier_id: int) -> list[dict]:
+    with _db() as conn:
+        return [
+            _row(r)
+            for r in conn.execute(
+                "SELECT * FROM invoices WHERE supplier_id=? ORDER BY id DESC",
+                (supplier_id,),
+            )
+        ]
+
+
+def supplier_create(
+    display_name: str, normalized_name: str, tax_id: str | None
+) -> dict:
+    with _db() as conn:
+        cur = conn.execute(
+            "INSERT INTO suppliers (display_name, normalized_name, tax_id)"
+            " VALUES (?,?,?)",
+            (display_name, normalized_name, tax_id),
+        )
+        row = conn.execute(
+            "SELECT * FROM suppliers WHERE id=?", (cur.lastrowid,)
+        ).fetchone()
+    return dict(row)
+
+
+def supplier_fill_tax_id(supplier_id: int, tax_id: str) -> None:
+    with _db() as conn:
+        conn.execute(
+            "UPDATE suppliers SET tax_id=?, updated_at=datetime('now')"
+            " WHERE id=? AND (tax_id IS NULL OR tax_id='')",
+            (tax_id, supplier_id),
+        )
+
+
+def templates_all() -> list[dict]:
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT t.*, COUNT(i.id) AS invoice_count,"
+            " COUNT(DISTINCT i.supplier_id) AS supplier_count"
+            " FROM templates t LEFT JOIN invoices i ON i.template_id=t.id"
+            " AND i.processing_state='completed'"
+            " GROUP BY t.id ORDER BY invoice_count DESC, t.id"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def template_get(template_id: int) -> dict | None:
+    with _db() as conn:
+        row = conn.execute("SELECT * FROM templates WHERE id=?", (template_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def template_invoices(template_id: int) -> list[dict]:
+    with _db() as conn:
+        return [
+            _row(r)
+            for r in conn.execute(
+                "SELECT * FROM invoices WHERE template_id=? ORDER BY id DESC",
+                (template_id,),
+            )
+        ]
+
+
+def template_suppliers(template_id: int) -> list[dict]:
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT s.id, s.display_name, COUNT(i.id) AS invoice_count"
+            " FROM suppliers s JOIN invoices i ON i.supplier_id=s.id"
+            " WHERE i.template_id=? AND i.processing_state='completed'"
+            " GROUP BY s.id ORDER BY invoice_count DESC",
+            (template_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def template_create_or_get(fingerprint: str, label: str, features_json: str) -> dict:
+    with _db() as conn:
+        existing = conn.execute(
+            "SELECT * FROM templates WHERE fingerprint=?", (fingerprint,)
+        ).fetchone()
+        if existing:
+            return dict(existing)
+        cur = conn.execute(
+            "INSERT INTO templates (fingerprint, label, features_json) VALUES (?,?,?)",
+            (fingerprint, label, features_json),
+        )
+        row = conn.execute(
+            "SELECT * FROM templates WHERE id=?", (cur.lastrowid,)
+        ).fetchone()
+    return dict(row)
+
+
+def set_invoice_organization(
+    invoice_id: int,
+    supplier_id: int | None,
+    method: str | None,
+    confidence: float | None,
+    template_id: int | None,
+    fingerprint: str | None,
+    confirmed: bool | None = None,
+) -> dict | None:
+    with _db() as conn:
+        if confirmed is None:
+            conn.execute(
+                "UPDATE invoices SET supplier_id=?, supplier_match_method=?,"
+                " supplier_confidence=?, template_id=?, layout_fingerprint=? WHERE id=?",
+                (supplier_id, method, confidence, template_id, fingerprint, invoice_id),
+            )
+        else:
+            conn.execute(
+                "UPDATE invoices SET supplier_id=?, supplier_match_method=?,"
+                " supplier_confidence=?, supplier_confirmed=?, template_id=?,"
+                " layout_fingerprint=? WHERE id=?",
+                (supplier_id, method, confidence, 1 if confirmed else 0, template_id, fingerprint, invoice_id),
+            )
+        row = conn.execute("SELECT * FROM invoices WHERE id=?", (invoice_id,)).fetchone()
+    return _row(row) if row else None
+
+
+def add_organization_event(
+    invoice_id: int,
+    event: str,
+    supplier_id: int | None = None,
+    template_id: int | None = None,
+    reason: str | None = None,
+    actor: str | None = None,
+) -> None:
+    with _db() as conn:
+        conn.execute(
+            "INSERT INTO organization_events"
+            " (invoice_id, event, supplier_id, template_id, reason, actor)"
+            " VALUES (?,?,?,?,?,?)",
+            (invoice_id, event, supplier_id, template_id, reason, actor),
+        )
+
+
+def organization_events(invoice_id: int) -> list[dict]:
+    with _db() as conn:
+        return [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM organization_events WHERE invoice_id=? ORDER BY id DESC",
+                (invoice_id,),
+            )
+        ]
+
+
+def organization_counts() -> dict:
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS total,"
+            " SUM(CASE WHEN supplier_id IS NULL THEN 1 ELSE 0 END) AS unassigned,"
+            " SUM(CASE WHEN supplier_id IS NOT NULL AND supplier_confirmed=0 THEN 1 ELSE 0 END) AS uncertain,"
+            " SUM(CASE WHEN supplier_confirmed=1 THEN 1 ELSE 0 END) AS confirmed"
+            " FROM invoices WHERE processing_state='completed'"
+        ).fetchone()
+        suppliers = conn.execute("SELECT COUNT(*) AS n FROM suppliers").fetchone()["n"]
+        templates = conn.execute("SELECT COUNT(*) AS n FROM templates").fetchone()["n"]
+        currencies = conn.execute(
+            "SELECT COALESCE(json_extract(extraction, '$.currency'), 'unknown') AS currency,"
+            " COUNT(*) AS n FROM invoices WHERE processing_state='completed'"
+            " GROUP BY currency ORDER BY n DESC"
+        ).fetchall()
+    return {
+        "total": int(row["total"] or 0),
+        "suppliers": int(suppliers),
+        "templates": int(templates),
+        "unassigned": int(row["unassigned"] or 0),
+        "uncertain": int(row["uncertain"] or 0),
+        "confirmed": int(row["confirmed"] or 0),
+        "currencies": [dict(r) for r in currencies],
+    }

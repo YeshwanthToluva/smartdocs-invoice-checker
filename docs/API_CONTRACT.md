@@ -39,6 +39,12 @@ use the three dimensions. A file can be `processing_state: completed`,
   "duplicate_of": null,
   "duplicate_pairs": [],
   "batch_id": null,
+  "supplier_id": 4,
+  "supplier_match_method": "tax_id | normalized_name | fuzzy_name | new_supplier | manual",
+  "supplier_confidence": 0.98,
+  "supplier_confirmed": false,
+  "template_id": 2,
+  "layout_fingerprint": "1d2e18e120f84e57",
   "extraction": {
     "vendor": "Acme Facilities Ltd",
     "invoice_no": "INV-1043",
@@ -125,6 +131,15 @@ The duplicate check returns `matched_id`, copied to top-level `duplicate_of`.
 | `GET /api/compare?left_id=&right_id=` | - | field diffs, line-item matches with qty/price/amount deltas, duplicate lines and credit-note matching |
 | `POST /api/duplicates/{pair_id}/resolve` | `{ "action": "keep_a\|keep_b\|reject_both\|reopen\|supersede\|close\|leave_open", "reason": "", "resolved_by": null }` | atomic duplicate action. Resolution, decisions and history commit together or roll back. `409` when another request changed the state. |
 | `GET /api/duplicates/{pair_id}/events` | - | current pair plus its append-only event history |
+| `GET /api/organization/overview` | - | counts, top suppliers, top templates, unassigned invoices, currency mix |
+| `GET /api/suppliers` | - | suppliers with invoice, template and confirmed counts |
+| `GET /api/suppliers/{id}` | - | supplier, invoices and templates |
+| `GET /api/templates` | - | templates with invoice and supplier counts |
+| `GET /api/templates/{id}` | - | template, invoices and suppliers sharing it |
+| `GET /api/invoices/{id}/organization` | - | supplier, template, confidence, method, confirmed and event history |
+| `GET /api/invoices/{id}/similar` | - | reference invoice and scored similar documents with signals and differences |
+| `POST /api/invoices/{id}/supplier` | `{ supplier_id?, vendor_name?, reason?, actor? }` | manual supplier confirmation or correction; never changes decisions |
+| `POST /api/organization/recompute` | - | recompute deterministic organization metadata for all completed invoices |
 | `GET /api/health` | - | `{ ok, engines, queue, workers, max_batch_files }` |
 | `GET /api/metrics` | - | invoice counts by status and engine, decided count, queue counts |
 
@@ -159,6 +174,14 @@ the existing retries, dead-letter handling and duplicate rules. Counts are deriv
 read, never stored. `POST /api/batches` rejects the request if no file is valid; valid
 files still upload when others fail, and the per-file errors are returned. The batch
 limit is `MAX_BATCH_FILES` (default 50). No bulk approve or reject exists.
+
+## Smart Organization
+
+Deterministic organization metadata is stored beside the extraction. Suppliers are matched
+by normalized tax id, normalized vendor name, then a guarded fuzzy name suggestion. Templates
+use a structural layout fingerprint. Manual corrections are confirmed and recorded in
+`organization_events`; automatic matching never overwrites a confirmed assignment. See
+`docs/SMART_ORGANIZATION.md` for confidence bands, features and limits.
 
 ## Queue and jobs
 
