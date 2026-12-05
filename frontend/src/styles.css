@@ -1734,7 +1734,9 @@ html[data-theme='dark'] .queue-pagination { box-shadow: 0 -8px 24px rgba(0, 0, 0
   bottom: auto;
   z-index: auto;
   flex: none;
-  border-top: 1px solid var(--border);
+  order: -1;
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
   border-radius: 0;
   box-shadow: none;
   background: var(--surface);
