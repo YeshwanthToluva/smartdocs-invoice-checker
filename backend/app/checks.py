@@ -81,7 +81,8 @@ def check_arithmetic(inv: dict) -> dict:
     for i in items:
         qty, unit, amount = i.get("qty"), i.get("unit_price"), i.get("amount")
         if qty is not None and unit is not None and amount is not None:
-            expected = float(qty) * float(unit)
+            discount = float(i["discount"]) if i.get("discount") is not None else 0.0
+            expected = float(qty) * float(unit) + discount
             line_tax = float(i["tax_amount"]) if i.get("tax_amount") is not None else 0.0
             if abs(expected - float(amount)) > TOL and abs(expected + line_tax - float(amount)) > TOL:
                 return _check(

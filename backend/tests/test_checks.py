@@ -252,3 +252,13 @@ def test_tax_split_gap_covered_by_line_total():
     r = check_arithmetic(inv(subtotal=99.19, vat_amount=4.82, total=111.0, line_items=items))
     assert r["level"] == "pass"
     assert "tax split" in r["message"]
+
+
+def test_discount_line_balances():
+    item = {
+        "description": "Shipping Charges",
+        "qty": 1, "unit_price": 11.3, "amount": 0.0,
+        "discount": -11.3, "taxable_value": 0.0, "tax_amount": 0.0,
+    }
+    r = check_arithmetic(inv(subtotal=0.0, vat_amount=0.0, total=0.0, line_items=[item]))
+    assert r["level"] == "pass"

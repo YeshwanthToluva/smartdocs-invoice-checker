@@ -208,6 +208,7 @@ Dockerfile          one container: build frontend, serve from FastAPI
 
 ## Docs
 
+- [Issues and hurdles log](docs/ISSUES_LOG.md)
 - [Evaluation data](docs/EVALUATION.md)
 - [Questions and assumptions](docs/QUESTIONS_AND_ASSUMPTIONS.md)
 - [Verification log](docs/VERIFICATION_LOG.md)

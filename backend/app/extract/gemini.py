@@ -28,8 +28,9 @@ return null for it — never estimate, never infer a plausible value.
 - currency: 3-letter code. country: the supplier's 2-letter country code if visible.
 - supplier_vat_no: the supplier's VAT, GST or tax number, if shown.
 - line_items: itemised lines with description, qty, unit_price, amount.
-  If the line shows a taxable value, tax rate or tax amount, include taxable_value,
-  tax_rate and tax_amount. Do not add them up yourself.
+  If the line shows a discount, include it as printed (negative when the invoice shows
+  -11.30). If the line shows a taxable value, tax rate or tax amount, include
+  taxable_value, tax_rate and tax_amount. Do not add them up yourself.
 - is_credit_note: true if this is a credit note, not an invoice.
 - field_confidences: 0 to 1 per field, reflecting how clearly you could read it."""
 
@@ -57,6 +58,7 @@ SCHEMA = {
                     "qty": {"type": "number", "nullable": True},
                     "unit_price": {"type": "number", "nullable": True},
                     "amount": {"type": "number", "nullable": True},
+                    "discount": {"type": "number", "nullable": True},
                     "taxable_value": {"type": "number", "nullable": True},
                     "tax_rate": {"type": "number", "nullable": True},
                     "tax_amount": {"type": "number", "nullable": True},
@@ -146,6 +148,7 @@ def extract(data: bytes, filename: str, content_type: str) -> InvoiceExtraction:
             qty=i.get("qty") or 1,
             unit_price=i.get("unit_price"),
             amount=i.get("amount"),
+            discount=i.get("discount"),
             taxable_value=i.get("taxable_value"),
             tax_rate=i.get("tax_rate"),
             tax_amount=i.get("tax_amount"),

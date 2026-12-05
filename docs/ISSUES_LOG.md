@@ -1,0 +1,151 @@
+# Issues and hurdles log
+
+Append-only log of every real problem hit while building and testing. It is the
+raw material for the progress report: what broke, why, what changed, and how it
+was verified. No issue is deleted when it is fixed.
+
+## Summary
+
+| Area | Count | Open |
+|---|---:|---:|
+| Model and extraction | 5 | 1 |
+| Deterministic checks | 3 | 0 |
+| UI and interaction | 6 | 0 |
+| Queue and runtime | 3 | 0 |
+
+## How to add an entry
+
+1. Append at the bottom when the symptom first appears, before fixing it.
+2. Keep the invoice or sample name, engine, and exact check message.
+3. State the root cause, not just the fix.
+4. Record the verification and the commit.
+5. Flip status to fixed only after a run or browser check.
+
+---
+
+## I-001: Vision engine not configured, everything ran on local OCR
+
+- **Symptom:** `/api/health` showed gateway and Gemini false. Clean invoices were always `needs_review`.
+- **Cause:** no valid model key in the environment, and the first Gemini key was rejected with 400.
+- **Fix:** provider chain with gateway first, Gemini second, local OCR last. New app key wired into `.env`.
+- **Verify:** health shows gateway true, model `gemini-3.8-flash`; end-to-end 9/9 on the regression set.
+- **Status:** fixed.
+
+## I-002: Rotated phone photo unreadable by local OCR
+
+- **Symptom:** `photo.png` read as punctuation, total 10,000 instead of 600, status blocked.
+- **Cause:** tesseract cannot handle the 7 degree skew and speckle in that sample without preprocessing.
+- **Fix:** vision model is the primary reader; local OCR is fallback only and always flagged. No guessing.
+- **Verify:** gateway reads the photo with low-confidence warning; local run still blocks it by design.
+- **Status:** accepted limitation, documented.
+
+## I-003: US invoice blocked by UK VAT rules
+
+- **Symptom:** `clean-us-clean-simple.pdf` blocked with `Supplier VAT number looks invalid: 31-1234567`.
+- **Cause:** the first policy assumed UK VAT for every invoice. A US EIN and 7.5 percent sales tax are not UK rules.
+- **Fix:** country field plus country-aware tax rules. India GST/GSTIN, US EIN and 0-12 percent sanity range, UK VAT/VAT number. Currency fallback.
+- **Verify:** US invoice rechecks to `needs_review` with only the legitimate old-date warning; tests cover IN, US, UK.
+- **Commit:** `9387825`.
+- **Status:** fixed.
+
+## I-004: Swiggy invoice had no subtotal or GST total
+
+- **Symptom:** `arithmeticCannot verify totals: figures missing` and `vat rateCannot verify Indian GST: figures missing`.
+- **Cause:** the invoice has per-line taxable value and CGST/SGST, not one subtotal row. The schema had no line-level tax fields.
+- **Fix:** line items carry `taxable_value`, `tax_rate`, `tax_amount`; arithmetic and VAT reconcile from line tax when the header split is absent.
+- **Verify:** line-tax reconciliation unit test; re-read captured GST; totals reconcile.
+- **Commit:** `d3ef98f`.
+- **Status:** fixed.
+
+## I-005: Swiggy handling fee had no tax split
+
+- **Symptom:** after re-read, `Subtotal (99.19) + VAT (4.82) != total (111.0)`.
+- **Cause:** the ₹7 handling fee is tax-inclusive but the PDF does not split it. Line amounts still sum to ₹111.
+- **Fix:** when subtotal + VAT disagrees but all line amounts sum to the total, arithmetic passes with an explicit note about the unstated tax split.
+- **Verify:** recheck returned `ready`; message says `One or more fee lines do not state a tax split.`
+- **Commit:** `5fe76ed`.
+- **Status:** fixed.
+
+## I-006: Every line item showed a red cross
+
+- **Symptom:** ready invoice, all line rows marked `✗`.
+- **Cause:** frontend row math used `qty × unit` even when unit price was null, comparing against zero.
+- **Fix:** check `qty × unit`, `qty × unit + tax`, or `taxable + tax`; show muted `–` when the row cannot be verified.
+- **Verify:** Swiggy-shaped mock shows `✓` and `–`, no `✗`.
+- **Commit:** `873abdf`.
+- **Status:** fixed.
+
+## I-007: 74px gap above the document preview
+
+- **Symptom:** large empty band above the invoice in the review pane.
+- **Cause:** old `position: sticky; top: 74px` remained while a later rule switched the pane to `position: relative`, so `top` acted as an offset.
+- **Fix:** `top: 0`; moved PDF preview from native browser viewer to a backend-rendered page PNG.
+- **Verify:** measured gap between `.review-split` and `.doc-pane` is `0`; no iframe.
+- **Commit:** `5210257`, preview in `d3ef98f`.
+- **Status:** fixed.
+
+## I-008: Blocked banner did not say why
+
+- **Symptom:** `Blocked — a duplicate or a failed check needs a human decision.`
+- **Cause:** the banner used a generic sentence instead of the failed check messages.
+- **Fix:** banner names the exact failure, lists up to two, and offers `Open invoice #N` for a duplicate.
+- **Verify:** blocked duplicate mock shows the duplicate message and link.
+- **Commit:** `f3fecea`.
+- **Status:** fixed.
+
+## I-009: Approve threw the page back to the top
+
+- **Symptom:** clicking Approve at the bottom jumped the viewport upward with no visible result.
+- **Cause:** re-render and scroll anchoring moved the page; the button gave no local feedback.
+- **Fix:** inline decision result, preserve scroll on edits, then smooth scroll to the updated banner after a decision.
+- **Verify:** scroll 915 before approve, 0 after smooth scroll; banner `Approved and recorded`.
+- **Commit:** `d8bbd41`, `99d012c`.
+- **Status:** fixed.
+
+## I-010: Pagination placement and style
+
+- **Symptom:** pagination floated directly under short tables, then a viewport-fixed bar, then a footer; dropdown and controls did not match.
+- **Cause:** no fixed table panel; fixed positioning was also trapped by the page transition transform.
+- **Fix:** fixed-height table panel, scroll inside it, pagination as a top bar in the panel, 30px controls and custom select chevron.
+- **Verify:** panel height 500 with 23 rows, pagination above body, zero-match filter keeps panel and pagination in place.
+- **Commit:** `ff07671`, `0497f00`.
+- **Status:** fixed.
+
+## I-011: Amazon free shipping blocked
+
+- **Symptom:** `Line 'Shipping Charges': 1.0 x 11.3 != 0.0.`
+- **Cause:** the PDF prints `Unit Price 11.30`, `Discount -11.30`, `Net 0`. The schema had no discount field, so the row looked impossible.
+- **Fix:** line items carry `discount`; row formula is `qty × unit + discount`, then tax. UI shows a Discount column.
+- **Verify:** unit test for a discounted shipping line passes; existing Amazon record needs `Re-read document` or a fresh upload to capture the discount.
+- **Commit:** pending at time of writing.
+- **Status:** fixed in code, verification on a live re-read pending.
+
+## I-012: Duplicate race and SQLite lock under two workers
+
+- **Symptom:** concurrent jobs could both pass duplicate detection; `database is locked` appeared during early worker startup.
+- **Cause:** check-and-insert was not serialised, and every connection tried to switch journal mode.
+- **Fix:** one duplicate lock around check and save; initialise WAL and schema once, not per connection.
+- **Verify:** queue and duplicate integration test, real duplicate flow, load test with 2 workers.
+- **Commit:** queue foundation commit.
+- **Status:** fixed.
+
+## I-013: White screen from React not defined
+
+- **Symptom:** blank page, console `ReferenceError: React is not defined`.
+- **Cause:** JSX compiled in classic mode without the React import.
+- **Fix:** Vite `esbuild.jsx = 'automatic'`.
+- **Verify:** page renders, no console errors.
+- **Status:** fixed.
+
+## Template
+
+```markdown
+## I-0XX: Short title
+
+- **Symptom:**
+- **Cause:**
+- **Fix:**
+- **Verify:**
+- **Commit:**
+- **Status:** open | fixed | accepted limitation
+```

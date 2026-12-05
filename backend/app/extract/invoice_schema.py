@@ -10,6 +10,7 @@ class LineItem(BaseModel):
     qty: float = 1
     unit_price: float | None = None
     amount: float | None = None
+    discount: float | None = None
     taxable_value: float | None = None
     tax_rate: float | None = None
     tax_amount: float | None = None
