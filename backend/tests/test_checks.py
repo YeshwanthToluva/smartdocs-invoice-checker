@@ -255,6 +255,30 @@ def test_credit_note_negative_line_keeps_printed_sign():
     assert check_arithmetic(base)["level"] == "pass"
 
 
+def test_arithmetic_includes_freight_and_other_charges():
+    items = [
+        {"description": "Air filter", "qty": 20, "unit_price": 48, "amount": 960, "discount": 0},
+        {"description": "Valve kit", "qty": 10, "unit_price": 125, "amount": 1250, "discount": 0},
+        {"description": "Seal set", "qty": 5, "unit_price": 80, "amount": 400, "discount": 0},
+    ]
+    base = inv(currency="USD", country="US", supplier_vat_no="", subtotal=2610.0, vat_amount=208.8, total=2908.8, freight_amount=90.0, line_items=items)
+    result = check_arithmetic(base)
+    assert result["level"] == "pass"
+    assert "additional charges" in result["message"]
+
+
+def test_arithmetic_identifies_unitemised_additional_charge():
+    items = [
+        {"description": "Air filter", "qty": 20, "unit_price": 48, "amount": 960, "discount": 0},
+        {"description": "Valve kit", "qty": 10, "unit_price": 125, "amount": 1250, "discount": 0},
+        {"description": "Seal set", "qty": 5, "unit_price": 80, "amount": 400, "discount": 0},
+    ]
+    base = inv(currency="USD", country="US", supplier_vat_no="", subtotal=2610.0, vat_amount=208.8, total=2908.8, line_items=items)
+    result = check_arithmetic(base)
+    assert result["level"] == "pass"
+    assert "90.00" in result["message"]
+
+
 def test_indian_gst_inferred_from_line_gross_and_taxable():
     items = [
         {"description": "Part", "qty": 1, "unit_price": 202.80, "amount": 239.30, "taxable_value": 202.80},

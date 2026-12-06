@@ -58,6 +58,9 @@ use the three dimensions. A file can be `processing_state: completed`,
     "subtotal": 1200.0,
     "vat_amount": 240.0,
     "total": 1440.0,
+    "freight_amount": null,
+    "other_charges": null,
+    "invoice_discount": null,
     "currency": "GBP",
     "country": "GB",
     "supplier_vat_no": "GB123456789",
@@ -103,7 +106,7 @@ the accounting interpretation: a printed `-180.00` credit note stays `-180.00` i
 | id | what it decides |
 |---|---|
 | `required-fields` | vendor, invoice no, invoice date and total are present |
-| `arithmetic` | qty x unit = line amount, lines sum to subtotal, subtotal + VAT = total, within 0.02 |
+| `arithmetic` | qty x unit = line amount, lines sum to subtotal, subtotal + VAT + freight + other charges - invoice discount = total, within 0.02. An unexplained positive gap that reconciles the line items is reported as an additional charge |
 | `vat-rate` | GB: 0/5/20 and UK VAT number. IN: GST 0/5/12/18/28 and GSTIN. US: sales tax 0-12 sanity range and EIN. Other configured countries: common bands |
 | `dates` | real date, not future, due date not before invoice date, not over 12 months old |
 | `duplicates` | same file hash or same vendor + number fails; same vendor + total within 30 days warns |

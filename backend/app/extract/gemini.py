@@ -25,6 +25,9 @@ return null for it — never estimate, never infer a plausible value.
 - invoice_date / due_date: as YYYY-MM-DD.
 - po_number: the purchase order number, if shown.
 - subtotal: net amount before VAT. vat_amount: VAT total. total: amount payable.
+- freight_amount: freight, shipping or delivery charge printed outside the subtotal.
+- other_charges: other non-item charges printed outside the subtotal.
+- invoice_discount: an invoice-level discount applied after the subtotal. Use 0 when none.
 - currency: 3-letter code. country: the supplier's 2-letter country code if visible.
 - supplier_vat_no: the supplier's VAT, GST or tax number, if shown.
 - line_items: itemised lines with description, qty, unit_price, amount.
@@ -50,6 +53,9 @@ SCHEMA = {
         "subtotal": {"type": "number", "nullable": True},
         "vat_amount": {"type": "number", "nullable": True},
         "total": {"type": "number", "nullable": True},
+        "freight_amount": {"type": "number", "nullable": True},
+        "other_charges": {"type": "number", "nullable": True},
+        "invoice_discount": {"type": "number", "nullable": True},
         "currency": {"type": "string", "nullable": True},
         "country": {"type": "string", "nullable": True},
         "supplier_vat_no": {"type": "string", "nullable": True},
@@ -177,6 +183,9 @@ def extract(data: bytes, filename: str, content_type: str) -> InvoiceExtraction:
         subtotal=raw.get("subtotal"),
         vat_amount=raw.get("vat_amount"),
         total=raw.get("total"),
+        freight_amount=raw.get("freight_amount"),
+        other_charges=raw.get("other_charges"),
+        invoice_discount=raw.get("invoice_discount"),
         currency=(raw.get("currency") or "GBP")[:3].upper(),
         country=(raw.get("country") or "")[:2].upper() or None,
         supplier_vat_no=(raw.get("supplier_vat_no") or "")[:30],

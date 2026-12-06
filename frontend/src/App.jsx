@@ -63,6 +63,9 @@ const FIELDS = [
   ['due_date', 'Due date'], ['po_number', 'PO number'], ['subtotal', 'Subtotal'],
   ['vat_amount', 'VAT'], ['total', 'Total'], ['currency', 'Currency'], ['country', 'Country'], ['supplier_vat_no', 'Tax / VAT no.'],
 ]
+const EXTRA_FIELDS = [
+  ['freight_amount', 'Freight / shipping'], ['other_charges', 'Other charges'], ['invoice_discount', 'Invoice discount'],
+]
 
 const ENGINE_TONE = { gateway: 'green', gemini: 'green', local: 'amber', none: 'red' }
 
@@ -1693,6 +1696,13 @@ function Review({ id, onBack, onOpen, onCompare }) {
           <Card title="Extracted fields" action={dirty ? <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save edits'}</button> : null}>
             <div className="field-grid">
               {FIELDS.map(([k, label]) => (
+                <div className="field" key={k}>
+                  <label htmlFor={`f-${k}`}>{label}<Confidence value={conf[k]} />{editedKeys.has(k) || k in draft ? <span className="edited-tag">edited</span> : null}</label>
+                  <input id={`f-${k}`} className={`input ${k in draft ? 'edited' : ''}`} value={draft[k] ?? ex[k] ?? ''}
+                    onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} />
+                </div>
+              ))}
+              {EXTRA_FIELDS.filter(([k]) => ex[k] !== null && ex[k] !== undefined && ex[k] !== '').map(([k, label]) => (
                 <div className="field" key={k}>
                   <label htmlFor={`f-${k}`}>{label}<Confidence value={conf[k]} />{editedKeys.has(k) || k in draft ? <span className="edited-tag">edited</span> : null}</label>
                   <input id={`f-${k}`} className={`input ${k in draft ? 'edited' : ''}`} value={draft[k] ?? ex[k] ?? ''}

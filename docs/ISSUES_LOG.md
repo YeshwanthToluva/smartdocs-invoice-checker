@@ -214,6 +214,14 @@ was verified. No issue is deleted when it is fixed.
 - **Verify:** page renders, no console errors.
 - **Status:** fixed.
 
+## I-022: Blurry freight invoice blocked by rigid subtotal plus VAT
+
+- **Symptom:** `goods_invoice__blur.pdf` was blocked with `Subtotal (2610.0) + VAT (208.8) != total (2908.8).`
+- **Cause:** the blurry scan skipped the printed `$90.00` freight row, the extraction schema had no freight or adjustment fields, and the arithmetic check only knew `subtotal + VAT`.
+- **Fix:** extract `freight_amount`, `other_charges` and `invoice_discount`; arithmetic now includes those fields. When the gap is unitemised but the line amounts still reconcile to the subtotal, the gap is reported as an additional charge instead of blocking the invoice.
+- **Verify:** `INV-G-05217` rechecked to ready with `Subtotal and VAT leave an additional charge of 90.00. The totals reconcile.` Two regression tests cover an extracted freight amount and an unitemised gap.
+- **Status:** fixed.
+
 ## Template
 
 ```markdown

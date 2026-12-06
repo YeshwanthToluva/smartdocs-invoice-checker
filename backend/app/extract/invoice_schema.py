@@ -32,6 +32,9 @@ class InvoiceExtraction(BaseModel):
     subtotal: float | None = None
     vat_amount: float | None = None
     total: float | None = None
+    freight_amount: float | None = None
+    other_charges: float | None = None
+    invoice_discount: float | None = None
     normalized_subtotal: float | None = None
     normalized_vat_amount: float | None = None
     normalized_total: float | None = None

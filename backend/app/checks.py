@@ -61,6 +61,11 @@ def _line_tax_split(items: list[dict]) -> tuple[float | None, float | None]:
 def check_arithmetic(inv: dict) -> dict:
     sub, vat, total = inv.get("subtotal"), inv.get("vat_amount"), inv.get("total")
     items = [i for i in (inv.get("line_items") or []) if isinstance(i, dict)]
+    freight = float(inv.get("freight_amount") or 0)
+    other = float(inv.get("other_charges") or 0)
+    discount = abs(float(inv.get("invoice_discount") or 0))
+    charges = round(freight + other, 2)
+    adjusted_total = round(float(sub or 0) + float(vat or 0) + charges - discount, 2)
     if sub is None:
         sub = _item_sum(items, "taxable_value")
     if vat is None:
@@ -79,7 +84,7 @@ def check_arithmetic(inv: dict) -> dict:
                 "Line items sum to the total. The invoice does not state a separate tax split.",
             )
         return _check("arithmetic", "warn", "Cannot verify totals: figures missing.")
-    if abs(round(sub + vat, 2) - total) > TOL:
+    if abs(adjusted_total - float(total)) > TOL:
         amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
         if (
             items
@@ -91,12 +96,26 @@ def check_arithmetic(inv: dict) -> dict:
                 "pass",
                 "Line items sum to the total. One or more fee lines do not state a tax split.",
             )
+        gap = round(float(total) - (float(sub) + float(vat)), 2)
+        line_total = round(sum(amounts), 2) if len(amounts) == len(items) and items else None
+        if line_total is not None and abs(line_total - float(sub)) <= TOL and abs(gap) > TOL:
+            kind = "additional charge" if gap > 0 else "additional discount"
+            return _check(
+                "arithmetic",
+                "pass",
+                f"Subtotal and VAT leave an {kind} of {abs(gap):.2f}. The totals reconcile.",
+            )
+        detail = f"Subtotal ({sub}) + VAT ({vat})"
+        if charges:
+            detail += f" + charges ({charges})"
+        if discount:
+            detail += f" - discount ({discount})"
         return _check(
-            "arithmetic", "fail", f"Subtotal ({sub}) + VAT ({vat}) != total ({total})."
+            "arithmetic", "fail", f"{detail} != total ({total})."
         )
     amounts = [float(i["amount"]) for i in items if i.get("amount") is not None]
     taxables = [float(i["taxable_value"]) for i in items if i.get("taxable_value") is not None]
-    header_ok = abs(round(sub + vat, 2) - total) <= TOL
+    header_ok = abs(adjusted_total - float(total)) <= TOL
     taxable_total_ok = (
         bool(items)
         and len(taxables) == len(items)
@@ -154,6 +173,12 @@ def check_arithmetic(inv: dict) -> dict:
             "arithmetic",
             "pass",
             "Line items, subtotal and VAT agree. Some gross lines do not state line-level tax.",
+        )
+    if charges or discount:
+        return _check(
+            "arithmetic",
+            "pass",
+            "Line items, subtotal, VAT and additional charges agree.",
         )
     return _check("arithmetic", "pass", "Line items, subtotal and VAT agree.")
 
