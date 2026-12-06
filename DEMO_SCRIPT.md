@@ -11,6 +11,7 @@ Target length: 4 minutes 30 seconds.
 - Close Slack, mail and notifications.
 - Move the mouse slowly. Pause for one second after each screen change.
 - Do not send a new chat message. The saved chat on Airtel-wifi-4 is enough.
+- If you record the optional upload segment, do it after recording starts so the processing state is visible.
 
 ## 0:00 to 0:15 - Opening
 
@@ -90,3 +91,20 @@ Repo: github.com/YeshwanthToluva/smartdocs-invoice-checker
 Live: smartdocs-invoice-checker.onrender.com
 Docs: student-8b2cfb51.mintlify.site
 ```
+
+## Optional upload insert, about 25 seconds
+
+Use this instead of opening an existing invoice if you want to show intake live.
+Do not rehearse it with model credits. Rehearse the clicks, then record one real upload.
+
+**Screen:** New invoice. Drag or choose a fresh invoice.
+
+**Say:** "The browser posts the file and gets a 202 immediately. The API checks type and size, stores the file, creates an invoice row and queues a durable job. The review page opens while the worker reads the page."
+
+**Screen:** Let the pipeline show reading, checking and preparing. Pause on the processing review.
+
+**Say:** "The vision model extracts fields and confidence. The checks are plain Python, not another model opinion. When the job finishes, the fields and checks appear without a refresh. A missing field or low confidence stays visible. A failed check blocks approval. Nothing is auto-approved."
+
+**Screen:** Stay on the finished review. Point at the status and checks.
+
+**Say:** "If the same file or the same vendor and invoice number appears again, it becomes a duplicate pair, not a second independent payable invoice. A client retry with the same idempotency key returns the original invoice instead of creating another."
