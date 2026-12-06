@@ -67,12 +67,12 @@ Target length: 4 minutes 30 seconds.
 
 ```bash
 cd ~/smartdocs-invoice-check/backend
-../.venv/bin/python -m pytest -q
+../.venv/bin/python -m pytest -v --tb=short
 ```
 
 Wait for the green result, then show the health tab.
 
-**Say:** "The backend suite is 92 tests. Nine generated invoices matched their expected fields, status and fired checks. Seventeen public labelled documents scored 98 percent on printed source fields and 100 percent on accounting fields. The forced fallback scored 147 out of 149 and fixed nothing, so the primary stays default. FATURA layout survival was four out of four. One real validation false positive on a credit note was found and fixed with a regression test. Docker and Render both report a healthy API."
+**Say:** "The backend suite is 94 tests. Nine generated invoices matched their expected fields, status and fired checks. Seventeen public labelled documents scored 98 percent on printed source fields and 100 percent on accounting fields. The forced fallback scored 147 out of 149 and fixed nothing, so the primary stays default. FATURA layout survival was four out of four. One real validation false positive on a credit note was found and fixed with a regression test. Docker and Render both report a healthy API."
 
 ## 3:50 to 4:20 - Next
 

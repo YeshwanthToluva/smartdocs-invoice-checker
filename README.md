@@ -82,7 +82,7 @@ fine for a short demo but not for live council data.
 
 ## How I checked it works
 
-- 92 backend tests pass, including queue retries, dead letters, duplicate races, atomic resolution, decision races and reopen.
+- 94 backend tests pass, including queue retries, dead letters, duplicate races, atomic resolution, decision races and reopen.
 - The 9 generated invoices matched their expected fields, status and fired checks.
 - 17 public labelled documents: 146/149 source fields (98.0%), 149/149 accounting fields (100%), line F1 0.941 source and 1.0 accounting.
 - Forced fallback: primary 149/149, fallback 147/149, zero production triggers, two regressions.

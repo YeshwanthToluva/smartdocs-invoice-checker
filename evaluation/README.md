@@ -8,7 +8,7 @@ claims a number that has not been run.
 | 1 | Extraction accuracy | 9 synthetic verified. 17 public labelled documents scored. Source 146/149 (98.0%), accounting 149/149 (100%) | `docs/public_benchmark.json` |
 | 2 | Document diversity | Clean, scan, photo, handwriting, multipage, credit, freight and hard slices scored. FATURA2 layout slice processed 4/4 | `docs/fatura_layout.json` |
 | 3 | Line-item accuracy | Public labelled line F1 0.941 source, 1.0 accounting | `docs/public_benchmark_summary.json` |
-| 4 | Validation accuracy | 92 tests. Two clean documents produced no unexpected checks. One credit-note false positive was found and fixed with a regression test | `docs/validation_false_positives.json` |
+| 4 | Validation accuracy | 94 tests. Two clean documents produced no unexpected checks. One credit-note false positive was found and fixed with a regression test | `docs/validation_false_positives.json` |
 | 5 | Model orchestration | Primary 149/149 accounting fields. Forced fallback 147/149, zero production triggers, two regressions | `docs/fallback_recovery.json` |
 | 6 | Reliability | Queue, retries, dead letter, stale recovery, idempotency and duplicate races tested | `backend/tests/test_pipeline.py` |
 | 7 | Performance and cost | 6 invoices, 3 concurrent, 2 workers. Wall 52.5s, p50 18.4s, p95 34.6s, 6/6 complete | `docs/VERIFICATION_LOG.md` |
